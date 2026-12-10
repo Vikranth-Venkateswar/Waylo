@@ -182,7 +182,7 @@ const ReelPage = memo(function ReelPage({ post, active, width, height, muted, on
           icon={muted ? 'volume-mute' : 'volume-high'}
           onPress={() => {
             onToggleMute();
-            toast(muted ? 'Sound on — sample reels have no audio track' : 'Muted', 'info');
+            toast(muted ? (realVideo ? 'Sound on' : 'Sound on — sample reels have no audio track') : 'Muted', 'info');
           }}
           a11y={muted ? 'Unmute' : 'Mute'}
         />
@@ -190,10 +190,12 @@ const ReelPage = memo(function ReelPage({ post, active, width, height, muted, on
 
       {/* Caption block */}
       <View style={{ position: 'absolute', left: 14, right: 78, bottom: insets.bottom + 30 }} pointerEvents="box-none">
-        <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.5)', marginBottom: 10 }}>
-          <Icon name="flask-outline" size={12} color="#FFD27A" />
-          <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, color: '#FFD27A' }}>Sample reel · illustrated media</Text>
-        </View>
+        {realVideo ? null : (
+          <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.5)', marginBottom: 10 }}>
+            <Icon name="flask-outline" size={12} color="#FFD27A" />
+            <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, color: '#FFD27A' }}>Sample reel · illustrated media</Text>
+          </View>
+        )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <PressableScale onPress={() => nav.push('UserProfile', { userId: post.author.id })} scaleTo={0.97} hitSlop={6} style={{ flexShrink: 1 }}>
             <UserName user={post.author} showHandle variant="title" color="#FFFFFF" />
@@ -212,7 +214,7 @@ const ReelPage = memo(function ReelPage({ post, active, width, height, muted, on
         </View>
         {post.viewCount ? (
           <Text style={{ fontFamily: t.fonts.bodyMedium, fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 8 }}>
-            {formatCount(post.viewCount)} views{post.location ? ` · ${post.location}` : ''}
+            {formatCount(post.viewCount)} {post.viewCount === 1 ? 'view' : 'views'}{post.location ? ` · ${post.location}` : ''}
           </Text>
         ) : null}
       </View>

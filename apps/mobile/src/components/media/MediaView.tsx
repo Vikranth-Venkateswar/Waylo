@@ -20,12 +20,14 @@ interface MediaViewProps {
   /** Videos: play the video itself instead of showing its poster frame. */
   play?: boolean;
   muted?: boolean;
+  /** Videos that play: called when playback actually starts (or the video fails to load). */
+  onVideoStart?: () => void;
 }
 
 const isRemote = (uri: string) => /^https?:\/\//i.test(uri);
 
 /** Renders any `Media`: bundled illustrated scenes, device / remote photos, and videos (poster frame, or playing). */
-export function MediaView({ media, style, radius = 0, showVideoBadge = true, play, muted }: MediaViewProps) {
+export function MediaView({ media, style, radius = 0, showVideoBadge = true, play, muted, onVideoStart }: MediaViewProps) {
   const t = useTheme();
   if (!media) {
     return (
@@ -38,7 +40,7 @@ export function MediaView({ media, style, radius = 0, showVideoBadge = true, pla
     <View style={[{ overflow: 'hidden', borderRadius: radius, backgroundColor: t.colors.surfaceAlt }, style]}>
       {media.type === 'video' && media.uri && (play !== undefined || !isRemote(media.uri)) && !(play === undefined && media.posterUri) ? (
         // A playing video, or a just-picked one on this phone (its first frame stands in for a poster).
-        <VideoPlayback uri={media.uri} playing={!!play} muted={muted ?? !play} style={{ width: '100%', height: '100%' }} />
+        <VideoPlayback uri={media.uri} playing={!!play} muted={muted ?? !play} style={{ width: '100%', height: '100%' }} onStart={onVideoStart} />
       ) : media.type === 'video' && media.posterUri ? (
         <Image source={{ uri: media.posterUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
       ) : media.type === 'video' && media.uri ? (

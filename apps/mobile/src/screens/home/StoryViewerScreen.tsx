@@ -16,6 +16,8 @@ const ITEM_MS = 5000;
 /** A story video stays up for its own length (videos are at most 60 s). */
 const itemMs = (m: { type: 'image' | 'video'; uri?: string; durationSec?: number }) =>
   m.type === 'video' && m.uri && m.durationSec ? Math.min(60, m.durationSec) * 1000 : ITEM_MS;
+/** A story video that has not started by then starts its timer anyway (slow network). */
+const VIDEO_WAIT_MS = 8000;
 const QUICK_REACTIONS = ['🔥', '👏', '😍', '🙌'];
 
 export function StoryViewerScreen({ route, navigation }: ScreenProps<'StoryViewer'>) {
@@ -43,7 +45,9 @@ export function StoryViewerScreen({ route, navigation }: ScreenProps<'StoryViewe
   const [reply, setReply] = useState('');
   const progress = useRef(new Animated.Value(0)).current;
   const value = useRef(0);
-  const paused = held || typing;
+  const holding = held || typing;
+  // Story videos: the timer waits until the video is actually playing, so a slow download does not cut its end off.
+  const [startedItemId, setStartedItemId] = useState<string | null>(null);
 
   // Stories may arrive after mount; re-sync the starting story once.
   const synced = useRef(false);
@@ -56,6 +60,15 @@ export function StoryViewerScreen({ route, navigation }: ScreenProps<'StoryViewe
 
   const story = stories[storyIndex];
   const item = story?.items[Math.min(itemIndex, (story?.items.length ?? 1) - 1)];
+  const isVideo = !!item && item.media.type === 'video' && !!item.media.uri;
+  const waitingForVideo = isVideo && startedItemId !== item?.id;
+  const paused = holding || waitingForVideo;
+  const itemKey = item?.id;
+  useEffect(() => {
+    if (!waitingForVideo || !itemKey) return;
+    const timer = setTimeout(() => setStartedItemId(itemKey), VIDEO_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [waitingForVideo, itemKey]);
 
   const close = useCallback(() => {
     if (navigation.canGoBack()) navigation.goBack();
@@ -152,7 +165,8 @@ export function StoryViewerScreen({ route, navigation }: ScreenProps<'StoryViewe
           media={item.media}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
           showVideoBadge={false}
-          play={item.media.type === 'video' && item.media.uri ? !paused : undefined}
+          play={isVideo ? !holding : undefined}
+          onVideoStart={() => setStartedItemId(item.id)}
         />
         <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 150 }} pointerEvents="none" />
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.7)']} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 260 }} pointerEvents="none" />

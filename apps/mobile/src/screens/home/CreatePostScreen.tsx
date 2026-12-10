@@ -37,7 +37,7 @@ import { useSocialStore } from '../../stores/socialStore';
 import { toast } from '../../stores/toastStore';
 import { useTheme } from '../../theme';
 import type { Activity, ContentCategory, Media, SceneKind } from '../../types/models';
-import { ACTIVITY_TYPES, activityLabels, formatDistance, formatDuration, timeAgo, uid } from '../../utils/format';
+import { ACTIVITY_TYPES, activityLabels, formatClock, formatDistance, formatDuration, timeAgo, uid } from '../../utils/format';
 
 const MAX_MEDIA = 6;
 
@@ -286,9 +286,11 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
             <View style={{ width: t.spacing.lg - 10 }} />
             {media.map((m, i) => (
               <View key={m.id}>
-                <MediaView media={m} style={{ width: thumb, height: thumb * 1.25 }} radius={t.radius.md} />
+                <MediaView media={m} style={{ width: thumb, height: thumb * 1.25 }} radius={t.radius.md} showVideoBadge={false} />
                 <View style={{ position: 'absolute', left: 6, bottom: 6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, color: '#FFFFFF' }}>{i + 1}</Text>
+                  <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, color: '#FFFFFF' }}>
+                    {m.type === 'video' ? `${media.length > 1 ? `${i + 1} · ` : ''}▶ ${m.durationSec ? formatClock(m.durationSec) : 'Video'}` : i + 1}
+                  </Text>
                 </View>
                 <IconButton
                   icon="close"
