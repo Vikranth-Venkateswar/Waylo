@@ -1,11 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { FlatList, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ActivityBadge,
-  ActivityIcon,
-  Chip,
-  ChipRow,
   EmptyState,
   GroupCard,
   PostTile,
@@ -24,21 +21,9 @@ import {
 } from '../../hooks/queries';
 import { useAppNavigation } from '../../navigation/types';
 import { useTheme } from '../../theme';
-import type { Activity, ContentCategory, Post } from '../../types/models';
+import type { Activity, Post } from '../../types/models';
 import { formatDistance, formatDuration } from '../../utils/format';
 import { downsample } from '../../utils/geo';
-
-type Category = ContentCategory | 'all';
-
-const CATEGORIES: { value: Category; label: string }[] = [
-  { value: 'all', label: 'For you' },
-  { value: 'motorcycle', label: 'Motorcycle' },
-  { value: 'car', label: 'Car & road trips' },
-  { value: 'cycling', label: 'Cycling' },
-  { value: 'running', label: 'Running' },
-  { value: 'hiking', label: 'Hiking' },
-  { value: 'walking', label: 'Walking' },
-];
 
 const GAP = 2;
 
@@ -63,7 +48,10 @@ function JourneyCard({ activity: a }: { activity: Activity }) {
           </Text>
         </View>
       </View>
-      <RouteThumb coords={downsample(a.route, 60)} color={t.activityColors[a.type]} width={240} height={96} style={{ marginTop: 12, alignSelf: 'center' }} />
+      <View style={{ marginTop: 12, alignSelf: 'center' }}>
+        <RouteThumb coords={downsample(a.route, 60)} color={t.activityColors[a.type]} width={240} height={96} />
+        {a.simulated ? <SimulatedBadge style={{ position: 'absolute', top: 6, right: 6 }} /> : null}
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 10 }}>
         <Text variant="statSm" tabular>
           {formatDistance(a.stats.distanceKm)}
@@ -84,8 +72,6 @@ function JourneyCard({ activity: a }: { activity: Activity }) {
         <Text variant="caption" color="textSecondary">
           {a.stats.stopCount} stop{a.stats.stopCount === 1 ? '' : 's'}
         </Text>
-        <View style={{ flex: 1 }} />
-        <SimulatedBadge />
       </View>
     </PressableScale>
   );
@@ -115,19 +101,13 @@ export function ExploreScreen() {
   const nav = useAppNavigation();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [category, setCategory] = useState<Category>('all');
-
-  const { posts, isLoading } = useExplore(category);
+  const { posts, isLoading } = useExplore('all');
   const { groups } = useGroups();
-  const { activities } = usePublicActivities();
+  const { activities: journeys } = usePublicActivities();
 
-  const isAll = category === 'all';
-  const publicGroups = useMemo(
-    () => groups.filter((g) => g.visibility === 'public' && (isAll || g.activityType === category)),
-    [groups, category, isAll],
-  );
-  const journeys = useMemo(() => (isAll ? activities : activities.filter((a) => a.type === category)), [activities, category, isAll]);
-  const gridPosts = useMemo(() => posts.filter((p) => p.kind !== 'reel'), [posts]);
+  const publicGroups = useMemo(() => groups.filter((g) => g.visibility === 'public'), [groups]);
+  // Reels have their own tab and photo-less activity posts are in "Public journeys"; the grid shows pictures.
+  const gridPosts = useMemo(() => posts.filter((p) => p.kind !== 'reel' && p.media.length > 0), [posts]);
   const rows = useMemo(() => buildMosaic(gridPosts), [gridPosts]);
 
   const tile = (width - GAP * 2) / 3;
@@ -139,17 +119,6 @@ export function ExploreScreen() {
         <Text variant="h1">Explore</Text>
         <SearchBar placeholder="Search people, posts, places, #tags" onPress={() => nav.navigate('Search')} style={{ marginTop: 12 }} />
       </View>
-      <ChipRow style={{ marginTop: 14 }}>
-        {CATEGORIES.map((c) => (
-          <Chip
-            key={c.value}
-            label={c.label}
-            selected={category === c.value}
-            onPress={() => setCategory(c.value)}
-            leading={c.value !== 'all' && c.value !== 'general' ? <ActivityIcon type={c.value} size={15} color={category === c.value ? t.colors.onPrimary : undefined} /> : undefined}
-          />
-        ))}
-      </ChipRow>
 
       {publicGroups.length > 0 ? (
         <View style={{ marginTop: t.spacing.xxl }}>
@@ -199,7 +168,7 @@ export function ExploreScreen() {
         ListHeaderComponent={header}
         contentContainerStyle={{ paddingBottom: t.spacing.xxl }}
         ListEmptyComponent={
-          isLoading ? undefined : <EmptyState icon="compass-outline" title="Nothing here yet" message="No posts in this category right now. Try another one." action="Show everything" onAction={() => setCategory('all')} />
+          isLoading ? undefined : <EmptyState icon="compass-outline" title="Nothing here yet" message="Posts from riders and runners will show up here." />
         }
         renderItem={({ item }) => {
           if (item.tall) {

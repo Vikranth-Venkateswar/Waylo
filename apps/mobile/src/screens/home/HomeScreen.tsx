@@ -23,6 +23,7 @@ import {
   Text,
   UserName,
 } from '../../components';
+import { liveStreamingEnabled } from '../../config/runtime';
 import { useFeedAds, useHomeFeed, useMyGroups, useNotifications, useReels, useStories, useStoryAd, useSuggestedUsers } from '../../hooks/queries';
 import { useAppNavigation } from '../../navigation/types';
 import { useMe } from '../../stores/authStore';
@@ -253,7 +254,7 @@ export function HomeScreen() {
         <PressableScale onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })} scaleTo={0.97} accessibilityLabel="Scroll to top" style={{ flex: 1 }}>
           <Logo size={24} />
         </PressableScale>
-        <IconButton icon="radio-outline" onPress={() => nav.navigate('LiveHub')} accessibilityLabel="Live" size={44} />
+        {liveStreamingEnabled ? <IconButton icon="radio-outline" onPress={() => nav.navigate('LiveHub')} accessibilityLabel="Live" size={44} /> : null}
         <IconButton icon="add-circle-outline" onPress={() => nav.navigate('CreatePost')} accessibilityLabel="Create post" size={44} />
         <IconButton icon="bookmark-outline" onPress={() => nav.navigate('SavedPosts')} accessibilityLabel="Saved posts" size={44} />
         <IconButton icon="notifications-outline" onPress={() => nav.navigate('Notifications')} accessibilityLabel="Notifications" badge={unreadCount > 0 ? unreadCount : undefined} size={44} />

@@ -72,6 +72,8 @@ export function PostMedia({ post, width, onPress, onDoubleTap }: { post: Post; w
 
   // Exclusive content the viewer has not unlocked: no media was sent, so none is requested or drawn.
   if (post.locked) return <LockedPostMedia post={post} width={width} height={Math.round(width * 0.9)} />;
+  // A shared activity without photos: the activity card below is the content, so no empty media box.
+  if (post.media.length === 0) return null;
 
   return (
     <View style={{ width, height }}>

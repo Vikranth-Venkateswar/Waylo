@@ -46,7 +46,7 @@ interface SettingsState {
 }
 
 const defaults = {
-  themeMode: 'dark' as ThemeMode,
+  themeMode: 'light' as ThemeMode,
   notificationPrefs: {
     follow: true,
     followRequest: true,
@@ -161,7 +161,16 @@ export const useSettingsStore = create<SettingsState>()(
       setTwoFactor: (twoFactorEnabled) => set({ twoFactorEnabled }),
       reset: () => set({ ...defaults }),
     }),
-    { name: STORAGE_KEYS.settings, storage: persistStorage },
+    {
+      name: STORAGE_KEYS.settings,
+      storage: persistStorage,
+      // v1: the app opens in light mode. Installs that saved the old dark default switch once; people can still pick dark.
+      version: 1,
+      migrate: (persisted, version) => {
+        const state = (persisted ?? {}) as Partial<SettingsState>;
+        return (version < 1 ? { ...state, themeMode: 'light' } : state) as SettingsState;
+      },
+    },
   ),
 );
 

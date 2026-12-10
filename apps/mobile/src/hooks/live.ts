@@ -5,7 +5,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import { isLiveMode } from '../config/runtime';
+import { isLiveMode, liveStreamingEnabled } from '../config/runtime';
 import { isHttpError } from '../services/http';
 import { type LiveCommentDto, type LiveSessionDto, liveApi } from '../services/http/live';
 import { initialRoomState, type LiveRoomEvent, liveRoomReducer } from '../services/live/stream';
@@ -17,7 +17,7 @@ export function useActiveLive(userId: string | undefined) {
   const q = useQuery({
     queryKey: ['live', 'active', userId],
     queryFn: () => liveApi.activeFor(userId!),
-    enabled: isLiveMode && !!userId,
+    enabled: isLiveMode && liveStreamingEnabled && !!userId,
     staleTime: 20_000,
     refetchInterval: 60_000,
   });
@@ -26,7 +26,7 @@ export function useActiveLive(userId: string | undefined) {
 
 /** Sessions on air that the viewer may see. */
 export function useLiveNow() {
-  const q = useQuery({ queryKey: ['live', 'now'], queryFn: async () => (await liveApi.discover({ limit: 30 })).items, enabled: isLiveMode, staleTime: 10_000, refetchInterval: 20_000 });
+  const q = useQuery({ queryKey: ['live', 'now'], queryFn: async () => (await liveApi.discover({ limit: 30 })).items, enabled: isLiveMode && liveStreamingEnabled, staleTime: 10_000, refetchInterval: 20_000 });
   return { sessions: q.data ?? [], isLoading: isLiveMode && q.isLoading, refetch: q.refetch, isRefetching: q.isRefetching };
 }
 

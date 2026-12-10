@@ -4,7 +4,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
-import { ActivityIcon, Banner, Button, Chip, IconButton, Input, LogoMark, PressableScale, Screen, Text } from '../../components';
+import { Banner, Button, IconButton, Input, LogoMark, PressableScale, Screen, Text } from '../../components';
 import { isLiveMode } from '../../config/runtime';
 import { BRAND } from '../../constants/brand';
 import type { ScreenProps } from '../../navigation/types';
@@ -13,9 +13,6 @@ import { authApi } from '../../services/http/auth';
 import { authFormError } from '../../services/http/errors';
 import { useAuthStore } from '../../stores/authStore';
 import { toast } from '../../stores/toastStore';
-import { useTheme } from '../../theme';
-import type { ActivityType } from '../../types/models';
-import { ACTIVITY_TYPES, activityLabels } from '../../utils/format';
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Enter your name'),
@@ -37,20 +34,16 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function SignUpScreen({ navigation }: ScreenProps<'SignUp'>) {
-  const t = useTheme();
   const insets = useSafeAreaInsets();
   const signIn = useAuthStore((s) => s.signIn);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState<'form' | 'demo' | null>(null);
-  const [interests, setInterests] = useState<ActivityType[]>([]);
   const applyMe = useAuthStore((s) => s.applyMe);
   const { control, handleSubmit, setError } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', username: '', email: '', password: '' },
   });
 
-  const toggleInterest = (type: ActivityType) =>
-    setInterests((list) => (list.includes(type) ? list.filter((x) => x !== type) : [...list, type]));
 
   const submit = async (values: FormValues) => {
     setBusy('form');
@@ -62,7 +55,7 @@ export function SignUpScreen({ navigation }: ScreenProps<'SignUp'>) {
           email: values.email.trim().toLowerCase(),
           password: values.password,
         });
-        applyMe(me, interests.length > 0 ? { interests } : undefined);
+        applyMe(me);
         if (!me.emailVerified) toast('Account created. Check your inbox to verify your email.', 'success');
       } catch (e) {
         const err = authFormError(e, 'signUp');
@@ -74,7 +67,7 @@ export function SignUpScreen({ navigation }: ScreenProps<'SignUp'>) {
     }
     try {
       const user = await api.auth.signUp(values);
-      signIn({ name: user.name, username: user.username, ...(interests.length > 0 ? { interests } : {}) });
+      signIn({ name: user.name, username: user.username });
     } catch {
       toast('Could not create the account. Please try again.', 'danger');
       setBusy(null);
@@ -160,24 +153,6 @@ export function SignUpScreen({ navigation }: ScreenProps<'SignUp'>) {
             />
           )}
         />
-      </View>
-
-      <Text variant="label" color="textSecondary" style={{ marginTop: 20, marginBottom: 8 }}>
-        What do you do? (optional)
-      </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {ACTIVITY_TYPES.map((type) => {
-          const on = interests.includes(type);
-          return (
-            <Chip
-              key={type}
-              label={activityLabels[type]}
-              selected={on}
-              onPress={() => toggleInterest(type)}
-              leading={<ActivityIcon type={type} size={16} color={on ? t.colors.onPrimary : undefined} />}
-            />
-          );
-        })}
       </View>
 
       <Button label="Create account" size="lg" full loading={busy === 'form'} disabled={busy === 'demo'} onPress={handleSubmit(submit)} style={{ marginTop: 24 }} />

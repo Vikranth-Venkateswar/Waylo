@@ -21,6 +21,12 @@ export const API_BASE = rawUrl ? `${rawUrl}/api/v1` : '';
 export const isLiveMode = rawUrl.length > 0;
 export const isDemoMode = !isLiveMode;
 
+/**
+ * Live video streaming ("Go live", watching broadcasts). Switched off for now: no entry points, screens or
+ * requests. Group-ride live tracking and the live map are a different feature and are not affected.
+ */
+export const liveStreamingEnabled = false;
+
 /** True inside the Expo Go sandbox app (no custom native code, no background location). */
 export const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 

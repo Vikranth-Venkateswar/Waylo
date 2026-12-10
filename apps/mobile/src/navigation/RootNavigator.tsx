@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, DefaultTheme, NavigationContainer, type Theme as NavTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
+import { liveStreamingEnabled } from '../config/runtime';
 import { useAuthStore } from '../stores/authStore';
 import { useTheme } from '../theme';
 import { TabBar } from './TabBar';
@@ -148,7 +149,7 @@ export function RootNavigator() {
             <Stack.Screen name="Chat" component={ChatScreen} />
             <Stack.Screen name="MessageRequests" component={MessageRequestsScreen} />
 
-            <Stack.Screen name="LiveHub" component={LiveHubScreen} />
+            {liveStreamingEnabled ? <Stack.Screen name="LiveHub" component={LiveHubScreen} /> : null}
 
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
             <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
@@ -180,9 +181,13 @@ export function RootNavigator() {
               <Stack.Screen name="GroupCreate" component={GroupCreateScreen} />
               <Stack.Screen name="NewMessage" component={NewMessageScreen} />
               <Stack.Screen name="Emergency" component={EmergencyScreen} />
-              <Stack.Screen name="GoLive" component={GoLiveScreen} />
-              <Stack.Screen name="LiveHost" component={LiveHostScreen} options={{ gestureEnabled: false }} />
-              <Stack.Screen name="LiveViewer" component={LiveViewerScreen} />
+              {liveStreamingEnabled ? (
+                <>
+                  <Stack.Screen name="GoLive" component={GoLiveScreen} />
+                  <Stack.Screen name="LiveHost" component={LiveHostScreen} options={{ gestureEnabled: false }} />
+                  <Stack.Screen name="LiveViewer" component={LiveViewerScreen} />
+                </>
+              ) : null}
             </Stack.Group>
             <Stack.Group screenOptions={{ animation: 'fade' }}>
               <Stack.Screen name="StoryViewer" component={StoryViewerScreen} />
