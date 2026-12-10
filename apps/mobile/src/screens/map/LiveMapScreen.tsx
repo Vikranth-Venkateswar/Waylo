@@ -15,7 +15,7 @@ import {
   type MapRoute,
 } from '../../components';
 import { isLiveMode } from '../../config/runtime';
-import { useGroupLive, useGroups, useMyGroups } from '../../hooks/queries';
+import { useGroupLive, useGroups, useMyActivities, useMyGroups } from '../../hooks/queries';
 import { useAppNavigation } from '../../navigation/types';
 import { useActivityStore } from '../../stores/activityStore';
 import { useTheme } from '../../theme';
@@ -34,6 +34,12 @@ import {
 } from '../group/components/liveHelpers';
 
 /** Live Map tab: the user's live group ride, or an overview of upcoming rides. */
+
+/** Mainland India, the fallback view when there is nothing to centre on. */
+const INDIA_BOUNDS = [
+  { latitude: 8, longitude: 68.5 },
+  { latitude: 35, longitude: 97 },
+];
 export function LiveMapScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -67,7 +73,21 @@ export function LiveMapScreen() {
     ]);
   }, [liveGroup, live, upcoming, t, selectedId]);
 
-  const fitTo = useMemo(() => (liveGroup ? liveGroup.route : upcoming.flatMap((g) => g.route)), [liveGroup, upcoming]);
+  // With no ride to show, open on the city of your latest activity, else on India, never on the whole world.
+  const { activities: mine } = useMyActivities();
+  const homeStart = mine.find((a) => a.route.length > 0)?.route[0];
+  const fitTo = useMemo(() => {
+    const rides = liveGroup ? liveGroup.route : upcoming.flatMap((g) => g.route);
+    if (rides.length > 0) return rides;
+    if (homeStart) {
+      const d = 0.2;
+      return [
+        { latitude: homeStart.latitude - d, longitude: homeStart.longitude - d },
+        { latitude: homeStart.latitude + d, longitude: homeStart.longitude + d },
+      ];
+    }
+    return INDIA_BOUNDS;
+  }, [liveGroup, upcoming, homeStart]);
   const separated = liveGroup && live?.separatedId ? liveGroup.participants.find((p) => p.id === live.separatedId) : undefined;
   const meLive = findLive(live, myParticipantId(liveGroup));
   const next = liveGroup ? nextCheckpoint(liveGroup, meLive?.progress ?? 0) : null;
@@ -78,7 +98,7 @@ export function LiveMapScreen() {
         style={{ flex: 1 }}
         routes={routes}
         markers={markers}
-        fitTo={fitTo.length > 0 ? fitTo : undefined}
+        fitTo={fitTo}
         bottomInset={panelH}
         topInset={topH}
         onMarkerPress={(m) => {

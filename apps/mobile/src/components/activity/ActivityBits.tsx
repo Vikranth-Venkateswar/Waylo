@@ -22,6 +22,14 @@ import { Badge, SimulatedBadge, StatTile, VisibilityPill } from '../ui/Controls'
 import { ActivityBadge, ActivityIcon, Icon } from '../ui/Icon';
 import { Text } from '../ui/Text';
 
+/** "Start → End", just one name when the other is missing or the same, or '' when neither is known. */
+export function routeLabel(start?: string, end?: string): string {
+  const a = start?.trim() ?? '';
+  const b = end?.trim() ?? '';
+  if (a && b && a !== b) return `${a} → ${b}`;
+  return a || b;
+}
+
 /** Speed for vehicles and cycling, pace for running / walking / hiking. */
 export function speedOrPace(type: Activity['type'], kmh: number): { label: string; value: string; unit: string } {
   return usesPace(type)
@@ -33,10 +41,60 @@ export function speedOrPace(type: Activity['type'], kmh: number): { label: strin
  * Compact activity summary embedded in posts, messages and stories.
  * Tapping opens the full activity detail.
  */
-export function ActivityEmbed({ activity, style, onPress }: { activity: ActivityPreview; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+export function ActivityEmbed({
+  activity,
+  style,
+  onPress,
+  heroWidth,
+}: {
+  activity: ActivityPreview;
+  style?: StyleProp<ViewStyle>;
+  onPress?: () => void;
+  /** Draw a large route map on top (posts without photos), this wide. */
+  heroWidth?: number;
+}) {
   const t = useTheme();
   const nav = useAppNavigation();
   const sp = speedOrPace(activity.type, activity.avgSpeedKmh);
+  const route = routeLabel(activity.startName, activity.endName);
+  const third =
+    activity.stopCount > 0
+      ? { label: 'Stops', value: String(activity.stopCount), unit: undefined }
+      : { label: sp.label, value: sp.value, unit: sp.unit };
+
+  if (heroWidth && activity.routePreview.length > 1) {
+    const inner = heroWidth - 2;
+    return (
+      <PressableScale
+        onPress={onPress ?? (() => nav.push('ActivityDetail', { activityId: activity.id }))}
+        scaleTo={0.99}
+        accessibilityLabel={`Open activity ${activity.title}`}
+        style={[{ borderRadius: t.radius.lg, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface, overflow: 'hidden' }, style]}
+      >
+        <RouteThumb coords={activity.routePreview} color={t.activityColors[activity.type]} width={inner} height={Math.round(inner * 0.56)} strokeWidth={4} radius={0} />
+        <View style={{ padding: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <ActivityIcon type={activity.type} size={17} />
+            <Text variant="title" numberOfLines={1} style={{ flex: 1 }}>
+              {activity.title}
+            </Text>
+            <Icon name="chevron-forward" size={16} color="textMuted" />
+          </View>
+          {route ? (
+            <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ marginTop: 2 }}>
+              {route}
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: 'row', marginTop: 12 }}>
+            <StatTile style={{ flex: 1 }} label="Distance" value={formatDistance(activity.distanceKm)} unit="km" />
+            <StatTile style={{ flex: 1 }} label="Time" value={formatDuration(activity.elapsedSec)} />
+            <StatTile style={{ flex: 1 }} label={third.label} value={third.value} unit={third.unit} />
+          </View>
+        </View>
+      </PressableScale>
+    );
+  }
+
   return (
     <PressableScale
       onPress={onPress ?? (() => nav.push('ActivityDetail', { activityId: activity.id }))}
@@ -52,13 +110,15 @@ export function ActivityEmbed({ activity, style, onPress }: { activity: Activity
             {activity.title}
           </Text>
         </View>
-        <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ marginTop: 1 }}>
-          {activity.startName} → {activity.endName}
-        </Text>
+        {route ? (
+          <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ marginTop: 1 }}>
+            {route}
+          </Text>
+        ) : null}
         <View style={{ flexDirection: 'row', gap: 14, marginTop: 6 }}>
           <StatTile size="sm" label="Distance" value={formatDistance(activity.distanceKm)} unit="km" />
           <StatTile size="sm" label="Time" value={formatDuration(activity.elapsedSec)} />
-          <StatTile size="sm" label={activity.stopCount > 0 ? 'Stops' : sp.label} value={activity.stopCount > 0 ? String(activity.stopCount) : sp.value} unit={activity.stopCount > 0 ? undefined : sp.unit} />
+          <StatTile size="sm" label={third.label} value={third.value} unit={third.unit} />
         </View>
       </View>
       <Icon name="chevron-forward" size={16} color="textMuted" />
@@ -130,7 +190,7 @@ export function ActivityCard({ activity: a, showVisibility, onVisibilityPress, s
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
         <Icon name="navigate-outline" size={13} color="textMuted" />
         <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ flex: 1 }}>
-          {a.startName} → {a.endName}
+          {routeLabel(a.startName, a.endName) || activityLabels[a.type]}
         </Text>
         {a.simulated ? <SimulatedBadge /> : null}
       </View>

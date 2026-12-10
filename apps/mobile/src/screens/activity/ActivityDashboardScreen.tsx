@@ -21,6 +21,7 @@ import {
   Skeleton,
   StatTile,
   Text,
+  routeLabel,
 } from '../../components';
 import { useActivity, useMyActivities, usePersonalRecords } from '../../hooks/queries';
 import { useAppNavigation } from '../../navigation/types';
@@ -278,7 +279,7 @@ export function ActivityDashboardScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <ActivityIcon type={showcase.type} size={18} />
                   <Text variant="title" style={{ flex: 1 }} numberOfLines={1}>
-                    {showcase.startName} → {showcase.endName}
+                    {routeLabel(showcase.startName, showcase.endName) || showcase.title}
                   </Text>
                   <Icon name="chevron-forward" size={16} color="textMuted" />
                 </View>

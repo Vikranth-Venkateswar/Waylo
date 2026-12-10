@@ -143,8 +143,9 @@ export function InboxScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.bg, paddingTop: insets.top }}>
-      <View style={{ height: 54, flexDirection: 'row', alignItems: 'center', paddingLeft: t.spacing.lg, paddingRight: t.spacing.xs }}>
-        <Text variant="h1" style={{ flex: 1 }}>
+      <View style={{ height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.spacing.xs }}>
+        <IconButton icon="chevron-back" onPress={() => nav.goBack()} accessibilityLabel="Back" size={44} />
+        <Text variant="h2" style={{ flex: 1 }}>
           Messages
         </Text>
         <IconButton icon="create-outline" onPress={() => nav.navigate('NewMessage')} accessibilityLabel="New message" size={44} />

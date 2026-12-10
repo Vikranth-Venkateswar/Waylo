@@ -8,7 +8,6 @@ export type TabParamList = {
   Explore: undefined;
   Activity: undefined;
   LiveMap: undefined;
-  Messages: undefined;
   Profile: undefined;
 };
 
@@ -54,6 +53,7 @@ export type RootStackParamList = {
   Chat: { conversationId: string };
   NewMessage: undefined;
   MessageRequests: undefined;
+  Inbox: undefined;
   // Live streaming
   LiveHub: undefined;
   GoLive: undefined;

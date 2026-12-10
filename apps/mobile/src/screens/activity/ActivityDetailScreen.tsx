@@ -33,6 +33,7 @@ import {
   UserName,
   VisibilityPill,
   type MapMarker,
+  routeLabel,
 } from '../../components';
 import { BRAND, SIMULATED_GPS_NOTE } from '../../constants/brand';
 import { useActivity } from '../../hooks/queries';
@@ -205,7 +206,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
             <Icon name="navigate-outline" size={14} color="textSecondary" />
             <Text variant="bodySm" color="textSecondary" style={{ flex: 1 }} numberOfLines={1}>
-              {a.startName} → {a.endName}
+              {routeLabel(a.startName, a.endName) || activityLabels[a.type]}
             </Text>
           </View>
           {a.description ? (

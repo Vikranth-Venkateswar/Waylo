@@ -24,7 +24,7 @@ import {
   UserName,
 } from '../../components';
 import { liveStreamingEnabled } from '../../config/runtime';
-import { useFeedAds, useHomeFeed, useMyGroups, useNotifications, useReels, useStories, useStoryAd, useSuggestedUsers } from '../../hooks/queries';
+import { useFeedAds, useHomeFeed, useMyGroups, useNotifications, useReels, useStories, useStoryAd, useSuggestedUsers, useUnreadMessageCount } from '../../hooks/queries';
 import { useAppNavigation } from '../../navigation/types';
 import { useMe } from '../../stores/authStore';
 import { useSocialStore } from '../../stores/socialStore';
@@ -51,16 +51,32 @@ function StoriesBar({ stories }: { stories: Story[] }) {
   const nav = useAppNavigation();
   const me = useMe();
   const viewed = useSocialStore((s) => s.viewedStories);
-  // Unseen stories first, like every social feed.
-  const ordered = useMemo(() => [...stories].sort((a, b) => Number(!!viewed[a.id]) - Number(!!viewed[b.id])), [stories, viewed]);
+  // My own story lives in the first bubble; everyone else's follows, unseen first.
+  const mine = stories.find((s) => s.user.id === me.id);
+  const ordered = useMemo(
+    () => stories.filter((s) => s.user.id !== me.id).sort((a, b) => Number(!!viewed[a.id]) - Number(!!viewed[b.id])),
+    [stories, viewed, me.id],
+  );
+  const addStory = () => nav.navigate('CreatePost', { mode: 'story' });
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: 14, paddingVertical: 10 }}>
-      <PressableScale onPress={() => nav.navigate('CreatePost', { mode: 'story' })} scaleTo={0.94} accessibilityLabel="Add to your story" style={{ alignItems: 'center', width: 68 }}>
+      <PressableScale
+        onPress={mine ? () => nav.navigate('StoryViewer', { storyId: mine.id }) : addStory}
+        scaleTo={0.94}
+        accessibilityLabel={mine ? 'View your story' : 'Add to your story'}
+        style={{ alignItems: 'center', width: 68 }}
+      >
         <View>
-          <Avatar user={me} size={64} />
-          <View style={{ position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: t.colors.primary, borderWidth: 3, borderColor: t.colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+          <Avatar user={me} size={64} ring={mine ? (viewed[mine.id] ? 'seen' : 'story') : undefined} />
+          <PressableScale
+            onPress={addStory}
+            scaleTo={0.85}
+            hitSlop={8}
+            accessibilityLabel="Add to your story"
+            style={{ position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: t.colors.primary, borderWidth: 3, borderColor: t.colors.bg, alignItems: 'center', justifyContent: 'center' }}
+          >
             <Icon name="add" size={14} color={t.colors.onPrimary} />
-          </View>
+          </PressableScale>
         </View>
         <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ marginTop: 6 }}>
           Your story
@@ -208,6 +224,7 @@ export function HomeScreen() {
   const { users: suggested } = useSuggestedUsers();
   const { reels } = useReels();
   const { unreadCount } = useNotifications();
+  const unreadMessages = useUnreadMessageCount();
   // Sponsored content (live mode only): labelled cards in this feed and one sponsored story.
   const ads = useFeedAds();
   useStoryAd(); // fetched here so it is ready when the story viewer opens
@@ -256,7 +273,7 @@ export function HomeScreen() {
         </PressableScale>
         {liveStreamingEnabled ? <IconButton icon="radio-outline" onPress={() => nav.navigate('LiveHub')} accessibilityLabel="Live" size={44} /> : null}
         <IconButton icon="add-circle-outline" onPress={() => nav.navigate('CreatePost')} accessibilityLabel="Create post" size={44} />
-        <IconButton icon="bookmark-outline" onPress={() => nav.navigate('SavedPosts')} accessibilityLabel="Saved posts" size={44} />
+        <IconButton icon="paper-plane-outline" onPress={() => nav.navigate('Inbox')} accessibilityLabel="Messages" badge={unreadMessages > 0 ? unreadMessages : undefined} size={44} />
         <IconButton icon="notifications-outline" onPress={() => nav.navigate('Notifications')} accessibilityLabel="Notifications" badge={unreadCount > 0 ? unreadCount : undefined} size={44} />
       </View>
       <FlatList

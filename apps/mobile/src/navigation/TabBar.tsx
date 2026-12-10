@@ -3,7 +3,6 @@ import React from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, PressableScale, Text, tapFeedback, type IconName } from '../components';
-import { useUnreadMessageCount } from '../hooks/queries';
 import { useActivityStore } from '../stores/activityStore';
 import { useTheme } from '../theme';
 import type { TabParamList } from './types';
@@ -13,15 +12,13 @@ const TABS: Record<keyof TabParamList, { label: string; icon: IconName; active: 
   Explore: { label: 'Explore', icon: 'compass-outline', active: 'compass' },
   Activity: { label: 'Activity', icon: 'pulse-outline', active: 'pulse' },
   LiveMap: { label: 'Live Map', icon: 'map-outline', active: 'map' },
-  Messages: { label: 'Messages', icon: 'chatbubbles-outline', active: 'chatbubbles' },
   Profile: { label: 'Profile', icon: 'person-outline', active: 'person' },
 };
 
-/** Six-tab bottom bar. The Activity tab is emphasised and pulses while a recording is in progress. */
+/** Five equal tabs. While a recording is in progress the Activity tab turns red and reads "Recording". */
 export function TabBar({ state, navigation }: BottomTabBarProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const unread = useUnreadMessageCount();
   const recording = useActivityStore((s) => s.session !== null);
 
   return (
@@ -46,7 +43,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
         };
-        const badge = name === 'Messages' ? unread : 0;
+        const live = isActivity && recording;
         return (
           <PressableScale
             key={route.key}
@@ -59,32 +56,21 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           >
             <View
               style={{
-                width: isActivity ? 46 : 40,
+                width: 48,
                 height: 28,
                 borderRadius: 14,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: isActivity ? (recording ? t.colors.danger : t.colors.primary) : focused ? t.colors.accentSoft : 'transparent',
+                backgroundColor: live ? t.colors.danger : focused ? t.colors.accentSoft : 'transparent',
               }}
             >
-              <Icon
-                name={isActivity && recording ? 'radio-button-on' : focused ? meta.active : meta.icon}
-                size={isActivity ? 20 : 21}
-                color={isActivity ? (recording ? '#FFFFFF' : t.colors.onPrimary) : focused ? 'accent' : 'textMuted'}
-              />
-              {badge > 0 ? (
-                <View
-                  style={{ position: 'absolute', top: -3, right: 0, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, backgroundColor: t.colors.danger, borderWidth: 1.5, borderColor: t.colors.tabBar, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 9, lineHeight: 12, color: '#FFFFFF' }}>{badge > 9 ? '9+' : badge}</Text>
-                </View>
-              ) : null}
+              <Icon name={live ? 'radio-button-on' : focused ? meta.active : meta.icon} size={21} color={live ? '#FFFFFF' : focused ? 'accent' : 'textMuted'} />
             </View>
             <Text
               numberOfLines={1}
-              style={{ fontFamily: focused ? t.fonts.bodySemi : t.fonts.bodyMedium, fontSize: 10, lineHeight: 13, color: focused ? t.colors.text : t.colors.textMuted }}
+              style={{ fontFamily: focused ? t.fonts.bodySemi : t.fonts.bodyMedium, fontSize: 10, lineHeight: 13, color: live ? t.colors.danger : focused ? t.colors.text : t.colors.textMuted }}
             >
-              {isActivity && recording ? 'Recording' : meta.label}
+              {live ? 'Recording' : meta.label}
             </Text>
           </PressableScale>
         );

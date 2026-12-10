@@ -10,6 +10,7 @@ import { useTheme } from '../../theme';
 import type { Post } from '../../types/models';
 import { formatCount, timeAgo } from '../../utils/format';
 import { ActivityEmbed, GroupEmbed } from '../activity/ActivityBits';
+import { RouteThumb } from '../map/MapCanvas';
 import { MediaView, mediaAspect } from '../media/MediaView';
 import { Avatar, UserName } from '../ui/Avatar';
 import { IconButton, PressableScale, impactFeedback } from '../ui/Buttons';
@@ -24,13 +25,16 @@ import { isMe } from '../../stores/authStore';
 /** Caption text with tappable #hashtags. */
 export function Caption({ post, numberOfLines, onMore }: { post: Post; numberOfLines?: number; onMore?: () => void }) {
   const nav = useAppNavigation();
+  // Tags already written in the caption are not repeated after it.
+  const written = new Set((post.caption.match(/#[\p{L}\p{N}_]+/gu) ?? []).map((h) => h.slice(1).toLowerCase()));
+  const extraTags = post.hashtags.filter((tag) => !written.has(tag.toLowerCase()));
   return (
     <Text variant="body" numberOfLines={numberOfLines} onPress={onMore}>
       <Text variant="label" onPress={() => nav.push('UserProfile', { userId: post.author.id })}>
         {post.author.username}{' '}
       </Text>
       {post.caption}
-      {post.hashtags.map((tag) => (
+      {extraTags.map((tag) => (
         <Text key={tag} color="info" onPress={() => nav.push('Hashtag', { tag })}>
           {' '}
           #{tag}
@@ -86,8 +90,8 @@ export function PostMedia({ post, width, onPress, onDoubleTap }: { post: Post; w
       </ScrollView>
       {isVideo ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="play" size={24} color="#FFFFFF" />
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="play" size={20} color="#FFFFFF" />
           </View>
         </View>
       ) : null}
@@ -266,7 +270,7 @@ export const PostCard = memo(function PostCard({ post }: PostCardProps) {
     post.kind === 'activity' ? 'shared a journey' : post.kind === 'groupUpdate' ? 'posted a group ride update' : post.kind === 'reel' ? 'shared a reel' : null;
 
   return (
-    <View style={{ backgroundColor: t.colors.bg, paddingBottom: 14 }}>
+    <View style={{ backgroundColor: t.colors.bg, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: t.colors.border }}>
       {post.recommended && !following && !isMine ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: t.spacing.lg, paddingTop: 10 }}>
           <Icon name="sparkles" size={12} color="accent" />
@@ -305,7 +309,13 @@ export const PostCard = memo(function PostCard({ post }: PostCardProps) {
       />
       {post.audience === 'subscribers' && !post.locked ? <ExclusiveBadge style={{ alignSelf: 'flex-start', marginLeft: t.spacing.lg, marginTop: 10 }} /> : null}
 
-      {post.activity ? <ActivityEmbed activity={post.activity} style={{ marginHorizontal: t.spacing.lg, marginTop: 12 }} /> : null}
+      {post.activity ? (
+        <ActivityEmbed
+          activity={post.activity}
+          heroWidth={post.media.length === 0 && !post.locked ? width - t.spacing.lg * 2 : undefined}
+          style={{ marginHorizontal: t.spacing.lg, marginTop: post.media.length === 0 ? 2 : 12 }}
+        />
+      ) : null}
       {post.group && post.kind === 'groupUpdate' ? <GroupEmbed group={post.group} style={{ marginHorizontal: t.spacing.lg, marginTop: 12 }} /> : null}
 
       <PostActions post={post} onComment={() => nav.push('PostDetail', { postId: post.id, focusComment: true })} style={{ marginTop: 4 }} />
@@ -322,7 +332,7 @@ export const PostCard = memo(function PostCard({ post }: PostCardProps) {
         {commentCount > 0 && !post.locked ? (
           <PressableScale onPress={() => nav.push('PostDetail', { postId: post.id, focusComment: true })} scaleTo={0.99} hitSlop={6} style={{ marginTop: 6 }}>
             <Text variant="bodySm" color="textMuted">
-              View all {formatCount(commentCount)} comments
+              {commentCount === 1 ? 'View 1 comment' : `View all ${formatCount(commentCount)} comments`}
             </Text>
           </PressableScale>
         ) : null}
@@ -338,6 +348,22 @@ export function PostTile({ post, size, tall, radius = 4 }: { post: Post; size: n
   const nav = useAppNavigation();
   const isClip = post.kind === 'reel' || post.kind === 'video';
   if (post.locked) return <LockedTile post={post} width={size} height={tall ? size * 2 + 2 : size} radius={radius} />;
+  const h = tall ? size * 2 + 2 : size;
+  // An activity shared without photos: show its route instead of an empty tile.
+  if (post.media.length === 0) {
+    if (!post.activity || post.activity.routePreview.length < 2) return null;
+    return (
+      <PressableScale onPress={() => nav.push('PostDetail', { postId: post.id })} scaleTo={0.97} accessibilityLabel={`Open journey by ${post.author.name}`}>
+        <RouteThumb coords={post.activity.routePreview} color={t.activityColors[post.activity.type]} width={size} height={h} radius={radius} strokeWidth={3} />
+        <View style={{ position: 'absolute', top: 6, right: 6 }}>
+          <Icon name="navigate" size={15} color="textSecondary" />
+        </View>
+        <Text variant="micro" color="textSecondary" numberOfLines={1} style={{ position: 'absolute', left: 6, right: 6, bottom: 5 }}>
+          {post.activity.distanceKm.toFixed(post.activity.distanceKm < 10 ? 1 : 0)} km
+        </Text>
+      </PressableScale>
+    );
+  }
   return (
     <PressableScale
       onPress={() => (isClip ? nav.push('ReelViewer', { postId: post.id }) : nav.push('PostDetail', { postId: post.id }))}

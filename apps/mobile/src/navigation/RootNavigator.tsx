@@ -92,7 +92,6 @@ function MainTabs() {
       <Tab.Screen name="Explore" component={ExploreScreen} />
       <Tab.Screen name="Activity" component={ActivityDashboardScreen} />
       <Tab.Screen name="LiveMap" component={LiveMapScreen} />
-      <Tab.Screen name="Messages" component={InboxScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
@@ -180,6 +179,7 @@ export function RootNavigator() {
               <Stack.Screen name="ActivitySetup" component={ActivitySetupScreen} />
               <Stack.Screen name="GroupCreate" component={GroupCreateScreen} />
               <Stack.Screen name="NewMessage" component={NewMessageScreen} />
+              <Stack.Screen name="Inbox" component={InboxScreen} />
               <Stack.Screen name="Emergency" component={EmergencyScreen} />
               {liveStreamingEnabled ? (
                 <>

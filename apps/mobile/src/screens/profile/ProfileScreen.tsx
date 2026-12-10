@@ -30,6 +30,7 @@ import {
   VISIBILITY_ICONS,
   type MapMarker,
   type MapRoute,
+  routeLabel,
 } from '../../components';
 import { isLiveMode } from '../../config/runtime';
 import { BRAND } from '../../constants/brand';
@@ -151,9 +152,11 @@ function Timeline({ activities }: { activities: Activity[] }) {
                 <Text variant="title" numberOfLines={1}>
                   {a.title}
                 </Text>
-                <Text variant="bodySm" color="textSecondary" numberOfLines={1}>
-                  {a.startName} → {a.endName}
-                </Text>
+                {routeLabel(a.startName, a.endName) ? (
+                  <Text variant="bodySm" color="textSecondary" numberOfLines={1}>
+                    {routeLabel(a.startName, a.endName)}
+                  </Text>
+                ) : null}
                 <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
                   {formatDistance(a.stats.distanceKm)} km · {formatDuration(a.stats.movingSec)} moving
                   {a.stats.stopCount > 0 ? ` · ${a.stats.stopCount} stop${a.stats.stopCount === 1 ? '' : 's'}` : ''}
@@ -361,7 +364,7 @@ export function ProfileScreen() {
             </>
           )}
         </View>
-        {isOwn && isLiveMode ? (
+        {isOwn && isLiveMode && user.isCreator ? (
           <Button label="Creator hub" variant="outline" icon="wallet-outline" full onPress={() => nav.navigate('CreatorHub')} style={{ marginTop: 10 }} />
         ) : null}
         {!isOwn && !blocked ? (
@@ -375,7 +378,7 @@ export function ProfileScreen() {
       {!locked && !blocked ? (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: t.spacing.lg, marginTop: t.spacing.xxl, marginBottom: 10 }}>
-            <Text variant="h3">Activity identity</Text>
+            <Text variant="h3">Activity stats</Text>
             {isOwn ? (
               <PressableScale onPress={() => nav.navigate('PrivacySettings')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Icon name={showStats ? 'earth' : 'eye-off-outline'} size={13} color="textMuted" />
