@@ -10,14 +10,15 @@ services:
     name: waylo-api
     runtime: docker
     region: singapore            # closest Render region to India
-    plan: starter                # "free" sleeps after ~15 min idle, which drops live-map connections
+    plan: free                   # sleeps after ~15 min idle (drops live-map connections). Upgrade to "starter" before inviting testers.
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: ./apps/api
     healthCheckPath: /ready
-    # Database migrations run once per deploy, before the new version takes traffic.
-    preDeployCommand: npx prisma migrate deploy
+    # Free plan has no pre-deploy step, so migrations run at start-up (safe with a single instance).
+    # After upgrading to a paid plan, this can move back to: preDeployCommand: npx prisma migrate deploy
+    dockerCommand: sh -c "npx prisma migrate deploy && exec node dist/main.js"
     envVars:
-      # Build the image with the Prisma CLI included, so preDeployCommand can run.
+      # Build the image with the Prisma CLI included, so migrations can run inside the container.
       - key: DEPS_STAGE
         value: build
       # "staging" keeps the test payment provider allowed (no real money moves in the beta).
@@ -80,6 +81,6 @@ services:
 databases:
   - name: waylo-db
     region: singapore
-    plan: basic-256mb            # the free database is deleted after its trial period
+    plan: free                   # FREE DATABASE IS DELETED after its trial (~30 days): upgrade to basic-256mb before then.
     postgresMajorVersion: "16"
-    ipAllowList: []              # no outside access; migrations run inside Render (preDeployCommand)
+    ipAllowList: []              # no outside access; migrations run inside the API container at start-up
