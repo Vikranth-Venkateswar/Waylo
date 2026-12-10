@@ -109,6 +109,7 @@ export function LiveMapScreen() {
 
       {/* Top overlay */}
       <View pointerEvents="box-none" onLayout={(e) => setTopH(e.nativeEvent.layout.height + insets.top + 8)} style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, gap: 8 }}>
+        {liveGroup && nav.canGoBack() ? <IconButton icon="chevron-back" filled onPress={() => nav.goBack()} accessibilityLabel="Go back" style={{ alignSelf: 'flex-start' }} /> : null}
         {liveGroup ? (
           <PressableScale
             onPress={() => nav.push('GroupLiveMap', { groupId: liveGroup.id })}
@@ -142,6 +143,7 @@ export function LiveMapScreen() {
           </PressableScale>
         ) : (
           <View style={[{ borderRadius: 18, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.border, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }, t.shadow.floating]}>
+            {nav.canGoBack() ? <IconButton icon="chevron-back" onPress={() => nav.goBack()} accessibilityLabel="Go back" style={{ marginLeft: -8 }} /> : null}
             <View style={{ flex: 1 }}>
               <Text variant="h3">Live Map</Text>
               <Text variant="caption" color="textSecondary" numberOfLines={1}>

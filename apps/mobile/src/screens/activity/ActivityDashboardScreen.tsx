@@ -70,8 +70,9 @@ export function ActivityDashboardScreen() {
       <Header
         large
         back={false}
-        title="Activity"
+        title="Journey"
         actions={[
+          { icon: 'map-outline', label: 'Live Map', onPress: () => nav.navigate('LiveMap') },
           { icon: 'stats-chart-outline', label: 'Detailed analytics', onPress: () => nav.navigate('Analytics') },
           { icon: 'time-outline', label: 'Activity history', onPress: () => nav.navigate('ActivityHistory') },
         ]}

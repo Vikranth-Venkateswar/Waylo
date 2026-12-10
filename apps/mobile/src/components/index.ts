@@ -17,3 +17,5 @@ export * from './social/Sponsored';
 export * from './activity/ActivityBits';
 export * from './social/LiveBadge';
 export * from './payments/CheckoutSheet';
+export * from './explore/ExploreBits';
+export * from './social/CommunityBits';

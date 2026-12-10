@@ -17,6 +17,7 @@ export const activityPreviewSelect = {
   avgSpeedKmh: true,
   elevationGainM: true,
   stopCount: true,
+  endedAt: true,
   routePolyline: true,
   publicRoutePolyline: true,
   source: true,
@@ -41,6 +42,8 @@ export interface ActivityPreviewDto {
   stopCount: number;
   routePreview: LatLng[];
   simulated: boolean;
+  /** When the journey finished (ISO), if it has. */
+  finishedAt?: string;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -73,6 +76,7 @@ export function toActivityPreview(a: ActivityPreviewRow, viewerId: string | null
     stopCount: a.stopCount,
     routePreview: previewPath(polyline),
     simulated: a.source === 'SIMULATED',
+    finishedAt: a.endedAt?.toISOString(),
   };
 }
 

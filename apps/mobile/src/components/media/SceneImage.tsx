@@ -34,7 +34,7 @@ const PALETTES: Record<SceneKind, ScenePalette> = {
   city: { sky: ['#17123D', '#8A4594'], sun: '#FFB68A', layers: ['#4A3A80', '#2C2259', '#17113A'], road: '#0E0A26', roadLine: '#FFD27A', accent: '#FFD27A' },
   forest: { sky: ['#8FD0C2', '#EAF6DC'], sun: '#FFFDF0', layers: ['#86BBA0', '#559E7E', '#2F7C5E', '#1A5741'], road: '#3A2F28', roadLine: '#E9DFC8' },
   desert: { sky: ['#F4845F', '#F9C784'], sun: '#FFF4D8', layers: ['#E39A62', '#CB7443', '#A5562E', '#7A3C20'], road: '#3B2418', roadLine: '#FBE3B5' },
-  nightRide: { sky: ['#050A22', '#1D2D63'], sun: '#E9EEFF', layers: ['#18244F', '#101938', '#080E24'], road: '#0B1232', roadLine: '#C6F432', accent: '#C6F432' },
+  nightRide: { sky: ['#050A22', '#1D2D63'], sun: '#E9EEFF', layers: ['#18244F', '#101938', '#080E24'], road: '#0B1232', roadLine: '#5C9BFF', accent: '#5C9BFF' },
   trail: { sky: ['#7FC0E6', '#FDE9BC'], sun: '#FFF8E0', layers: ['#ADCB8A', '#7FA75F', '#52803E', '#375C2B'], road: '#C9A877', roadLine: '#C9A877' },
   lake: { sky: ['#78B2E4', '#FBD8C6'], sun: '#FFF6E6', layers: ['#8494C6', '#5A6AA1', '#3D4B80'], water: ['#78AEDB', '#3C6BA4'] },
   sunriseRun: { sky: ['#FF8F6B', '#FFE4B5'], sun: '#FFF7E0', layers: ['#D5798A', '#A2587F', '#6B3D69', '#432A4E'], road: '#2F1F3A', roadLine: '#FFE4B5', accent: '#FFE4B5' },

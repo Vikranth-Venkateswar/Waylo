@@ -257,6 +257,8 @@ export interface ActivityPreview {
   stopCount: number;
   routePreview: LatLng[];
   simulated: boolean;
+  /** When the journey finished (ISO), if known. */
+  finishedAt?: string;
 }
 
 export interface PersonalRecord {

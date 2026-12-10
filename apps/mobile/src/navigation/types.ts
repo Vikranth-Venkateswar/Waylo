@@ -6,8 +6,9 @@ import type { ActivityType } from '../types/models';
 export type TabParamList = {
   Home: undefined;
   Explore: undefined;
-  Activity: undefined;
-  LiveMap: undefined;
+  /** Start / record a journey (the activity dashboard). */
+  Journey: undefined;
+  Communities: undefined;
   Profile: undefined;
 };
 
@@ -27,6 +28,17 @@ export type RootStackParamList = {
   SavedPosts: undefined;
   Search: { query?: string } | undefined;
   Hashtag: { tag: string };
+  // Explore marketplace
+  Listings: { section: 'stays' | 'gear' | 'experiences'; category?: string };
+  StayDetail: { id: string };
+  GearDetail: { id: string };
+  ExperienceDetail: { id: string };
+  // Communities & events
+  CommunityDetail: { ref: string };
+  CommunityCreate: undefined;
+  EventDetail: { eventId: string };
+  // Maps
+  LiveMap: undefined;
   // Profile
   UserProfile: { userId: string };
   FollowList: { userId: string; tab: 'followers' | 'following' };

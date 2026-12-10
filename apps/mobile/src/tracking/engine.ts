@@ -278,7 +278,7 @@ class TrackingEngine {
             foregroundService: {
               notificationTitle: `${BRAND.name} is recording your activity`,
               notificationBody: 'Tap to return to the recording. Location is used until you finish or pause.',
-              notificationColor: '#C6F432',
+              notificationColor: '#2F7BFF',
               killServiceOnDestroy: false,
             },
           });

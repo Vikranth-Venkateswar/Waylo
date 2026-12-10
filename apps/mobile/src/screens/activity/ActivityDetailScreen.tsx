@@ -40,6 +40,7 @@ import { useActivity } from '../../hooks/queries';
 import type { ScreenProps } from '../../navigation/types';
 import { toPreview } from '../../services/mock';
 import { useActivityStore } from '../../stores/activityStore';
+import { errorMessage, useSocialStore } from '../../stores/socialStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { toast } from '../../stores/toastStore';
 import { useTheme } from '../../theme';
@@ -78,6 +79,11 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
   const [editOpen, setEditOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  // Finish screen: "Share to followers" starts ticked; nothing is posted until the rider taps Done.
+  const [shareUnticked, setShareUnticked] = useState(false);
+  const [posting, setPosting] = useState(false);
+  const publishPost = useSocialStore((st) => st.publishPost);
+  const createPost = useSocialStore((st) => st.createPost);
 
   const preview = useMemo(() => (activity ? toPreview(activity) : null), [activity]);
   const stopMarks = useMemo(
@@ -128,6 +134,36 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
 
   const openStop = (stopId: string) => navigation.push('StopDetail', { activityId: a.id, stopId });
 
+  const shareChecked = !shareUnticked && a.visibility !== 'private';
+  /** Done on the finish screen: posts the journey update when ticked, then leaves the summary. */
+  const finish = async () => {
+    if (!shareChecked) {
+      navigation.navigate('Main', { screen: 'Journey' });
+      return;
+    }
+    if (!isLiveMode) {
+      createPost({ caption: a.title, media: [], hashtags: [], category: a.type, activity: preview });
+      toast('Shared with your followers', 'success');
+      navigation.navigate('Main', { screen: 'Home' });
+      return;
+    }
+    const serverId = useActivityStore.getState().serverIds[a.id] ?? a.id;
+    if (!/^[0-9a-f-]{36}$/i.test(serverId)) {
+      toast('Your journey is still uploading. Share it from the journey once it has synced.', 'info');
+      return;
+    }
+    setPosting(true);
+    try {
+      await publishPost({ caption: a.title, media: [], hashtags: [], category: a.type, activityId: serverId });
+      toast('Shared with your followers', 'success');
+      navigation.navigate('Main', { screen: 'Home' });
+    } catch (e) {
+      toast(errorMessage(e, 'Your journey could not be shared. Try again.'), 'danger');
+    } finally {
+      setPosting(false);
+    }
+  };
+
   const openEdit = () => {
     setTitle(a.title);
     setDescription(a.description ?? '');
@@ -139,7 +175,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
       <Header
         title={justFinished ? 'Activity summary' : activityLabels[a.type]}
         close={justFinished}
-        onBack={justFinished ? () => navigation.navigate('Main', { screen: 'Activity' }) : undefined}
+        onBack={justFinished ? () => navigation.navigate('Main', { screen: 'Journey' }) : undefined}
         actions={[
           { icon: 'paper-plane-outline', label: 'Share activity', onPress: () => setShare(true) },
           { icon: 'ellipsis-horizontal', label: 'Activity options', onPress: () => setMenu(true) },
@@ -159,10 +195,34 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
               </Text>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-            <Button label="Share to feed" icon="add-circle-outline" style={{ flex: 1 }} onPress={() => navigation.navigate('CreatePost', { activityId: a.id })} />
-            <Button label="Replay" icon="play" variant="secondary" style={{ flex: 1 }} onPress={() => navigation.navigate('JourneyReplay', { activityId: a.id })} />
+          <PressableScale
+            onPress={() => (a.visibility === 'private' ? setVisSheet(true) : setShareUnticked((v) => !v))}
+            scaleTo={0.99}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: shareChecked }}
+            accessibilityLabel="Share to followers"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 12, borderRadius: t.radius.md, backgroundColor: t.colors.surface }}
+          >
+            <Icon name={shareChecked ? 'checkbox' : 'square-outline'} size={22} color={shareChecked ? 'accent' : 'textMuted'} />
+            <View style={{ flex: 1 }}>
+              <Text variant="label">Share to followers</Text>
+              <Text variant="caption" color="textSecondary">
+                {a.visibility === 'private'
+                  ? 'This journey is Only me. Tap to change who can see it.'
+                  : `Posts this journey with its route and stats to your ${a.visibility === 'followers' ? 'followers' : "followers'"} Home feed.`}
+              </Text>
+            </View>
+          </PressableScale>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+            <Button label={shareChecked ? 'Share & done' : 'Done'} icon={shareChecked ? 'paper-plane' : 'checkmark'} loading={posting} style={{ flex: 1 }} onPress={() => void finish()} />
+            <Button label="Add photos" icon="images-outline" variant="secondary" style={{ flex: 1 }} onPress={() => navigation.navigate('CreatePost', { activityId: a.id })} />
           </View>
+          <PressableScale onPress={() => navigation.navigate('JourneyReplay', { activityId: a.id })} hitSlop={8} style={{ alignSelf: 'center', marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name="play-circle-outline" size={16} color="accent" />
+            <Text variant="label" color="accent">
+              Replay journey
+            </Text>
+          </PressableScale>
         </View>
       ) : null}
 
@@ -388,7 +448,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
           setConfirmDelete(false);
           deleteActivity(a.id);
           toast('Activity deleted');
-          if (justFinished) navigation.navigate('Main', { screen: 'Activity' });
+          if (justFinished) navigation.navigate('Main', { screen: 'Journey' });
           else navigation.goBack();
         }}
       />

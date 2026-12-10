@@ -105,14 +105,14 @@ export function AppearanceScreen() {
       <Card>
         <Text variant="title">Brand colours</Text>
         <Text variant="bodySm" color="textSecondary" style={{ marginTop: 4 }}>
-          {BRAND.name} uses one signature colour, Volt, for primary actions in both themes. Each activity type has its own colour on maps, charts and cards.
+          {BRAND.name} uses midnight navy and electric blue, with electric blue for primary actions in both themes. Each activity type has its own colour on maps, charts and cards.
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: palette.volt, borderWidth: 1, borderColor: t.colors.border }} />
+          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: palette.electric, borderWidth: 1, borderColor: t.colors.border }} />
           <View style={{ flex: 1 }}>
-            <Text variant="label">Volt</Text>
+            <Text variant="label">Electric blue</Text>
             <Text variant="caption" color="textMuted">
-              {palette.volt} · primary actions
+              {palette.electric} · primary actions
             </Text>
           </View>
         </View>

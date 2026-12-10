@@ -5,6 +5,7 @@ import { useTheme } from '../../theme';
 import type { Activity, ActivityPreview, Group, GroupPreview, GroupStatus } from '../../types/models';
 import {
   activityLabels,
+  formatDate,
   formatDateTime,
   formatDistance,
   formatDuration,
@@ -80,9 +81,9 @@ export function ActivityEmbed({
             </Text>
             <Icon name="chevron-forward" size={16} color="textMuted" />
           </View>
-          {route ? (
+          {route || activity.finishedAt ? (
             <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ marginTop: 2 }}>
-              {route}
+              {[route, activity.finishedAt ? `Completed ${formatDate(activity.finishedAt)}` : ''].filter(Boolean).join(' · ')}
             </Text>
           ) : null}
           <View style={{ flexDirection: 'row', marginTop: 12 }}>

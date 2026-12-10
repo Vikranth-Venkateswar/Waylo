@@ -43,6 +43,13 @@ import { GroupSummaryScreen } from '../screens/group/GroupSummaryScreen';
 import { ParticipantDetailScreen } from '../screens/group/ParticipantDetailScreen';
 import { GroupLiveMapScreen } from '../screens/map/GroupLiveMapScreen';
 import { LiveMapScreen } from '../screens/map/LiveMapScreen';
+// Explore marketplace and communities
+import { CommunitiesScreen } from '../screens/communities/CommunitiesScreen';
+import { CommunityCreateScreen } from '../screens/communities/CommunityCreateScreen';
+import { CommunityDetailScreen } from '../screens/communities/CommunityDetailScreen';
+import { EventDetailScreen } from '../screens/communities/EventDetailScreen';
+import { ExperienceDetailScreen, GearDetailScreen, StayDetailScreen } from '../screens/explore/ListingDetailScreens';
+import { ListingsScreen } from '../screens/explore/ListingsScreen';
 // Messages
 import { ChatScreen } from '../screens/messages/ChatScreen';
 import { InboxScreen } from '../screens/messages/InboxScreen';
@@ -90,8 +97,8 @@ function MainTabs() {
     <Tab.Navigator tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Explore" component={ExploreScreen} />
-      <Tab.Screen name="Activity" component={ActivityDashboardScreen} />
-      <Tab.Screen name="LiveMap" component={LiveMapScreen} />
+      <Tab.Screen name="Journey" component={ActivityDashboardScreen} />
+      <Tab.Screen name="Communities" component={CommunitiesScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
@@ -127,6 +134,14 @@ export function RootNavigator() {
             <Stack.Screen name="SavedPosts" component={SavedPostsScreen} />
             <Stack.Screen name="Search" component={SearchScreen} options={{ animation: 'fade' }} />
             <Stack.Screen name="Hashtag" component={HashtagScreen} />
+            <Stack.Screen name="Listings" component={ListingsScreen} />
+            <Stack.Screen name="StayDetail" component={StayDetailScreen} />
+            <Stack.Screen name="GearDetail" component={GearDetailScreen} />
+            <Stack.Screen name="ExperienceDetail" component={ExperienceDetailScreen} />
+            <Stack.Screen name="CommunityDetail" component={CommunityDetailScreen} />
+            <Stack.Screen name="CommunityCreate" component={CommunityCreateScreen} options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="EventDetail" component={EventDetailScreen} />
+            <Stack.Screen name="LiveMap" component={LiveMapScreen} />
             <Stack.Screen name="UserProfile" component={ProfileScreen} />
             <Stack.Screen name="FollowList" component={FollowListScreen} />
             <Stack.Screen name="EditProfile" component={EditProfileScreen} />

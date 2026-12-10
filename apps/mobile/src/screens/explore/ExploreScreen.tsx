@@ -1,99 +1,56 @@
-import React, { useMemo } from 'react';
-import { FlatList, View, useWindowDimensions } from 'react-native';
+import React from 'react';
+import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  ActivityBadge,
-  EmptyState,
-  GroupCard,
-  PostTile,
-  PressableScale,
-  RouteThumb,
-  SearchBar,
-  SectionHeader,
-  SimulatedBadge,
-  Skeleton,
-  Text,
-} from '../../components';
-import {
-  useExplore,
-  useGroups,
-  usePublicActivities,
-} from '../../hooks/queries';
+import { CommunityCard, EventCard, Icon, ListingCard, PressableScale, SearchBar, SectionHeader, Skeleton, StatusBarStrip, Text } from '../../components';
+import { EXPLORE_SECTIONS, type ExploreSection, STAY_TIER_LABELS, experienceCategoryLabel, formatMinutes, gearCategoryLabel, stayTypeLabel } from '../../constants/explore';
+import { isLiveMode } from '../../config/runtime';
+import { useCommunities, useExperiences, useGear, useSponsoredEvents, useStays } from '../../hooks/explore';
 import { useAppNavigation } from '../../navigation/types';
 import { useTheme } from '../../theme';
-import type { Activity, Post } from '../../types/models';
-import { formatDistance, formatDuration } from '../../utils/format';
-import { downsample } from '../../utils/geo';
+import { formatMoney } from '../../utils/money';
 
-const GAP = 2;
+const CARD_W = 220;
 
-function JourneyCard({ activity: a }: { activity: Activity }) {
+/** Horizontal row with loading, error and empty states. */
+function Row<T>({ query, render, empty }: { query: { data?: { items: T[] }; isLoading: boolean; isError: boolean; refetch: () => unknown }; render: (item: T) => React.ReactNode; empty: string }) {
   const t = useTheme();
-  const nav = useAppNavigation();
-  return (
-    <PressableScale
-      onPress={() => nav.push('ActivityDetail', { activityId: a.id })}
-      scaleTo={0.98}
-      accessibilityLabel={`Open journey ${a.title}`}
-      style={{ width: 268, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, padding: 14 }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <ActivityBadge type={a.type} size={38} />
-        <View style={{ flex: 1 }}>
-          <Text variant="label" numberOfLines={1}>
-            {a.title}
-          </Text>
-          <Text variant="caption" color="textSecondary" numberOfLines={1}>
-            @{a.user.username}
-          </Text>
-        </View>
-      </View>
-      <View style={{ marginTop: 12, alignSelf: 'center' }}>
-        <RouteThumb coords={downsample(a.route, 60)} color={t.activityColors[a.type]} width={240} height={96} />
-        {a.simulated ? <SimulatedBadge style={{ position: 'absolute', top: 6, right: 6 }} /> : null}
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 10 }}>
-        <Text variant="statSm" tabular>
-          {formatDistance(a.stats.distanceKm)}
-          <Text variant="caption" color="textSecondary">
-            {' '}
-            km
-          </Text>
-        </Text>
-        <Text variant="caption" color="textMuted">
-          ·
-        </Text>
-        <Text variant="caption" color="textSecondary">
-          {formatDuration(a.stats.elapsedSec)}
-        </Text>
-        <Text variant="caption" color="textMuted">
-          ·
-        </Text>
-        <Text variant="caption" color="textSecondary">
-          {a.stats.stopCount} stop{a.stats.stopCount === 1 ? '' : 's'}
-        </Text>
-      </View>
-    </PressableScale>
-  );
-}
-
-/** Rows of three tiles; every other row leads or ends with a tall tile for a mosaic feel. */
-function buildMosaic(posts: Post[]): { key: string; tall?: Post; tallLeft: boolean; small: Post[] }[] {
-  const rows: { key: string; tall?: Post; tallLeft: boolean; small: Post[] }[] = [];
-  let i = 0;
-  let r = 0;
-  while (i < posts.length) {
-    const remaining = posts.length - i;
-    if (r % 2 === 0 && remaining >= 5) {
-      rows.push({ key: `m${r}`, tall: posts[i], tallLeft: r % 4 === 0, small: posts.slice(i + 1, i + 5) });
-      i += 5;
-    } else {
-      rows.push({ key: `m${r}`, tallLeft: false, small: posts.slice(i, i + 3) });
-      i += 3;
-    }
-    r += 1;
+  const pad = { paddingHorizontal: t.spacing.lg, gap: 14 };
+  if (query.isLoading) {
+    return (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={pad}>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={{ width: CARD_W, gap: 8 }}>
+            <Skeleton height={CARD_W * 0.72} radius={t.radius.md} />
+            <Skeleton width="70%" height={14} />
+            <Skeleton width="45%" height={12} />
+          </View>
+        ))}
+      </ScrollView>
+    );
   }
-  return rows;
+  if (query.isError) {
+    return (
+      <PressableScale onPress={() => void query.refetch()} style={{ marginHorizontal: t.spacing.lg, padding: 14, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Icon name="cloud-offline-outline" size={18} color="textSecondary" />
+        <Text variant="bodySm" color="textSecondary" style={{ flex: 1 }}>
+          Couldn&apos;t load this section. Tap to retry.
+        </Text>
+      </PressableScale>
+    );
+  }
+  const items = query.data?.items ?? [];
+  if (items.length === 0) {
+    return (
+      <Text variant="bodySm" color="textMuted" style={{ paddingHorizontal: t.spacing.lg }}>
+        {empty}
+      </Text>
+    );
+  }
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={pad}>
+      {items.map(render)}
+    </ScrollView>
+  );
 }
 
 export function ExploreScreen() {
@@ -101,101 +58,149 @@ export function ExploreScreen() {
   const nav = useAppNavigation();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { posts, isLoading } = useExplore('all');
-  const { groups } = useGroups();
-  const { activities: journeys } = usePublicActivities();
+  const stays = useStays(undefined, 10);
+  const gear = useGear(undefined, 10);
+  const experiences = useExperiences(undefined, 10);
+  const communities = useCommunities();
+  const events = useSponsoredEvents();
 
-  const publicGroups = useMemo(() => groups.filter((g) => g.visibility === 'public'), [groups]);
-  // Reels have their own tab and photo-less activity posts are in "Public journeys"; the grid shows pictures.
-  const gridPosts = useMemo(() => posts.filter((p) => p.kind !== 'reel' && p.media.length > 0), [posts]);
-  const rows = useMemo(() => buildMosaic(gridPosts), [gridPosts]);
+  const openSection = (key: ExploreSection) => (key === 'communities' ? nav.navigate('Main', { screen: 'Communities' }) : nav.push('Listings', { section: key }));
+  const refreshing = stays.isRefetching || gear.isRefetching || experiences.isRefetching;
+  const refresh = () => {
+    void stays.refetch();
+    void gear.refetch();
+    void experiences.refetch();
+    void communities.refetch();
+    void events.refetch();
+  };
 
-  const tile = (width - GAP * 2) / 3;
-  const hPad = { paddingHorizontal: t.spacing.lg, gap: 12 };
-
-  const header = (
-    <View>
-      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: t.spacing.lg }}>
-        <Text variant="h1">Explore</Text>
-        <SearchBar placeholder="Search people, posts, places, #tags" onPress={() => nav.navigate('Search')} style={{ marginTop: 12 }} />
-      </View>
-
-      {publicGroups.length > 0 ? (
-        <View style={{ marginTop: t.spacing.xxl }}>
-          <SectionHeader title="Public group rides" action="See all" onAction={() => nav.navigate('GroupList')} style={{ paddingHorizontal: t.spacing.lg }} />
-          <FlatList
-            horizontal
-            data={publicGroups}
-            keyExtractor={(g) => g.id}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={hPad}
-            renderItem={({ item }) => <GroupCard group={item} width={Math.min(288, width - 64)} />}
-          />
-        </View>
-      ) : null}
-
-      {journeys.length > 0 ? (
-        <View style={{ marginTop: t.spacing.xxl }}>
-          <SectionHeader title="Public journeys" subtitle="Routes and stops shared by the community" style={{ paddingHorizontal: t.spacing.lg }} />
-          <FlatList
-            horizontal
-            data={journeys}
-            keyExtractor={(a) => a.id}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={hPad}
-            renderItem={({ item }) => <JourneyCard activity={item} />}
-          />
-        </View>
-      ) : null}
-
-      <SectionHeader title="Trending posts" style={{ paddingHorizontal: t.spacing.lg, marginTop: t.spacing.xxl }} />
-      {isLoading ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
-          {Array.from({ length: 9 }, (_, i) => (
-            <Skeleton key={i} width={tile} height={tile} radius={4} />
-          ))}
-        </View>
-      ) : null}
-    </View>
-  );
+  const tileW = (width - t.spacing.lg * 2 - 12) / 2;
+  const notLive = !isLiveMode;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
-      <FlatList
-        data={isLoading ? [] : rows}
-        keyExtractor={(r) => r.key}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={header}
-        contentContainerStyle={{ paddingBottom: t.spacing.xxl }}
-        ListEmptyComponent={
-          isLoading ? undefined : <EmptyState icon="compass-outline" title="Nothing here yet" message="Posts from riders and runners will show up here." />
-        }
-        renderItem={({ item }) => {
-          if (item.tall) {
-            const smalls = (
-              <View style={{ width: tile * 2 + GAP, flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
-                {item.small.map((p) => (
-                  <PostTile key={p.id} post={p} size={tile} />
-                ))}
+    <ScrollView
+      style={{ flex: 1, backgroundColor: t.colors.bg }}
+      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 32 }}
+      showsVerticalScrollIndicator={false}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.colors.accent} />}
+    >
+      <View style={{ paddingHorizontal: t.spacing.lg }}>
+        <Text variant="h1">Explore</Text>
+        <Text variant="bodySm" color="textSecondary" style={{ marginTop: 2 }}>
+          Stays, gear and experiences for your next journey
+        </Text>
+        <SearchBar placeholder="Search people, posts, #tags" onPress={() => nav.navigate('Search')} style={{ marginTop: 14 }} />
+
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 18 }}>
+          {EXPLORE_SECTIONS.map((s) => (
+            <PressableScale
+              key={s.key}
+              onPress={() => openSection(s.key)}
+              scaleTo={0.97}
+              accessibilityLabel={s.title}
+              style={{ width: tileW, height: 96, borderRadius: t.radius.lg, padding: 14, backgroundColor: t.dark ? t.colors.surface : '#0B1530', justifyContent: 'space-between', overflow: 'hidden' }}
+            >
+              <View style={{ position: 'absolute', right: -18, bottom: -22, width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(47,123,255,0.28)' }} />
+              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(47,123,255,0.9)', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={s.icon} size={18} color="#FFFFFF" />
               </View>
-            );
-            const tall = <PostTile post={item.tall} size={tile} tall />;
-            return (
-              <View style={{ flexDirection: 'row', gap: GAP, marginBottom: GAP }}>
-                {item.tallLeft ? tall : smalls}
-                {item.tallLeft ? smalls : tall}
+              <View>
+                <Text style={{ fontFamily: t.fonts.displaySemi, fontSize: 16, color: '#FFFFFF' }} numberOfLines={1}>
+                  {s.title}
+                </Text>
+                <Text style={{ fontFamily: t.fonts.body, fontSize: 11.5, color: 'rgba(255,255,255,0.72)' }} numberOfLines={1}>
+                  {s.subtitle}
+                </Text>
               </View>
-            );
-          }
-          return (
-            <View style={{ flexDirection: 'row', gap: GAP, marginBottom: GAP }}>
-              {item.small.map((p) => (
-                <PostTile key={p.id} post={p} size={tile} />
-              ))}
-            </View>
-          );
-        }}
+            </PressableScale>
+          ))}
+        </View>
+      </View>
+
+      {notLive ? (
+        <Text variant="bodySm" color="textMuted" style={{ paddingHorizontal: t.spacing.lg, marginTop: 24 }}>
+          Stays, gear, experiences and communities are available when the app is connected to the server.
+        </Text>
+      ) : null}
+
+      <SectionHeader title="Stays" subtitle="Hotels, homestays, camps and glamping" action="See all" onAction={() => openSection('stays')} style={{ paddingHorizontal: t.spacing.lg, marginTop: 28 }} />
+      <Row
+        query={stays}
+        empty="No stays listed yet."
+        render={(s) => (
+          <ListingCard
+            key={s.id}
+            width={CARD_W}
+            image={s.images[0]}
+            title={s.name}
+            subtitle={`${stayTypeLabel(s.type)} · ${s.city}`}
+            price={formatMoney(s.priceFromMinor, { currency: s.currency })}
+            priceSuffix="/ night"
+            rating={s.rating}
+            reviewCount={s.reviewCount}
+            tag={s.tier ? STAY_TIER_LABELS[s.tier] : undefined}
+            sample={s.isSample}
+            icon="bed-outline"
+            onPress={() => nav.push('StayDetail', { id: s.id })}
+          />
+        )}
       />
+
+      <SectionHeader title="WAYLO Gear" subtitle="Helmets, jackets, luggage and more" action="See all" onAction={() => openSection('gear')} style={{ paddingHorizontal: t.spacing.lg, marginTop: 28 }} />
+      <Row
+        query={gear}
+        empty="No gear listed yet."
+        render={(g) => (
+          <ListingCard
+            key={g.id}
+            width={170}
+            imageHeight={170}
+            image={g.images[0]}
+            title={g.name}
+            subtitle={`${g.brand} · ${gearCategoryLabel(g.category)}`}
+            price={formatMoney(g.priceMinor, { currency: g.currency })}
+            rating={g.rating}
+            reviewCount={g.reviewCount}
+            tag={g.isWayloBrand ? 'WAYLO' : undefined}
+            sample={g.isSample}
+            icon="bag-handle-outline"
+            onPress={() => nav.push('GearDetail', { id: g.id })}
+          />
+        )}
+      />
+
+      <SectionHeader title="Experiences" subtitle="Treks, adventure, tours and local culture" action="See all" onAction={() => openSection('experiences')} style={{ paddingHorizontal: t.spacing.lg, marginTop: 28 }} />
+      <Row
+        query={experiences}
+        empty="No experiences listed yet."
+        render={(e) => (
+          <ListingCard
+            key={e.id}
+            width={CARD_W}
+            image={e.images[0]}
+            title={e.name}
+            subtitle={`${experienceCategoryLabel(e.category)} · ${formatMinutes(e.durationMinutes)}`}
+            price={formatMoney(e.priceMinor, { currency: e.currency })}
+            priceSuffix="/ person"
+            rating={e.rating}
+            reviewCount={e.reviewCount}
+            sample={e.isSample}
+            icon="trail-sign-outline"
+            onPress={() => nav.push('ExperienceDetail', { id: e.id })}
+          />
+        )}
+      />
+
+      <SectionHeader title="Communities & Events" subtitle="Riding clubs, meetups and challenges" action="See all" onAction={() => openSection('communities')} style={{ paddingHorizontal: t.spacing.lg, marginTop: 28 }} />
+      <Row query={communities} empty="No communities yet. Start one from the Communities tab." render={(c) => <CommunityCard key={c.id} community={c} width={CARD_W} />} />
+      {(events.data?.items.length ?? 0) > 0 ? (
+        <View style={{ marginTop: 14 }}>
+          <Row query={events} empty="" render={(e) => <EventCard key={e.id} event={e} width={260} />} />
+        </View>
+      ) : null}
+    </ScrollView>
+      <StatusBarStrip />
     </View>
   );
 }

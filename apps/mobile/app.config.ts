@@ -48,7 +48,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
-  backgroundColor: '#0A0C10',
+  backgroundColor: '#0B1530',
   ios: {
     supportsTablet: false,
     bundleIdentifier: IOS_BUNDLE_ID,
@@ -62,7 +62,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: ANDROID_PACKAGE,
     adaptiveIcon: {
-      backgroundColor: '#C6F432',
+      backgroundColor: '#0B1530',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -90,7 +90,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         image: './assets/splash-icon.png',
         imageWidth: 200,
         resizeMode: 'contain',
-        backgroundColor: '#0A0C10',
+        backgroundColor: '#0B1530',
       },
     ],
     [

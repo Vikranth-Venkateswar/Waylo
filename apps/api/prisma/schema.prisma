@@ -2013,3 +2013,140 @@ model LiveComment {
   @@index([sessionId, createdAt])
   @@map("live_comments")
 }
+
+// ═════════════════════════ Explore marketplace ═════════════════════════
+//
+// Stays, gear and experiences shown in Explore. Listings are written by
+// partners (a separate seller app, later); until then `isSample` rows are
+// illustrative placeholders that the app labels as samples. No booking or
+// payment provider is connected, so nothing here can be booked or bought yet.
+
+enum StayType {
+  HOTEL
+  RESORT
+  HOMESTAY
+  VILLA
+  COTTAGE
+  CAMPSITE
+  GLAMPING
+}
+
+/// WAYLO Collection (curated partners) or WAYLO Select (verified listings).
+enum StayTier {
+  COLLECTION
+  SELECT
+}
+
+enum GearCategory {
+  HELMETS
+  JACKETS
+  GLOVES
+  BOOTS
+  PANTS
+  PROTECTION
+  RAIN_THERMAL
+  LUGGAGE
+  BACKPACKS
+  CAMERA
+  CYCLING_OUTDOOR
+  ACCESSORIES
+}
+
+enum ExperienceCategory {
+  TREKKING
+  CAMPING
+  ADVENTURE
+  TOURS
+  NATURE
+  WATER
+  CULTURAL
+}
+
+model Stay {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  name           String
+  type           StayType
+  tier           StayTier?
+  city           String
+  region         String
+  locationName   String
+  lat            Float?
+  lng            Float?
+  description    String    @default("")
+  /// Lowest nightly price, in minor units (paise).
+  priceFromMinor Int
+  currency       String    @default("INR")
+  amenities      String[]
+  imageUrls      String[]
+  rating         Float?
+  reviewCount    Int       @default(0)
+  hostName       String
+  /// Illustrative listing, not a real property.
+  isSample       Boolean   @default(false)
+  published      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([published, type, createdAt])
+  @@index([published, createdAt])
+  @@map("stays")
+}
+
+model GearProduct {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  name         String
+  brand        String
+  category     GearCategory
+  priceMinor   Int
+  /// Printed maximum retail price, when higher than `priceMinor`.
+  mrpMinor     Int?
+  currency     String       @default("INR")
+  description  String       @default("")
+  highlights   String[]
+  imageUrls    String[]
+  sellerName   String
+  isWayloBrand Boolean      @default(false)
+  rating       Float?
+  reviewCount  Int          @default(0)
+  isSample     Boolean      @default(false)
+  published    Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([published, category, createdAt])
+  @@index([published, createdAt])
+  @@map("gear_products")
+}
+
+model Experience {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  name               String
+  category           ExperienceCategory
+  city               String
+  region             String
+  locationName       String
+  lat                Float?
+  lng                Float?
+  description        String             @default("")
+  priceMinor         Int
+  currency           String             @default("INR")
+  durationMinutes    Int
+  imageUrls          String[]
+  included           String[]
+  requirements       String[]
+  operatorName       String
+  operatorVerified   Boolean            @default(false)
+  cancellationPolicy String             @default("")
+  rating             Float?
+  reviewCount        Int                @default(0)
+  /// [{ "date": "YYYY-MM-DD", "times": ["HH:mm"] }]
+  schedule           Json               @default("[]")
+  isSample           Boolean            @default(false)
+  published          Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([published, category, createdAt])
+  @@index([published, createdAt])
+  @@map("experiences")
+}

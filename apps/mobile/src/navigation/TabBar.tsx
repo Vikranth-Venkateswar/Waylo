@@ -10,12 +10,16 @@ import type { TabParamList } from './types';
 const TABS: Record<keyof TabParamList, { label: string; icon: IconName; active: IconName }> = {
   Home: { label: 'Home', icon: 'home-outline', active: 'home' },
   Explore: { label: 'Explore', icon: 'compass-outline', active: 'compass' },
-  Activity: { label: 'Activity', icon: 'pulse-outline', active: 'pulse' },
-  LiveMap: { label: 'Live Map', icon: 'map-outline', active: 'map' },
+  Journey: { label: 'Journey', icon: 'navigate-outline', active: 'navigate' },
+  Communities: { label: 'Communities', icon: 'people-outline', active: 'people' },
   Profile: { label: 'Profile', icon: 'person-outline', active: 'person' },
 };
 
-/** Five equal tabs. While a recording is in progress the Activity tab turns red and reads "Recording". */
+/**
+ * Five tabs. Journey sits in the middle as a round electric-blue button so
+ * starting a journey is always one tap away; while recording it turns red
+ * and reads "Recording".
+ */
 export function TabBar({ state, navigation }: BottomTabBarProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -37,7 +41,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
         const name = route.name as keyof TabParamList;
         const meta = TABS[name];
         const focused = state.index === index;
-        const isActivity = name === 'Activity';
+        const isActivity = name === 'Journey';
         const onPress = () => {
           tapFeedback();
           const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -54,18 +58,29 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
             accessibilityLabel={meta.label}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 50, gap: 3 }}
           >
-            <View
-              style={{
-                width: 48,
-                height: 28,
-                borderRadius: 14,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: live ? t.colors.danger : focused ? t.colors.accentSoft : 'transparent',
-              }}
-            >
-              <Icon name={live ? 'radio-button-on' : focused ? meta.active : meta.icon} size={21} color={live ? '#FFFFFF' : focused ? 'accent' : 'textMuted'} />
-            </View>
+            {isActivity ? (
+              <View
+                style={[
+                  { width: 46, height: 46, borderRadius: 23, marginTop: -16, alignItems: 'center', justifyContent: 'center', backgroundColor: live ? t.colors.danger : t.colors.primary, borderWidth: 3, borderColor: t.colors.tabBar },
+                  t.shadow.card,
+                ]}
+              >
+                <Icon name={live ? 'radio-button-on' : 'navigate'} size={21} color="#FFFFFF" />
+              </View>
+            ) : (
+              <View
+                style={{
+                  width: 48,
+                  height: 28,
+                  borderRadius: 14,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: focused ? t.colors.accentSoft : 'transparent',
+                }}
+              >
+                <Icon name={focused ? meta.active : meta.icon} size={21} color={focused ? 'accent' : 'textMuted'} />
+              </View>
+            )}
             <Text
               numberOfLines={1}
               style={{ fontFamily: focused ? t.fonts.bodySemi : t.fonts.bodyMedium, fontSize: 10, lineHeight: 13, color: live ? t.colors.danger : focused ? t.colors.text : t.colors.textMuted }}
