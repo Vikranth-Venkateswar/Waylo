@@ -4,6 +4,7 @@ import { isLiveMode } from '../config/runtime';
 import { fetchAllPages } from '../services/http/activities';
 import { HttpError } from '../services/http/client';
 import { isLocalUri, MediaUploadError, uploadLocalFile } from '../services/http/media';
+import { postKindFor } from '../services/http/postKind';
 import { socialApi } from '../services/http/social';
 import { mapComments, mapPosts } from '../services/http/socialDto';
 import { usersApi } from '../services/http/users';
@@ -36,6 +37,8 @@ interface CreatePostInput {
   activity?: ActivityPreview;
   /** Live mode: 'subscribers' publishes exclusive content. */
   audience?: 'public' | 'subscribers';
+  /** One vertical video published as a reel rather than a video post. */
+  reel?: boolean;
 }
 
 interface SocialState {
@@ -65,6 +68,8 @@ interface SocialState {
   createPost: (input: CreatePostInput) => Post;
   /** Live mode: uploads the photos, then publishes the post. Rejects with a message that is safe to show. */
   publishPost: (input: CreatePostInput & { activityId?: string }) => Promise<Post>;
+  /** Live mode: uploads one photo or video and adds it to the signed-in user's story (visible for 24 hours). Rejects with a message that is safe to show. */
+  publishStory: (input: { media: Media; caption?: string }) => Promise<void>;
   deletePost: (postId: string) => void;
   markStoryViewed: (storyId: string) => void;
   /** Live mode: tells the server one story item was seen. */
@@ -298,7 +303,7 @@ export const useSocialStore = create<SocialState>()(
             if (isLocalUri(m.uri)) mediaIds.push((await uploadLocalFile(m.uri!, exclusive ? 'exclusive' : 'post')).id);
             else if (m.uri) mediaIds.push(m.id); // already on the server (e.g. a photo from the shared activity)
           }
-          const kind = input.activityId ? 'activity' : mediaIds.length > 1 ? 'carousel' : 'photo';
+          const kind = postKindFor(input.media.filter((m) => !!m.uri), { activity: !!input.activityId, reel: input.reel });
           const dto = await socialApi.createPost({
             kind,
             mediaIds,
@@ -315,6 +320,16 @@ export const useSocialStore = create<SocialState>()(
           return post;
         } catch (e) {
           throw new Error(errorMessage(e, 'Your post could not be shared. Try again.'));
+        }
+      },
+      publishStory: async ({ media, caption }) => {
+        try {
+          if (!media.uri) throw new MediaUploadError('unsupported', 'Choose a photo or video for your story.');
+          const mediaId = isLocalUri(media.uri) ? (await uploadLocalFile(media.uri, 'story')).id : media.id;
+          await socialApi.createStory({ mediaId, caption: caption?.trim() || undefined });
+          invalidate(['feed', 'stories']);
+        } catch (e) {
+          throw new Error(errorMessage(e, 'Your story could not be shared. Try again.'));
         }
       },
       deletePost: (postId) => {

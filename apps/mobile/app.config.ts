@@ -102,6 +102,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-sqlite',
+    'expo-video',
     'expo-secure-store',
     [
       'expo-location',

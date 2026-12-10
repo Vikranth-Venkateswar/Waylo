@@ -8,6 +8,7 @@ import { formatClock } from '../../utils/format';
 import { Icon } from '../ui/Icon';
 import { Text } from '../ui/Text';
 import { SceneImage } from './SceneImage';
+import { VideoPlayback } from './VideoPlayback';
 
 interface MediaViewProps {
   /** Missing media (a post whose upload never finished, a locked post) draws an empty surface. */
@@ -16,10 +17,15 @@ interface MediaViewProps {
   radius?: number;
   /** Show the play glyph and duration for videos (default true). */
   showVideoBadge?: boolean;
+  /** Videos: play the video itself instead of showing its poster frame. */
+  play?: boolean;
+  muted?: boolean;
 }
 
-/** Renders any `Media`: bundled illustrated scenes or device / remote photos. */
-export function MediaView({ media, style, radius = 0, showVideoBadge = true }: MediaViewProps) {
+const isRemote = (uri: string) => /^https?:\/\//i.test(uri);
+
+/** Renders any `Media`: bundled illustrated scenes, device / remote photos, and videos (poster frame, or playing). */
+export function MediaView({ media, style, radius = 0, showVideoBadge = true, play, muted }: MediaViewProps) {
   const t = useTheme();
   if (!media) {
     return (
@@ -30,7 +36,17 @@ export function MediaView({ media, style, radius = 0, showVideoBadge = true }: M
   }
   return (
     <View style={[{ overflow: 'hidden', borderRadius: radius, backgroundColor: t.colors.surfaceAlt }, style]}>
-      {media.uri ? (
+      {media.type === 'video' && media.uri && (play !== undefined || !isRemote(media.uri)) && !(play === undefined && media.posterUri) ? (
+        // A playing video, or a just-picked one on this phone (its first frame stands in for a poster).
+        <VideoPlayback uri={media.uri} playing={!!play} muted={muted ?? !play} style={{ width: '100%', height: '100%' }} />
+      ) : media.type === 'video' && media.posterUri ? (
+        <Image source={{ uri: media.posterUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+      ) : media.type === 'video' && media.uri ? (
+        // A server video still being processed has no poster yet.
+        <View style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000' }}>
+          <Icon name="videocam-outline" size={26} color="#FFFFFF" />
+        </View>
+      ) : media.uri ? (
         <Image source={{ uri: media.uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
       ) : (
         <SceneImage scene={media.scene ?? 'mountainRoad'} seed={media.seed} style={{ width: '100%', height: '100%' }} />

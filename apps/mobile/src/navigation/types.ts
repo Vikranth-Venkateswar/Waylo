@@ -23,7 +23,8 @@ export type RootStackParamList = {
   PostDetail: { postId: string; focusComment?: boolean };
   StoryViewer: { storyId: string };
   ReelViewer: { postId?: string };
-  CreatePost: { activityId?: string } | undefined;
+  /** `mode` opens the composer on Post (default), Story or Reel. */
+  CreatePost: { activityId?: string; mode?: 'post' | 'story' | 'reel' } | undefined;
   SavedPosts: undefined;
   Search: { query?: string } | undefined;
   Hashtag: { tag: string };

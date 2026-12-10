@@ -36,8 +36,10 @@ export interface Media {
   /** Bundled illustrated scene. Used for all seeded sample content. */
   scene?: SceneKind;
   seed?: number;
-  /** Device / remote image. Used for photos the user picks from their library. */
+  /** Device / remote file: the photo, or for a video the playable video file. */
   uri?: string;
+  /** Videos: a still frame to show when the video is not playing. */
+  posterUri?: string;
   durationSec?: number;
   /** width / height. Defaults to 4:5. */
   aspect?: number;

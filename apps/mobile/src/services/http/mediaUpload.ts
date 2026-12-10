@@ -67,7 +67,7 @@ export interface UploadInput {
   contentType: string;
   sizeBytes: number;
   purpose: MediaPurpose;
-  /** How long to wait for processing before giving up (default 30 s). */
+  /** How long to wait for processing before giving up (default 30 s for images, 5 min for videos, which are transcoded). */
   processTimeoutMs?: number;
   pollMs?: number;
 }
@@ -84,8 +84,8 @@ export async function runUpload(deps: UploadDeps, input: UploadInput): Promise<U
   if (status < 200 || status >= 300) throw new MediaUploadError('upload_failed', 'The upload did not finish. Check your connection and try again.');
 
   let media = await deps.complete(ticket.media.id);
-  const deadline = Date.now() + (input.processTimeoutMs ?? 30_000);
-  const pollMs = input.pollMs ?? 700;
+  const deadline = Date.now() + (input.processTimeoutMs ?? (type === 'video' ? 300_000 : 30_000));
+  const pollMs = input.pollMs ?? (type === 'video' ? 2_000 : 700);
   while (media.status !== 'ready' && media.status !== 'failed') {
     if (Date.now() >= deadline) throw new MediaUploadError('timeout', 'The server is still processing this file. Try again in a moment.');
     await deps.sleep(pollMs);

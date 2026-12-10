@@ -29,6 +29,7 @@ import { useMyActivities } from '../../hooks/queries';
 import { useOwnPlan } from '../../hooks/subscriptions';
 import { rupees } from '../../services/http/subscriptions';
 import type { ScreenProps } from '../../navigation/types';
+import { MAX_VIDEO_SECONDS, videoProblem, type ComposeMode } from '../../services/http/postKind';
 import { toPreview } from '../../services/mock';
 import { useActivityStore } from '../../stores/activityStore';
 import { useMe } from '../../stores/authStore';
@@ -39,6 +40,12 @@ import type { Activity, ContentCategory, Media, SceneKind } from '../../types/mo
 import { ACTIVITY_TYPES, activityLabels, formatDistance, formatDuration, timeAgo, uid } from '../../utils/format';
 
 const MAX_MEDIA = 6;
+
+const MODES: { mode: ComposeMode; label: string; icon: 'images-outline' | 'aperture-outline' | 'film-outline' }[] = [
+  { mode: 'post', label: 'Post', icon: 'images-outline' },
+  { mode: 'story', label: 'Story', icon: 'aperture-outline' },
+  { mode: 'reel', label: 'Reel', icon: 'film-outline' },
+];
 
 const SAMPLE_SCENES: { scene: SceneKind; seed: number; label: string }[] = [
   { scene: 'mountainRoad', seed: 811, label: 'Ghat road' },
@@ -63,9 +70,13 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
   const me = useMe();
   const createPost = useSocialStore((s) => s.createPost);
   const publishPost = useSocialStore((s) => s.publishPost);
+  const publishStory = useSocialStore((s) => s.publishStory);
   const [posting, setPosting] = useState(false);
   const { activities } = useMyActivities();
   const presetId = route.params?.activityId;
+  // Sharing an activity is always a post.
+  const [mode, setModeState] = useState<ComposeMode>(presetId ? 'post' : (route.params?.mode ?? 'post'));
+  const maxMedia = mode === 'post' ? MAX_MEDIA : 1;
 
   const [media, setMedia] = useState<Media[]>([]);
   const [caption, setCaption] = useState('');
@@ -98,6 +109,16 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
   const hashtags = useMemo(() => Array.from(new Set([...captionTags, ...extraTags])), [captionTags, extraTags]);
   const cleanCaption = useMemo(() => caption.replace(/#[A-Za-z0-9_]+/g, '').replace(/\s{2,}/g, ' ').trim(), [caption]);
 
+  function setMode(next: ComposeMode) {
+    setModeState(next);
+    if (next !== 'post') setActivity(null);
+    setMedia((cur) => {
+      if (next === 'reel') return cur.filter((m) => m.type === 'video').slice(0, 1);
+      if (next === 'story') return cur.slice(0, 1);
+      return cur;
+    });
+  }
+
   function attach(a: Activity) {
     setActivity(a);
     setCategory(a.type);
@@ -107,23 +128,35 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
   }
 
   const pickFromDevice = async () => {
-    if (media.length >= MAX_MEDIA) return toast(`You can add up to ${MAX_MEDIA} photos`, 'info');
+    // Story and reel hold one item: picking again replaces it.
+    if (mode === 'post' && media.length >= maxMedia) return toast(`You can add up to ${maxMedia} photos or videos`, 'info');
     setPicking(true);
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsMultipleSelection: true,
-        selectionLimit: MAX_MEDIA - media.length,
+        mediaTypes: mode === 'reel' ? ['videos'] : ['images', 'videos'],
+        allowsMultipleSelection: mode === 'post',
+        selectionLimit: mode === 'post' ? maxMedia - media.length : 1,
+        videoMaxDuration: MAX_VIDEO_SECONDS,
         quality: 0.8,
       });
       if (!result.canceled) {
-        const picked: Media[] = result.assets.map((a) => ({
-          id: uid('m'),
-          type: 'image',
-          uri: a.uri,
-          aspect: a.width && a.height ? a.width / a.height : undefined,
-        }));
-        setMedia((cur) => [...cur, ...picked].slice(0, MAX_MEDIA));
+        const picked: Media[] = [];
+        for (const a of result.assets) {
+          const isVideo = a.type === 'video';
+          const problem = isVideo ? videoProblem(a.duration) : null;
+          if (problem) {
+            toast(problem, 'info');
+            continue;
+          }
+          picked.push({
+            id: uid('m'),
+            type: isVideo ? 'video' : 'image',
+            uri: a.uri,
+            durationSec: isVideo && a.duration ? Math.round(a.duration / 1000) : undefined,
+            aspect: a.width && a.height ? a.width / a.height : undefined,
+          });
+        }
+        if (picked.length > 0) setMedia((cur) => (mode === 'post' ? [...cur, ...picked].slice(0, maxMedia) : picked.slice(0, 1)));
       }
     } catch {
       toast(isLiveMode ? 'Could not open your photo library.' : 'Could not open your photo library. You can use a sample scene instead.', 'danger');
@@ -135,12 +168,32 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
   const toggleScene = (scene: SceneKind, seed: number) => {
     const existing = media.find((m) => m.scene === scene && m.seed === seed);
     if (existing) return setMedia((cur) => cur.filter((m) => m.id !== existing.id));
-    if (media.length >= MAX_MEDIA) return toast(`You can add up to ${MAX_MEDIA} photos`, 'info');
+    if (media.length >= MAX_MEDIA) return toast(`You can add up to ${MAX_MEDIA} photos or videos`, 'info');
     setMedia((cur) => [...cur, { id: uid('m'), type: 'image', scene, seed }]);
   };
 
   // A real post can share an activity on its own; demo posts always carry a picture.
-  const canPost = (media.length > 0 || (isLiveMode && !!activity)) && (cleanCaption.length > 0 || !!activity) && !posting;
+  // A story needs its one photo or video; a reel its one video (captions optional for both).
+  const canPost =
+    !posting &&
+    (mode === 'story'
+      ? media.length === 1 && isLiveMode
+      : mode === 'reel'
+        ? media.length === 1 && media[0].type === 'video'
+        : (media.length > 0 || (isLiveMode && !!activity)) && (cleanCaption.length > 0 || !!activity));
+
+  const submitStory = async () => {
+    setPosting(true);
+    try {
+      await publishStory({ media: media[0], caption: caption.trim() || undefined });
+      toast('Added to your story', 'success');
+      navigation.navigate('Main', { screen: 'Home' });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Your story could not be shared. Try again.', 'danger');
+    } finally {
+      setPosting(false);
+    }
+  };
 
   const submitLive = async () => {
     // A recording made on this phone is known to the server under its own id once it has uploaded.
@@ -151,8 +204,9 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
     }
     setPosting(true);
     try {
-      await publishPost({ caption: cleanCaption || (activity ? activity.title : ''), media, hashtags, location: location.trim() || undefined, category, activityId, audience: exclusive ? 'subscribers' : 'public' });
-      toast(exclusive ? 'Your post is live for subscribers' : 'Your post is live', 'success');
+      await publishPost({ caption: cleanCaption || (activity ? activity.title : ''), media, hashtags, location: location.trim() || undefined, category, activityId, audience: exclusive ? 'subscribers' : 'public', reel: mode === 'reel' });
+      const what = mode === 'reel' ? 'reel' : 'post';
+      toast(exclusive ? `Your ${what} is live for subscribers` : `Your ${what} is live`, 'success');
       navigation.navigate('Main', { screen: 'Home' });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Your post could not be shared. Try again.', 'danger');
@@ -163,6 +217,10 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
 
   const submit = () => {
     if (!canPost) return;
+    if (mode === 'story') {
+      void submitStory();
+      return;
+    }
     if (isLiveMode) {
       void submitLive();
       return;
@@ -188,13 +246,23 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
       keyboard
       footer={
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button label="Preview" variant="secondary" icon="eye-outline" onPress={() => setPreview(true)} disabled={media.length === 0} style={{ flex: 1 }} />
-          <Button label="Share post" icon="arrow-up-circle-outline" onPress={submit} disabled={!canPost} loading={posting} style={{ flex: 1.4 }} />
+          {mode === 'post' ? <Button label="Preview" variant="secondary" icon="eye-outline" onPress={() => setPreview(true)} disabled={media.length === 0} style={{ flex: 1 }} /> : null}
+          <Button label={mode === 'story' ? 'Share to story' : mode === 'reel' ? 'Share reel' : 'Share post'} icon="arrow-up-circle-outline" onPress={submit} disabled={!canPost} loading={posting} style={{ flex: 1.4 }} />
         </View>
       }
       contentStyle={{ paddingBottom: 28 }}
     >
-      <Header title="New post" close />
+      <Header title={mode === 'story' ? 'New story' : mode === 'reel' ? 'New reel' : 'New post'} close />
+
+      {/* What to make */}
+      <ChipRow style={{ marginBottom: 14 }}>
+        {MODES.map((m) => (
+          <Chip key={m.mode} label={m.label} icon={m.icon} selected={mode === m.mode} onPress={() => setMode(m.mode)} />
+        ))}
+      </ChipRow>
+      {mode === 'story' && !isLiveMode ? (
+        <Banner tone="info" text="Stories are shared through the server. Connect the app to a server to post one." style={{ marginHorizontal: t.spacing.lg, marginBottom: 12 }} />
+      ) : null}
 
       {/* Selected media */}
       <View style={{ paddingHorizontal: t.spacing.lg }}>
@@ -202,15 +270,15 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
           <PressableScale
             onPress={pickFromDevice}
             scaleTo={0.985}
-            accessibilityLabel="Choose photos from your device"
+            accessibilityLabel={mode === 'reel' ? 'Choose a video from your device' : 'Choose photos or videos from your device'}
             style={{ height: 168, borderRadius: t.radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.colors.borderStrong, backgroundColor: t.colors.surface, alignItems: 'center', justifyContent: 'center', gap: 8 }}
           >
             <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="images-outline" size={24} color="accent" />
+              <Icon name={mode === 'reel' ? 'film-outline' : 'images-outline'} size={24} color="accent" />
             </View>
-            <Text variant="title">Add photos</Text>
+            <Text variant="title">{mode === 'reel' ? 'Add a video' : mode === 'story' ? 'Add a photo or video' : 'Add photos or videos'}</Text>
             <Text variant="bodySm" color="textSecondary">
-              {isLiveMode ? 'From your photo library' : 'From your library, or pick a sample scene below'}
+              {mode === 'post' && !isLiveMode ? 'From your library, or pick a sample scene below' : `From your library · videos up to ${MAX_VIDEO_SECONDS} seconds`}
             </Text>
           </PressableScale>
         ) : (
@@ -228,12 +296,12 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
                   color="#FFFFFF"
                   background="rgba(0,0,0,0.6)"
                   onPress={() => setMedia((cur) => cur.filter((x) => x.id !== m.id))}
-                  accessibilityLabel={`Remove photo ${i + 1}`}
+                  accessibilityLabel={`Remove ${m.type === 'video' ? 'video' : 'photo'} ${i + 1}`}
                   style={{ position: 'absolute', top: 6, right: 6 }}
                 />
               </View>
             ))}
-            {media.length < MAX_MEDIA ? (
+            {mode === 'post' && media.length < maxMedia ? (
               <PressableScale
                 onPress={pickFromDevice}
                 accessibilityLabel="Add more photos"
@@ -250,16 +318,16 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
         )}
 
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-          <Button label="Photo library" icon="image-outline" variant="secondary" size="sm" loading={picking} onPress={pickFromDevice} />
+          <Button label={mode === 'post' || media.length === 0 ? 'Library' : 'Replace'} icon="image-outline" variant="secondary" size="sm" loading={picking} onPress={pickFromDevice} />
           <Text variant="caption" color="textMuted" style={{ flex: 1, alignSelf: 'center' }}>
-            {media.length}/{MAX_MEDIA} selected
+            {media.length}/{maxMedia} selected{mode === 'story' ? ' · disappears after 24 hours' : ''}
           </Text>
         </View>
 
         {/* Bundled illustrations are demo content: a real post carries the person's own photos. */}
-        {isLiveMode ? null : <SectionHeader title="Sample scenes" subtitle="Bundled illustrations — no photo access needed" style={{ marginTop: 22 }} />}
+        {isLiveMode || mode !== 'post' ? null : <SectionHeader title="Sample scenes" subtitle="Bundled illustrations — no photo access needed" style={{ marginTop: 22 }} />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {(isLiveMode ? [] : SAMPLE_SCENES).map((s) => {
+          {(isLiveMode || mode !== 'post' ? [] : SAMPLE_SCENES).map((s) => {
             const order = media.findIndex((m) => m.scene === s.scene && m.seed === s.seed);
             const on = order >= 0;
             return (
@@ -284,14 +352,16 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
             containerStyle={{ flex: 1 }}
             value={caption}
             onChangeText={setCaption}
-            placeholder="Write a caption… use #hashtags"
+            placeholder={mode === 'story' ? 'Add a caption (optional)' : 'Write a caption… use #hashtags'}
             multiline
-            maxLength={600}
+            maxLength={mode === 'story' ? 300 : 600}
             accessibilityLabel="Caption"
           />
         </View>
       </View>
 
+      {mode === 'story' ? null : (
+      <>
       <Text variant="label" color="textSecondary" style={{ paddingHorizontal: t.spacing.lg, marginTop: 18, marginBottom: 8 }}>
         Hashtags
       </Text>
@@ -323,8 +393,13 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
 
       <View style={{ paddingHorizontal: t.spacing.lg, marginTop: 18 }}>
         <Input label="Location" icon="location-outline" value={location} onChangeText={setLocation} placeholder="Add a place (optional)" maxLength={60} />
+      </View>
+      </>
+      )}
 
-        {isLiveMode && ownPlan ? (
+      <View style={{ paddingHorizontal: t.spacing.lg }}>
+
+        {isLiveMode && ownPlan && mode !== 'story' ? (
           <View style={{ marginTop: 24 }}>
             <SectionHeader title="Who can see this" />
             {canOfferExclusive ? (
@@ -355,6 +430,8 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
           </View>
         ) : null}
 
+        {mode !== 'post' ? null : (
+        <>
         <SectionHeader title="Attach an activity" subtitle="Share the route, stats and stops with this post" style={{ marginTop: 24 }} />
         {activity ? (
           <View>
@@ -389,6 +466,8 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
             </View>
             <Icon name="chevron-forward" size={16} color="textMuted" />
           </PressableScale>
+        )}
+        </>
         )}
       </View>
 
@@ -441,7 +520,7 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
           {media[0] ? <MediaView media={media[0]} style={{ width, height: width / Math.max(0.8, Math.min(1.91, media[0].aspect ?? 0.8)) }} /> : null}
           {media.length > 1 ? (
             <Text variant="caption" color="textMuted" style={{ paddingHorizontal: t.spacing.lg, marginTop: 8 }}>
-              + {media.length - 1} more {media.length - 1 === 1 ? 'photo' : 'photos'} in this carousel
+              + {media.length - 1} more in this carousel
             </Text>
           ) : null}
           {activity ? <ActivityEmbed activity={toPreview(activity)} onPress={() => undefined} style={{ marginHorizontal: t.spacing.lg, marginTop: 12 }} /> : null}

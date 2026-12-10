@@ -63,6 +63,8 @@ export const envSchema = z.object({
   MEDIA_CDN_URL: optionalString,
   MEDIA_MAX_IMAGE_BYTES: z.coerce.number().int().positive().default(15 * 1024 * 1024),
   MEDIA_MAX_VIDEO_BYTES: z.coerce.number().int().positive().default(250 * 1024 * 1024),
+  /** Longest video accepted, in seconds. Longer uploads fail processing (protects small servers from long transcodes). */
+  MEDIA_MAX_VIDEO_SECONDS: z.coerce.number().int().positive().default(60),
 
   // ── Google Maps Platform (server-side key: Geocoding, Directions, Roads, Elevation) ──
   GOOGLE_MAPS_SERVER_KEY: optionalString,

@@ -144,11 +144,8 @@ export interface SponsoredEventDto {
 
 const mapPreview = (a: NonNullable<PostDto['activity']>): ActivityPreview => ({ ...a, routePreview: a.routePreview ?? [], simulated: a.simulated ?? false });
 
-/** Videos show their poster frame; images show the image itself. */
-const mapPostMedia = (m: MediaDto) => {
-  const media = mapMedia(m);
-  return m.type === 'video' ? { ...media, uri: m.thumbnailUri ?? undefined } : media;
-};
+/** Videos carry the playable file in `uri` and their poster frame in `posterUri` (see mapMedia). */
+const mapPostMedia = (m: MediaDto) => mapMedia(m);
 
 /**
  * Exclusive-content fields. A locked post never carries a caption or media

@@ -54,9 +54,9 @@ describe('social mappers', () => {
     expect(p.activity?.simulated).toBe(false);
   });
 
-  it('shows the poster frame for videos, not the video file', () => {
+  it('keeps the playable video file and its poster frame apart', () => {
     const [p] = mapPosts([post({ kind: 'reel', media: [{ id: 'v', type: 'video', uri: 'https://cdn/v.mp4', thumbnailUri: 'https://cdn/v.jpg', durationSec: 12 }] })]);
-    expect(p.media[0]).toMatchObject({ type: 'video', uri: 'https://cdn/v.jpg', durationSec: 12 });
+    expect(p.media[0]).toMatchObject({ type: 'video', uri: 'https://cdn/v.mp4', posterUri: 'https://cdn/v.jpg', durationSec: 12 });
   });
 
   it('maps comments with the viewer like removed from the count', () => {

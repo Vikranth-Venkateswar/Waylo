@@ -78,6 +78,7 @@ These are accepted by the configuration but **no code sends SMS yet**. Sign-in i
 | `MEDIA_CDN_URL` | CDN address that serves the bucket. Without it media is served through signed links | Optional | unset | CDN, later | No |
 | `MEDIA_MAX_IMAGE_BYTES` | Largest image accepted | Optional | 15 MB | You choose | No |
 | `MEDIA_MAX_VIDEO_BYTES` | Largest video accepted | Optional | 250 MB | You choose | No |
+| `MEDIA_MAX_VIDEO_SECONDS` | Longest video accepted, in seconds; longer uploads fail processing | Optional | 60 | You choose | No |
 | `FFMPEG_PATH` | Location of the `ffmpeg` program if it is not on the system path. Read directly by the media processor, not through `env.ts` | Optional | `ffmpeg` | Install ffmpeg | No |
 
 If the `S3_*` block is empty locally, the API tries to reach real AWS and uploads fail.

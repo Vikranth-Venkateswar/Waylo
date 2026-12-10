@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { Injectable, Logger } from '@nestjs/common';
 import sharp from 'sharp';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { env } from '../../config/env.js';
 import { EXTENSIONS } from './media.signature.js';
 import { StorageService } from './storage.service.js';
 
@@ -123,6 +124,11 @@ export class MediaProcessorService {
       const input = join(dir, `in.${EXTENSIONS[contentType] ?? 'mp4'}`);
       await writeFile(input, await this.storage.getBuffer(key));
       const info = await this.probe(ffmpeg, input);
+      // One second of grace for container rounding (a 60.4 s clip from a 60 s recording).
+      if (info.durationSec !== undefined && info.durationSec > env.MEDIA_MAX_VIDEO_SECONDS + 1) {
+        await this.fail(id, `The video is longer than ${env.MEDIA_MAX_VIDEO_SECONDS} seconds`);
+        return;
+      }
 
       const poster = join(dir, 'poster.jpg');
       await run(ffmpeg, ['-y', '-ss', String(Math.min(0.5, (info.durationSec ?? 1) / 2)), '-i', input, '-frames:v', '1', '-vf', "scale='min(1280,iw)':-2", '-q:v', '3', poster], { timeout: 120_000 });

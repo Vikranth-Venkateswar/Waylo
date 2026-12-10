@@ -54,7 +54,7 @@ function StoriesBar({ stories }: { stories: Story[] }) {
   const ordered = useMemo(() => [...stories].sort((a, b) => Number(!!viewed[a.id]) - Number(!!viewed[b.id])), [stories, viewed]);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: 14, paddingVertical: 10 }}>
-      <PressableScale onPress={() => nav.navigate('CreatePost')} scaleTo={0.94} accessibilityLabel="Add to your story" style={{ alignItems: 'center', width: 68 }}>
+      <PressableScale onPress={() => nav.navigate('CreatePost', { mode: 'story' })} scaleTo={0.94} accessibilityLabel="Add to your story" style={{ alignItems: 'center', width: 68 }}>
         <View>
           <Avatar user={me} size={64} />
           <View style={{ position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: t.colors.primary, borderWidth: 3, borderColor: t.colors.bg, alignItems: 'center', justifyContent: 'center' }}>

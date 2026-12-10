@@ -13,6 +13,9 @@ import { useTheme } from '../../theme';
 import { timeAgo } from '../../utils/format';
 
 const ITEM_MS = 5000;
+/** A story video stays up for its own length (videos are at most 60 s). */
+const itemMs = (m: { type: 'image' | 'video'; uri?: string; durationSec?: number }) =>
+  m.type === 'video' && m.uri && m.durationSec ? Math.min(60, m.durationSec) * 1000 : ITEM_MS;
 const QUICK_REACTIONS = ['🔥', '👏', '😍', '🙌'];
 
 export function StoryViewerScreen({ route, navigation }: ScreenProps<'StoryViewer'>) {
@@ -108,7 +111,7 @@ export function StoryViewerScreen({ route, navigation }: ScreenProps<'StoryViewe
     if (!item || paused) return;
     const anim = Animated.timing(progress, {
       toValue: 1,
-      duration: Math.max(50, ITEM_MS * (1 - value.current)),
+      duration: Math.max(50, itemMs(item.media) * (1 - value.current)),
       easing: Easing.linear,
       useNativeDriver: false,
     });
@@ -144,7 +147,13 @@ export function StoryViewerScreen({ route, navigation }: ScreenProps<'StoryViewe
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#000000' }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <StatusBar style="light" />
       <View style={{ flex: 1, marginTop: insets.top, borderRadius: 14, overflow: 'hidden' }}>
-        <MediaView media={item.media} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} showVideoBadge={false} />
+        <MediaView
+          key={item.id}
+          media={item.media}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+          showVideoBadge={false}
+          play={item.media.type === 'video' && item.media.uri ? !paused : undefined}
+        />
         <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 150 }} pointerEvents="none" />
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.7)']} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 260 }} pointerEvents="none" />
 

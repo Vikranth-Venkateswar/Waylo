@@ -55,6 +55,8 @@ const ReelPage = memo(function ReelPage({ post, active, width, height, muted, on
   const driftDir = useRef(1);
   const flash = useRef(new Animated.Value(0)).current;
   const playing = active && !paused && !share;
+  // A real video file plays; an illustrated poster (demo content) gets the slow Ken-Burns drift instead.
+  const realVideo = post.media[0]?.type === 'video' && !!post.media[0]?.uri;
 
   useEffect(() => {
     const a = bar.addListener((v) => (barValue.current = v.value));
@@ -100,7 +102,7 @@ const ReelPage = memo(function ReelPage({ post, active, width, height, muted, on
 
   // Ken-Burns drift: slow ping-pong pan and zoom over the poster.
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || realVideo) return;
     let cancelled = false;
     const leg = 9000;
     const run = () => {
@@ -117,7 +119,7 @@ const ReelPage = memo(function ReelPage({ post, active, width, height, muted, on
       cancelled = true;
       drift.stopAnimation();
     };
-  }, [playing, drift]);
+  }, [playing, realVideo, drift]);
 
   const togglePause = () => {
     setPaused((p) => !p);
@@ -145,7 +147,7 @@ const ReelPage = memo(function ReelPage({ post, active, width, height, muted, on
           ],
         }}
       >
-        <MediaView media={post.media[0]} style={{ width, height }} showVideoBadge={false} />
+        <MediaView media={post.media[0]} style={{ width, height }} showVideoBadge={false} play={realVideo ? playing : undefined} muted={muted} />
       </Animated.View>
 
       <Pressable onPress={togglePause} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityLabel={paused ? 'Play reel' : 'Pause reel'} />
