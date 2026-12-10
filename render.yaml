@@ -16,7 +16,7 @@ services:
     healthCheckPath: /ready
     # Free plan has no pre-deploy step, so migrations run at start-up (safe with a single instance).
     # After upgrading to a paid plan, this can move back to: preDeployCommand: npx prisma migrate deploy
-    dockerCommand: sh -c "npx prisma migrate deploy && exec node dist/main.js"
+    dockerCommand: /app/docker-start.sh
     envVars:
       # Build the image with the Prisma CLI included, so migrations can run inside the container.
       - key: DEPS_STAGE

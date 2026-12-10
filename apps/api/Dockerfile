@@ -58,6 +58,7 @@ COPY --from=deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json prisma7.config.ts ./
 COPY --chown=node:node prisma ./prisma
+COPY --chown=node:node --chmod=755 docker-start.sh ./
 ARG GIT_SHA=unknown
 ENV OBSERVE_SERVICE_VERSION=$GIT_SHA
 USER node
