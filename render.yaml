@@ -65,7 +65,7 @@ services:
       - key: S3_SECRET_ACCESS_KEY
         sync: false
       - key: MEDIA_CDN_URL
-        sync: false              # leave empty: the API hands out signed, expiring links to each photo
+        sync: false              # REQUIRED for photos to display: the public bucket URL (R2: https://pub-<id>.r2.dev)
       - key: GOOGLE_MAPS_SERVER_KEY
         sync: false              # optional
       - key: GOOGLE_MAPS_DAILY_REQUEST_CAP
