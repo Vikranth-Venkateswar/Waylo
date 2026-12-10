@@ -1,0 +1,278 @@
+# Manual deployment of the API to AWS (ECS Fargate). Never runs by itself.
+#
+# THIS WORKFLOW CHANGES LIVE INFRASTRUCTURE AND USES BILLED AWS RESOURCES.
+# It has never been executed: the AWS environment does not exist yet.
+#
+# One-time setup per GitHub environment (Settings > Environments > staging / production):
+#   * Add "Required reviewers" so every run waits for the owner's approval.
+#   * Add these environment VARIABLES (not secrets; values come from
+#     `terraform output stack` in infra/terraform/envs/<environment>):
+#       AWS_REGION              e.g. ap-south-1
+#       AWS_DEPLOY_ROLE_ARN     deploy_role_arn
+#       ECR_REPOSITORY_URL      ecr_repository_url
+#       ECS_CLUSTER             ecs_cluster
+#       ECS_SERVICE             ecs_service
+#       TASK_DEFINITION_FAMILY  task_definition_family
+#       TASK_SUBNETS            task_subnets, comma-separated (subnet-aaa,subnet-bbb)
+#       TASK_SECURITY_GROUP     task_security_group
+#       TASK_ASSIGN_PUBLIC_IP   task_assign_public_ip (ENABLED or DISABLED)
+#       API_URL                 api_url
+#   No AWS access keys are stored anywhere: the job assumes the role through GitHub OIDC,
+#   and the role only trusts this repository's matching environment.
+#
+# ── What a normal run does ──
+#   1. Builds the API image and a migration image from the chosen commit, pushes both to ECR
+#      (tags: <git sha> and migrate-<git sha>; tags are immutable).
+#   2. Runs `prisma migrate deploy` as a one-off ECS task and stops if it fails.
+#   3. Registers a new task definition revision with the new image and rolls the service
+#      (new tasks must pass /ready before old tasks stop; no downtime).
+#   4. Waits until the service is stable and checks that the new revision is the one running.
+#
+# ── ROLLBACK ──
+#   Run this workflow again with "rollback_image_tag" set to the git sha of the last good
+#   deploy (shown in the summary of that run, and in ECR). That skips the build and the
+#   migrations and rolls the service back to that image. ECR keeps the last 30 images.
+#   A rollout that fails its health checks is also reverted automatically by the ECS
+#   deployment circuit breaker; this workflow then fails so the problem is visible.
+#   Database changes are NOT rolled back. That is why migrations follow the policy below.
+#
+# ── MIGRATION POLICY: expand, then contract ──
+#   Every migration must be safe for the PREVIOUS release, which keeps serving traffic
+#   during the rollout and is what a rollback returns to.
+#     Expand   (release N):   add tables / nullable columns / indexes only. Never drop,
+#                             rename or tighten anything the running code still uses.
+#     Migrate  (release N):   new code writes both old and new shapes; backfill data.
+#     Contract (release N+1 or later, once N is proven and rollback to N-1 is no longer
+#                             needed): drop the old column / table / constraint.
+#   Renames are done as add + backfill + drop across two releases.
+#   Take a manual RDS snapshot before any contract step (see DEPLOYMENT_GUIDE.md).
+name: Deploy API
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, production]
+        default: staging
+        required: true
+      rollback_image_tag:
+        description: "ROLLBACK ONLY: existing image tag (git sha) to redeploy. Leave empty for a normal deploy."
+        type: string
+        required: false
+        default: ""
+      skip_migrations:
+        description: Skip the migration task (only when this release has no new migrations)
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write # GitHub OIDC -> AWS role
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ inputs.environment }} # waits for the required reviewers configured there
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY_URL: ${{ vars.ECR_REPOSITORY_URL }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      TASK_DEFINITION_FAMILY: ${{ vars.TASK_DEFINITION_FAMILY }}
+      TASK_SUBNETS: ${{ vars.TASK_SUBNETS }}
+      TASK_SECURITY_GROUP: ${{ vars.TASK_SECURITY_GROUP }}
+      TASK_ASSIGN_PUBLIC_IP: ${{ vars.TASK_ASSIGN_PUBLIC_IP }}
+      API_URL: ${{ vars.API_URL }}
+      ROLLBACK_IMAGE_TAG: ${{ inputs.rollback_image_tag }}
+      AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+
+    steps:
+      - name: Check configuration
+        run: |
+          missing=0
+          for name in AWS_REGION AWS_DEPLOY_ROLE_ARN ECR_REPOSITORY_URL ECS_CLUSTER ECS_SERVICE TASK_DEFINITION_FAMILY TASK_SUBNETS TASK_SECURITY_GROUP TASK_ASSIGN_PUBLIC_IP API_URL; do
+            if [ -z "${!name}" ]; then echo "::error::Environment variable $name is not set for this GitHub environment"; missing=1; fi
+          done
+          if [ -n "$ROLLBACK_IMAGE_TAG" ] && ! printf '%s' "$ROLLBACK_IMAGE_TAG" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::rollback_image_tag must be a full 40-character git sha"; missing=1
+          fi
+          exit $missing
+
+      - uses: actions/checkout@v4
+
+      - name: Assume the deploy role (OIDC, no stored keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: waylo-deploy-${{ github.run_id }}
+
+      - name: Log in to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Choose image tag
+        id: tag
+        run: |
+          if [ -n "$ROLLBACK_IMAGE_TAG" ]; then
+            echo "tag=$ROLLBACK_IMAGE_TAG" >> "$GITHUB_OUTPUT"
+            echo "mode=rollback" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            echo "mode=deploy" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check whether the images already exist
+        id: exists
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          repo="${ECR_REPOSITORY_URL##*/}"
+          api=false; migrate=false
+          if aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=$TAG" >/dev/null 2>&1; then api=true; fi
+          if aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=migrate-$TAG" >/dev/null 2>&1; then migrate=true; fi
+          echo "api=$api" >> "$GITHUB_OUTPUT"
+          echo "migrate=$migrate" >> "$GITHUB_OUTPUT"
+          if [ "${{ steps.tag.outputs.mode }}" = "rollback" ] && [ "$api" != "true" ]; then
+            echo "::error::Image tag $TAG is not in ECR, so it cannot be rolled back to."
+            exit 1
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+        if: steps.tag.outputs.mode == 'deploy'
+
+      - name: Build and push the API image
+        if: steps.tag.outputs.mode == 'deploy' && steps.exists.outputs.api != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/api
+          target: runtime
+          push: true
+          provenance: false
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+          tags: ${{ vars.ECR_REPOSITORY_URL }}:${{ steps.tag.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push the migration image
+        if: steps.tag.outputs.mode == 'deploy' && !inputs.skip_migrations && steps.exists.outputs.migrate != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/api
+          target: migrate
+          push: true
+          provenance: false
+          tags: ${{ vars.ECR_REPOSITORY_URL }}:migrate-${{ steps.tag.outputs.tag }}
+          cache-from: type=gha
+
+      - name: Read the current task definition
+        run: |
+          aws ecs describe-task-definition --task-definition "$TASK_DEFINITION_FAMILY" \
+            --query taskDefinition > current-taskdef.json
+          jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)' \
+            current-taskdef.json > base-taskdef.json
+
+      - name: Run database migrations (one-off ECS task)
+        if: steps.tag.outputs.mode == 'deploy' && !inputs.skip_migrations
+        env:
+          IMAGE: ${{ vars.ECR_REPOSITORY_URL }}:migrate-${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # Same roles, secrets and network as the API; different image, no port, own log prefix.
+          jq --arg image "$IMAGE" --arg family "${TASK_DEFINITION_FAMILY}-migrate" '
+            .family = $family
+            | .containerDefinitions[0] |= (
+                .image = $image
+                | del(.portMappings)
+                | .logConfiguration.options["awslogs-stream-prefix"] = "migrate"
+              )' base-taskdef.json > migrate-taskdef.json
+          migrate_arn=$(aws ecs register-task-definition --cli-input-json file://migrate-taskdef.json \
+            --query taskDefinition.taskDefinitionArn --output text)
+
+          task_arn=$(aws ecs run-task \
+            --cluster "$ECS_CLUSTER" \
+            --launch-type FARGATE \
+            --task-definition "$migrate_arn" \
+            --started-by "github-${GITHUB_RUN_ID}" \
+            --network-configuration "awsvpcConfiguration={subnets=[$TASK_SUBNETS],securityGroups=[$TASK_SECURITY_GROUP],assignPublicIp=$TASK_ASSIGN_PUBLIC_IP}" \
+            --query 'tasks[0].taskArn' --output text)
+          if [ -z "$task_arn" ] || [ "$task_arn" = "None" ]; then
+            echo "::error::The migration task could not be started."
+            exit 1
+          fi
+          echo "Migration task: $task_arn"
+
+          aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$task_arn"
+          exit_code=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$task_arn" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          reason=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$task_arn" \
+            --query 'tasks[0].stoppedReason' --output text)
+          echo "Migration task exit code: $exit_code ($reason)"
+          if [ "$exit_code" != "0" ]; then
+            echo "::error::Migrations failed. The service was NOT updated. Logs: CloudWatch log group of this environment, stream prefix 'migrate'."
+            exit 1
+          fi
+
+      - name: Register the new API task definition
+        id: taskdef
+        env:
+          IMAGE: ${{ vars.ECR_REPOSITORY_URL }}:${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          previous=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query 'services[0].taskDefinition' --output text)
+          jq --arg image "$IMAGE" '.containerDefinitions[0].image = $image' base-taskdef.json > new-taskdef.json
+          arn=$(aws ecs register-task-definition --cli-input-json file://new-taskdef.json \
+            --query taskDefinition.taskDefinitionArn --output text)
+          echo "arn=$arn" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+
+      - name: Roll the service
+        env:
+          NEW_TASKDEF: ${{ steps.taskdef.outputs.arn }}
+        run: |
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
+            --task-definition "$NEW_TASKDEF" --query 'service.deployments[0].id' --output text
+
+      - name: Wait until the service is stable
+        env:
+          NEW_TASKDEF: ${{ steps.taskdef.outputs.arn }}
+        run: |
+          set -euo pipefail
+          # The waiter gives up after 10 minutes; allow two rounds.
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            || aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+          running=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query 'services[0].taskDefinition' --output text)
+          if [ "$running" != "$NEW_TASKDEF" ]; then
+            echo "::error::The rollout failed its health checks and ECS reverted to $running. Check the API logs in CloudWatch."
+            exit 1
+          fi
+
+      - name: Smoke test
+        run: |
+          for _ in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --max-time 10 "$API_URL/ready"; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$API_URL/ready did not answer. Consider rolling back (see the header of this workflow)."
+          exit 1
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ steps.tag.outputs.mode }} to ${{ inputs.environment }}"
+            echo "- Image tag: \`${{ steps.tag.outputs.tag }}\`"
+            echo "- New task definition: \`${{ steps.taskdef.outputs.arn }}\`"
+            echo "- Previous task definition: \`${{ steps.taskdef.outputs.previous }}\`"
+            echo "- To roll back to this release later, run this workflow with rollback_image_tag = \`${{ steps.tag.outputs.tag }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

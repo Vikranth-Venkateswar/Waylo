@@ -1,0 +1,16 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+src/generated
+test
+coverage
+*.tsbuildinfo
+.agents
+.claude
+.windsurf
+*.md
+Dockerfile
+.dockerignore
+.git

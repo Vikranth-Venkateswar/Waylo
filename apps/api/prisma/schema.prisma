@@ -1,0 +1,2015 @@
+// Waylo database schema (PostgreSQL 17 + PostGIS).
+//
+// Conventions
+// - Every primary key is a UUID (v7, time-ordered) except high-volume append-only
+//   tables (GPS points, ad events) which use bigint identity keys.
+// - Geographic columns are PostGIS types declared as Unsupported(); they are
+//   written and queried with raw SQL (see src/common/geo). Point columns named
+//   `location` are GENERATED from the lat/lng pair in the migration SQL, so
+//   ordinary Prisma writes keep them in sync.
+// - Raw GPS samples live in `activity_points`; everything derived from them
+//   (route geometry, stats, stops, segments, splits) is stored separately and
+//   can be recomputed.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Enums ─────────────────────────
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  DEACTIVATED
+  SUSPENDED
+  DELETED
+}
+
+enum ActivityType {
+  MOTORCYCLE
+  CAR
+  CYCLING
+  RUNNING
+  WALKING
+  HIKING
+}
+
+enum ContentCategory {
+  MOTORCYCLE
+  CAR
+  CYCLING
+  RUNNING
+  WALKING
+  HIKING
+  GENERAL
+}
+
+enum Visibility {
+  PUBLIC
+  FOLLOWERS
+  PRIVATE
+}
+
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum MediaStatus {
+  PENDING
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+  DELETED
+}
+
+enum PostKind {
+  PHOTO
+  CAROUSEL
+  VIDEO
+  REEL
+  ACTIVITY
+  GROUP_UPDATE
+}
+
+enum ActivityStatus {
+  DRAFT
+  READY
+  RECORDING
+  PAUSED
+  COMPLETED
+  DISCARDED
+}
+
+enum ActivitySource {
+  DEVICE
+  IMPORT
+  SIMULATED
+}
+
+enum StopCategory {
+  FOOD
+  FUEL
+  REST
+  PHOTO
+  MECHANICAL
+  TRAFFIC
+  OTHER
+}
+
+enum StopSource {
+  AUTO
+  MANUAL
+}
+
+enum StopStatus {
+  SUGGESTED
+  CONFIRMED
+  IGNORED
+}
+
+enum GroupStatus {
+  UPCOMING
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum GroupVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum GroupRole {
+  ORGANISER
+  MEMBER
+}
+
+enum MemberStatus {
+  INVITED
+  REQUESTED
+  JOINED
+  DECLINED
+  LEFT
+  REMOVED
+}
+
+enum LiveStatus {
+  READY
+  RIDING
+  STOPPED
+  SEPARATED
+  ARRIVED
+  OFFLINE
+  EMERGENCY
+}
+
+enum GroupEventKind {
+  START
+  CHECKPOINT
+  STOP
+  ALERT
+  PHOTO
+  FINISH
+  JOIN
+  LEAVE
+}
+
+enum EmergencyType {
+  ACCIDENT
+  MEDICAL
+  BREAKDOWN
+  PUNCTURE
+  MECHANICAL
+  OTHER
+}
+
+enum EmergencyStatus {
+  ACTIVE
+  RESOLVED
+  CANCELLED
+}
+
+enum ConversationKind {
+  DIRECT
+  GROUP
+  RIDE
+}
+
+enum MessageAttachmentKind {
+  IMAGE
+  POST
+  ACTIVITY
+  GROUP
+}
+
+enum NotificationType {
+  FOLLOW
+  FOLLOW_REQUEST
+  LIKE
+  COMMENT
+  MENTION
+  MESSAGE
+  GROUP_INVITE
+  JOIN_REQUEST
+  GROUP_UPDATE
+  SEPARATION
+  EMERGENCY
+  ACTIVITY_COMPLETE
+  SYSTEM
+  SUBSCRIPTION
+  LIVE
+  PAYOUT
+}
+
+enum DevicePlatform {
+  IOS
+  ANDROID
+  WEB
+}
+
+enum PushProvider {
+  FCM
+  APNS
+  EXPO
+}
+
+enum ReportTargetType {
+  USER
+  POST
+  COMMENT
+  MESSAGE
+  GROUP
+  ACTIVITY
+  STORY
+  COMMUNITY
+  LIVE_SESSION
+  LIVE_COMMENT
+  SUBSCRIPTION
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  ACTIONED
+  DISMISSED
+}
+
+enum CommunityRole {
+  OWNER
+  MODERATOR
+  MEMBER
+}
+
+enum SponsorStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum CampaignType {
+  ADVERTISING
+  SPONSORED_JOURNEY
+  SPONSORED_CHALLENGE
+  SPONSORED_RIDE
+  SPONSORED_EVENT
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum AdPlacement {
+  HOME_FEED
+  STORY
+}
+
+enum AdStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  REJECTED
+}
+
+enum AdEventKind {
+  IMPRESSION
+  CLICK
+}
+
+enum SponsoredEventKind {
+  JOURNEY
+  CHALLENGE
+  RIDE
+  EVENT
+}
+
+enum ChallengeGoalType {
+  NONE
+  DISTANCE_KM
+  ACTIVITY_COUNT
+  MOVING_HOURS
+  ELEVATION_M
+}
+
+// ───────────────────────── Users & auth ─────────────────────────
+
+model User {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  /// Stored lower-cased; unique.
+  email           String     @unique
+  emailVerifiedAt DateTime?
+  phone           String?    @unique
+  phoneVerifiedAt DateTime?
+  /// scrypt hash from @nestjs/authentication's PasswordHasher. Never returned by the API.
+  passwordHash    String?
+  username        String     @unique
+  name            String
+  bio             String     @default("")
+  locationText    String     @default("")
+  website         String?
+  vehicle         String?
+  avatarMediaId   String?    @db.Uuid
+  coverMediaId    String?    @db.Uuid
+  isPrivate       Boolean    @default(false)
+  isVerified      Boolean    @default(false)
+  isCreator       Boolean    @default(false)
+  role            UserRole   @default(USER)
+  status          UserStatus @default(ACTIVE)
+  interests       ActivityType[]
+
+  followerCount  Int @default(0)
+  followingCount Int @default(0)
+  postCount      Int @default(0)
+
+  // Privacy defaults
+  defaultActivityVisibility Visibility @default(FOLLOWERS)
+  /// Hide the first/last N metres of every route from other people.
+  hideRouteEndsM            Int        @default(500)
+  showActivityTotals        Boolean    @default(true)
+  /// Who may start a conversation without it becoming a request: "everyone" | "following" | "none".
+  allowMessagesFrom         String     @default("following")
+  /// Per NotificationType opt-outs, e.g. { "LIKE": false }. Missing key = enabled.
+  notificationPrefs         Json       @default("{}")
+  pushPaused                Boolean    @default(false)
+
+  suspendedUntil      DateTime?
+  suspensionReason    String?
+  deactivatedAt       DateTime?
+  deletionRequestedAt DateTime?
+  deletedAt           DateTime?
+  lastSeenAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  avatar Media? @relation("UserAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+  cover  Media? @relation("UserCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+
+  refreshTokens       RefreshToken[]
+  emailTokens         EmailToken[]
+  devices             Device[]
+  privacyZones        PrivacyZone[]
+  followers           Follow[]             @relation("FollowTarget")
+  following           Follow[]             @relation("FollowSource")
+  blocksMade          Block[]              @relation("BlockSource")
+  blocksReceived      Block[]              @relation("BlockTarget")
+  media               Media[]              @relation("MediaOwner")
+  posts               Post[]
+  postLikes           PostLike[]
+  postSaves           PostSave[]
+  postShares          PostShare[]
+  comments            Comment[]
+  commentLikes        CommentLike[]
+  stories             Story[]
+  storyViews          StoryView[]
+  activities          Activity[]
+  activityLikes       ActivityLike[]
+  personalRecords     PersonalRecord[]
+  groupsOrganised     Group[]
+  groupMemberships    GroupMember[]        @relation("GroupMemberUser")
+  groupInvitesSent    GroupMember[]        @relation("GroupMemberInviter")
+  conversationMembers ConversationMember[]
+  messages            Message[]
+  notifications       Notification[]       @relation("NotificationRecipient")
+  notificationsActed  Notification[]       @relation("NotificationActor")
+  reportsFiled        Report[]             @relation("ReportReporter")
+  reportsResolved     Report[]             @relation("ReportResolver")
+  communitiesOwned    Community[]
+  communityMembers    CommunityMember[]
+  eventParticipations SponsoredEventParticipant[]
+  auditLogs           AuditLog[]
+  creatorProfile      CreatorProfile?
+  paymentsMade        PaymentOrder[]       @relation("PaymentPayer")
+  paymentsEarned      PaymentOrder[]       @relation("PaymentCreator")
+  ledgerEntries       LedgerEntry[]        @relation("LedgerCreator")
+  payoutRequests      PayoutRequest[]      @relation("PayoutCreator")
+  subscriptionPlan    SubscriptionPlan?    @relation("PlanCreator")
+  subscriptions       Subscription[]       @relation("SubscriptionSubscriber")
+  subscribers         Subscription[]       @relation("SubscriptionCreator")
+  liveSessions        LiveSession[]        @relation("LiveHost")
+  liveViews           LiveViewer[]         @relation("LiveViewerUser")
+  liveComments        LiveComment[]        @relation("LiveCommentUser")
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, map: "users_username_trgm_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "users_name_trgm_idx")
+  @@map("users")
+}
+
+/// Rotating refresh tokens (store contract of @nestjs/authentication). `id` is the SHA-256 of the token.
+model RefreshToken {
+  id              String    @id
+  familyId        String
+  userId          String    @db.Uuid
+  createdAt       DateTime
+  expiresAt       DateTime
+  familyExpiresAt DateTime
+  usedAt          DateTime?
+  claims          Json?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+  @@index([familyExpiresAt])
+  @@map("refresh_tokens")
+}
+
+model RevokedTokenFamily {
+  familyId  String   @id
+  revokedAt DateTime @default(now())
+  /// When the family itself would have expired; rows past this are garbage-collected.
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("revoked_token_families")
+}
+
+/// Password-reset and email-verification tokens. `id` is the SHA-256 of the token.
+model EmailToken {
+  id          String   @id
+  purpose     String
+  userId      String   @db.Uuid
+  email       String
+  fingerprint String?
+  createdAt   DateTime
+  expiresAt   DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("email_tokens")
+}
+
+/// Short numeric codes for phone / OTP verification (provider-agnostic).
+model OtpCode {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String?   @db.Uuid
+  /// E.164 phone number or email the code was sent to.
+  target     String
+  purpose    String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([target, purpose])
+  @@index([expiresAt])
+  @@map("otp_codes")
+}
+
+model Device {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  userId     String         @db.Uuid
+  platform   DevicePlatform
+  provider   PushProvider
+  pushToken  String         @unique
+  appVersion String?
+  locale     String?
+  lastSeenAt DateTime       @default(now())
+  createdAt  DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("devices")
+}
+
+/// Areas (home, work …) inside which the user's routes are hidden from everyone else.
+model PrivacyZone {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  label     String
+  lat       Float
+  lng       Float
+  radiusM   Int      @default(500)
+  createdAt DateTime @default(now())
+  /// GENERATED from lat/lng in SQL.
+  location  Unsupported("geography(Point,4326)")?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([location], type: Gist)
+  @@map("privacy_zones")
+}
+
+// ───────────────────────── Social graph ─────────────────────────
+
+model Follow {
+  followerId  String       @db.Uuid
+  followingId String       @db.Uuid
+  status      FollowStatus @default(ACCEPTED)
+  createdAt   DateTime     @default(now())
+
+  follower  User @relation("FollowSource", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("FollowTarget", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId, status, createdAt])
+  @@index([followerId, status, createdAt])
+  @@map("follows")
+}
+
+model Block {
+  blockerId String   @db.Uuid
+  blockedId String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  blocker User @relation("BlockSource", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlockTarget", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("blocks")
+}
+
+// ───────────────────────── Media ─────────────────────────
+
+model Media {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  ownerId      String      @db.Uuid
+  type         MediaType
+  status       MediaStatus @default(PENDING)
+  /// What the upload is for: "post" | "story" | "avatar" | "cover" | "activity" | "message" | "ad".
+  purpose      String      @default("post")
+  /// Object key of the original upload in the media bucket.
+  storageKey   String      @unique
+  contentType  String
+  sizeBytes    Int?
+  width        Int?
+  height       Int?
+  durationSec  Float?
+  /// Object key of the generated poster / thumbnail.
+  thumbnailKey String?
+  /// Generated renditions: { "sm": "key", "md": "key", "lg": "key", "video720": "key" }.
+  variants     Json        @default("{}")
+  failureReason String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  deletedAt    DateTime?
+
+  owner User @relation("MediaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  avatarOf      User[]          @relation("UserAvatar")
+  coverOf       User[]          @relation("UserCover")
+  postMedia     PostMedia[]
+  stories       Story[]
+  activityMedia ActivityMedia[]
+  messages      Message[]
+  groupCovers   Group[]
+  ads           Ad[]
+  sponsorLogos  Sponsor[]
+  communityCovers Community[]
+  eventCovers   SponsoredEvent[]
+
+  @@index([ownerId, createdAt])
+  @@index([status])
+  @@map("media")
+}
+
+// ───────────────────────── Posts, comments, stories ─────────────────────────
+
+model Post {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  authorId     String          @db.Uuid
+  kind         PostKind
+  caption      String          @default("")
+  locationText String?
+  category     ContentCategory @default(GENERAL)
+  visibility   Visibility      @default(PUBLIC)
+  activityId   String?         @db.Uuid
+  groupId      String?         @db.Uuid
+  communityId  String?         @db.Uuid
+  likeCount    Int             @default(0)
+  commentCount Int             @default(0)
+  shareCount   Int             @default(0)
+  saveCount    Int             @default(0)
+  viewCount    Int             @default(0)
+  /// Exclusive content: only the author's active subscribers (and the author) receive the caption and media.
+  subscribersOnly Boolean      @default(false)
+  /// Set by moderators; removed posts are hidden everywhere.
+  removedAt    DateTime?
+  removedReason String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  deletedAt    DateTime?
+
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  activity  Activity?  @relation(fields: [activityId], references: [id], onDelete: SetNull)
+  group     Group?     @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  community Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+
+  media    PostMedia[]
+  hashtags PostHashtag[]
+  likes    PostLike[]
+  saves    PostSave[]
+  shares   PostShare[]
+  comments Comment[]
+
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@index([kind, createdAt(sort: Desc)])
+  @@index([category, createdAt(sort: Desc)])
+  @@index([communityId, createdAt(sort: Desc)])
+  @@index([caption(ops: raw("gin_trgm_ops"))], type: Gin, map: "posts_caption_trgm_idx")
+  @@map("posts")
+}
+
+model PostMedia {
+  postId   String @db.Uuid
+  mediaId  String @db.Uuid
+  position Int    @default(0)
+
+  post  Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([postId, mediaId])
+  @@index([postId, position])
+  @@map("post_media")
+}
+
+model Hashtag {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// Lower-case, without the leading '#'.
+  tag       String   @unique
+  postCount Int      @default(0)
+  category  ContentCategory @default(GENERAL)
+  createdAt DateTime @default(now())
+
+  posts PostHashtag[]
+
+  @@index([postCount(sort: Desc)])
+  @@index([tag(ops: raw("gin_trgm_ops"))], type: Gin, map: "hashtags_tag_trgm_idx")
+  @@map("hashtags")
+}
+
+model PostHashtag {
+  postId    String @db.Uuid
+  hashtagId String @db.Uuid
+
+  post    Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  hashtag Hashtag @relation(fields: [hashtagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, hashtagId])
+  @@index([hashtagId])
+  @@map("post_hashtags")
+}
+
+model PostLike {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("post_likes")
+}
+
+model PostSave {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("post_saves")
+}
+
+model PostShare {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  /// "message" | "external" | "story"
+  channel   String   @default("external")
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@map("post_shares")
+}
+
+model Comment {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  postId    String    @db.Uuid
+  authorId  String    @db.Uuid
+  /// Set for replies (one level deep).
+  parentId  String?   @db.Uuid
+  text      String
+  likeCount Int       @default(0)
+  replyCount Int      @default(0)
+  removedAt DateTime?
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
+  likes   CommentLike[]
+
+  @@index([postId, createdAt])
+  @@index([parentId, createdAt])
+  @@index([authorId])
+  @@map("comments")
+}
+
+model CommentLike {
+  commentId String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([commentId, userId])
+  @@map("comment_likes")
+}
+
+model Story {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  authorId   String    @db.Uuid
+  mediaId    String    @db.Uuid
+  caption    String?
+  activityId String?   @db.Uuid
+  viewCount  Int       @default(0)
+  createdAt  DateTime  @default(now())
+  /// Stories disappear 24 h after posting.
+  expiresAt  DateTime
+  deletedAt  DateTime?
+  removedAt  DateTime?
+
+  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media    Media     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  activity Activity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
+  views    StoryView[]
+
+  @@index([authorId, expiresAt])
+  @@index([expiresAt])
+  @@map("stories")
+}
+
+model StoryView {
+  storyId  String   @db.Uuid
+  viewerId String   @db.Uuid
+  viewedAt DateTime @default(now())
+
+  story  Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer User  @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, viewerId])
+  @@map("story_views")
+}
+
+// ───────────────────────── Activities & GPS ─────────────────────────
+
+model Activity {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  userId      String         @db.Uuid
+  /// Idempotency key chosen by the device, so a retried "create" never duplicates an activity.
+  clientId    String?
+  type        ActivityType
+  status      ActivityStatus @default(DRAFT)
+  source      ActivitySource @default(DEVICE)
+  title       String         @default("")
+  description String?
+  visibility  Visibility     @default(FOLLOWERS)
+  groupId     String?        @db.Uuid
+
+  startedAt DateTime?
+  endedAt   DateTime?
+  /// Reverse-geocoded names; empty until resolved.
+  startName String    @default("")
+  endName   String    @default("")
+  startLat  Float?
+  startLng  Float?
+  endLat    Float?
+  endLng    Float?
+
+  // Optional planned destination chosen at setup.
+  destinationName String?
+  destinationLat  Float?
+  destinationLng  Float?
+
+  // Derived statistics (recomputed from activity_points on finish / edit).
+  distanceM         Float @default(0)
+  elapsedSec        Int   @default(0)
+  movingSec         Int   @default(0)
+  stoppedSec        Int   @default(0)
+  avgSpeedKmh       Float @default(0)
+  movingAvgSpeedKmh Float @default(0)
+  /// Highest speed after rejecting GPS spikes.
+  maxSpeedKmh       Float @default(0)
+  /// Null when no reliable altitude data exists (never fabricated).
+  elevationGainM    Float?
+  elevationLossM    Float?
+  stopCount         Int   @default(0)
+  /// Sensor-derived; null unless real sensor samples were recorded.
+  avgCadenceRpm     Float?
+  avgPowerW         Float?
+  avgHeartRateBpm   Float?
+
+  /// Number of accepted GPS points and the highest client sequence number received.
+  pointCount    Int @default(0)
+  lastClientSeq Int @default(-1)
+  /// Simplified route as a Google encoded polyline (precision 5) for lists and previews.
+  routePolyline String?
+  /// The same route with privacy trimming applied (hidden start/end and privacy zones). This is the only route other people ever receive.
+  publicRoutePolyline String?
+  /// Whether the route was snapped to roads (Roads API) after recording.
+  roadSnapped   Boolean   @default(false)
+  processedAt   DateTime?
+
+  likeCount    Int       @default(0)
+  commentCount Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  /// GENERATED from startLat/startLng in SQL.
+  startLocation Unsupported("geography(Point,4326)")?
+  /// Full derived route geometry. Written with raw SQL.
+  route Unsupported("geometry(LineString,4326)")?
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  points       ActivityPoint[]
+  track        ActivityTrack?
+  stops        ActivityStop[]
+  segments     ActivitySegment[]
+  splits       ActivitySplit[]
+  media        ActivityMedia[]
+  likes        ActivityLike[]
+  posts        Post[]
+  stories      Story[]
+  records      PersonalRecord[]
+  groupMembers GroupMember[]
+  messages     Message[]
+
+  @@unique([userId, clientId])
+  @@index([userId, startedAt(sort: Desc)])
+  @@index([userId, status])
+  @@index([visibility, status, startedAt(sort: Desc)])
+  @@index([groupId])
+  @@index([route], type: Gist)
+  @@index([startLocation], type: Gist, map: "activities_start_location_idx")
+  @@map("activities")
+}
+
+/// Raw GPS samples exactly as recorded by the device (plus the filter verdict).
+/// High volume: bigint key, narrow rows, one composite unique index used for
+/// de-duplication of retried uploads. See DATABASE_SCHEMA.md for the
+/// partitioning plan.
+model ActivityPoint {
+  id         BigInt   @id @default(autoincrement())
+  activityId String   @db.Uuid
+  /// Monotonic sequence number assigned by the device.
+  seq        Int
+  recordedAt DateTime
+  lat        Float
+  lng        Float
+  altitudeM  Float?
+  /// Speed reported by the GPS chip in m/s (null when the platform gives none).
+  speedMps   Float?
+  headingDeg Float?
+  /// Horizontal accuracy radius in metres.
+  accuracyM  Float?
+  altitudeAccuracyM Float?
+  // Real sensor data only; never synthesised.
+  cadenceRpm   Float?
+  powerW       Float?
+  heartRateBpm Float?
+  /// False when the drift / spike filter rejected the sample.
+  accepted     Boolean @default(true)
+  rejectReason String?
+  /// True for samples recorded while the user had paused the activity.
+  paused       Boolean @default(false)
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, seq])
+  @@index([activityId, recordedAt])
+  @@map("activity_points")
+}
+
+/// Derived, down-sampled series for charts and journey replay (one row per activity).
+model ActivityTrack {
+  activityId String  @id @db.Uuid
+  /// Encoded polyline (precision 5) of the replay route.
+  polyline   String
+  /// Parallel arrays, one entry per replay point.
+  timeOffsetsSec Int[]
+  speedsKmh      Float[]
+  /// Empty when no reliable altitude exists.
+  elevationsM    Float[]
+  distancesM     Float[]
+  updatedAt      DateTime @updatedAt
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@map("activity_tracks")
+}
+
+model ActivityStop {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  activityId String       @db.Uuid
+  name       String       @default("")
+  category   StopCategory @default(OTHER)
+  source     StopSource   @default(AUTO)
+  status     StopStatus   @default(SUGGESTED)
+  lat        Float
+  lng        Float
+  arrivedAt  DateTime
+  departedAt DateTime?
+  durationSec Int         @default(0)
+  distanceFromStartM Float @default(0)
+  /// Sequence number of the GPS point where the stop began.
+  pointSeq   Int?
+  note       String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  /// GENERATED from lat/lng in SQL.
+  location   Unsupported("geography(Point,4326)")?
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId, arrivedAt])
+  @@index([location], type: Gist)
+  @@map("activity_stops")
+}
+
+/// A leg of the journey between two consecutive places (start, confirmed stops, finish).
+model ActivitySegment {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  activityId  String   @db.Uuid
+  index       Int
+  fromName    String
+  toName      String
+  distanceM   Float
+  durationSec Int
+  movingSec   Int
+  avgSpeedKmh Float
+  startAt     DateTime
+  endAt       DateTime
+  startSeq    Int
+  endSeq      Int
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, index])
+  @@map("activity_segments")
+}
+
+/// Per-kilometre splits (running, walking, hiking, cycling).
+model ActivitySplit {
+  activityId     String @db.Uuid
+  index          Int
+  distanceM      Float
+  durationSec    Int
+  movingSec      Int
+  paceSecPerKm   Float
+  elevationGainM Float?
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@id([activityId, index])
+  @@map("activity_splits")
+}
+
+model ActivityMedia {
+  activityId String @db.Uuid
+  mediaId    String @db.Uuid
+  position   Int    @default(0)
+  lat        Float?
+  lng        Float?
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  media    Media    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([activityId, mediaId])
+  @@map("activity_media")
+}
+
+model ActivityLike {
+  activityId String   @db.Uuid
+  userId     String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([activityId, userId])
+  @@map("activity_likes")
+}
+
+model PersonalRecord {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  userId     String       @db.Uuid
+  type       ActivityType
+  /// Stable record key, e.g. "longest_distance", "fastest_5k", "max_elevation_gain".
+  key        String
+  label      String
+  value      Float
+  unit       String
+  activityId String       @db.Uuid
+  achievedAt DateTime
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, key])
+  @@map("personal_records")
+}
+
+// ───────────────────────── Group activities ─────────────────────────
+
+model Group {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  organiserId     String          @db.Uuid
+  name            String
+  description     String          @default("")
+  activityType    ActivityType
+  visibility      GroupVisibility @default(PRIVATE)
+  status          GroupStatus     @default(UPCOMING)
+  startName       String
+  startLat        Float
+  startLng        Float
+  destinationName String
+  destinationLat  Float
+  destinationLng  Float
+  scheduledAt     DateTime
+  startedAt       DateTime?
+  endedAt         DateTime?
+  participantLimit Int            @default(20)
+  /// Planned route as an encoded polyline (precision 5).
+  routePolyline   String?
+  distanceM       Float           @default(0)
+  /// A rider further than this from the group's centre triggers a separation alert.
+  separationThresholdM Int        @default(1500)
+  coverMediaId    String?         @db.Uuid
+  inviteCode      String          @unique
+  conversationId  String?         @unique @db.Uuid
+  communityId     String?         @db.Uuid
+  sponsoredEventId String?        @db.Uuid
+  removedAt       DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  /// Planned route geometry. Written with raw SQL.
+  route           Unsupported("geometry(LineString,4326)")?
+
+  organiser    User          @relation(fields: [organiserId], references: [id], onDelete: Cascade)
+  cover        Media?        @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  community    Community?    @relation(fields: [communityId], references: [id], onDelete: SetNull)
+
+  members     GroupMember[]
+  checkpoints GroupCheckpoint[]
+  events      GroupEvent[]
+  emergencies EmergencyAlert[]
+  activities  Activity[]
+  posts       Post[]
+  messages    Message[]
+
+  @@index([status, scheduledAt])
+  @@index([organiserId])
+  @@index([visibility, status, scheduledAt])
+  @@map("groups")
+}
+
+model GroupCheckpoint {
+  id             String @id @default(uuid(7)) @db.Uuid
+  groupId        String @db.Uuid
+  position       Int
+  name           String
+  lat            Float
+  lng            Float
+  distanceM      Float  @default(0)
+  plannedStopMin Int?
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, position])
+  @@map("group_checkpoints")
+}
+
+model GroupMember {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  groupId     String       @db.Uuid
+  userId      String       @db.Uuid
+  role        GroupRole    @default(MEMBER)
+  status      MemberStatus
+  vehicle     String?
+  /// Message sent with a join request.
+  message     String?
+  invitedById String?      @db.Uuid
+  /// Each participant keeps their own activity record for the ride.
+  activityId  String?      @db.Uuid
+
+  // Live location sharing is opt-in per ride and can be stopped at any time.
+  sharingLocation  Boolean   @default(false)
+  sharingStartedAt DateTime?
+  sharingEndedAt   DateTime?
+
+  requestedAt DateTime  @default(now())
+  joinedAt    DateTime?
+  leftAt      DateTime?
+
+  group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User      @relation("GroupMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy User?     @relation("GroupMemberInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  activity  Activity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
+
+  live        GroupLiveLocation?
+  emergencies EmergencyAlert[]
+
+  @@unique([groupId, userId])
+  @@index([userId, status])
+  @@index([groupId, status])
+  @@map("group_members")
+}
+
+/// Last known live position of a participant. The realtime path runs through
+/// Redis / Socket.IO; this row is the durable copy used for recovery after a
+/// reconnect or a server restart. Deleted when sharing ends.
+model GroupLiveLocation {
+  memberId   String     @id @db.Uuid
+  groupId    String     @db.Uuid
+  lat        Float
+  lng        Float
+  speedMps   Float?
+  headingDeg Float?
+  accuracyM  Float?
+  batteryPct Int?
+  status     LiveStatus @default(RIDING)
+  /// 0..1 along the planned route.
+  progress   Float      @default(0)
+  distanceM  Float      @default(0)
+  /// Distance from the main group in metres.
+  gapM       Float      @default(0)
+  recordedAt DateTime
+  updatedAt  DateTime   @updatedAt
+  /// GENERATED from lat/lng in SQL.
+  location   Unsupported("geography(Point,4326)")?
+
+  member GroupMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+  @@index([location], type: Gist)
+  @@map("group_live_locations")
+}
+
+model GroupEvent {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  groupId   String         @db.Uuid
+  kind      GroupEventKind
+  label     String
+  actorId   String?        @db.Uuid
+  data      Json?
+  createdAt DateTime       @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, createdAt])
+  @@map("group_events")
+}
+
+model EmergencyAlert {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  groupId    String          @db.Uuid
+  memberId   String          @db.Uuid
+  type       EmergencyType
+  note       String?
+  status     EmergencyStatus @default(ACTIVE)
+  lat        Float?
+  lng        Float?
+  raisedAt   DateTime        @default(now())
+  resolvedAt DateTime?
+
+  group  Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  member GroupMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, status])
+  @@map("emergency_alerts")
+}
+
+// ───────────────────────── Messaging ─────────────────────────
+
+model Conversation {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  kind          ConversationKind
+  title         String?
+  /// For DIRECT conversations: "<lowerUserId>:<higherUserId>", so a pair has exactly one thread.
+  directKey     String?          @unique
+  createdById   String?          @db.Uuid
+  lastMessageId String?          @db.Uuid
+  lastMessageAt DateTime?
+  createdAt     DateTime         @default(now())
+
+  members  ConversationMember[]
+  messages Message[]
+  group    Group?
+
+  @@index([lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+model ConversationMember {
+  conversationId String    @db.Uuid
+  userId         String    @db.Uuid
+  /// True while the conversation sits in the user's message requests.
+  isRequest      Boolean   @default(false)
+  muted          Boolean   @default(false)
+  lastReadAt     DateTime?
+  lastDeliveredAt DateTime?
+  unreadCount    Int       @default(0)
+  joinedAt       DateTime  @default(now())
+  leftAt         DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId, leftAt])
+  @@map("conversation_members")
+}
+
+model Message {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  conversationId String   @db.Uuid
+  /// Null for system lines ("Arjun joined the ride").
+  senderId       String?  @db.Uuid
+  /// Idempotency key from the device, so a retried send never duplicates a message.
+  clientId       String?
+  text           String?
+  system         Boolean  @default(false)
+  attachmentKind MessageAttachmentKind?
+  mediaId        String?  @db.Uuid
+  postId         String?  @db.Uuid
+  activityId     String?  @db.Uuid
+  groupId        String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  deletedAt      DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?        @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  media        Media?       @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  activity     Activity?    @relation(fields: [activityId], references: [id], onDelete: SetNull)
+  group        Group?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  @@unique([conversationId, senderId, clientId])
+  @@index([conversationId, createdAt(sort: Desc)])
+  @@map("messages")
+}
+
+// ───────────────────────── Notifications ─────────────────────────
+
+model Notification {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  userId     String           @db.Uuid
+  type       NotificationType
+  actorId    String?          @db.Uuid
+  text       String
+  /// "post" | "user" | "group" | "groupMap" | "activity" | "chat" | "messageRequests"
+  targetKind String
+  targetId   String?
+  previewMediaId String?      @db.Uuid
+  data       Json?
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  user  User  @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+// ───────────────────────── Moderation & admin ─────────────────────────
+
+model Report {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  reporterId   String           @db.Uuid
+  targetType   ReportTargetType
+  targetId     String
+  reason       String
+  details      String?
+  status       ReportStatus     @default(OPEN)
+  resolvedById String?          @db.Uuid
+  resolution   String?
+  createdAt    DateTime         @default(now())
+  resolvedAt   DateTime?
+
+  reporter   User  @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolvedBy User? @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("reports")
+}
+
+/// Append-only record of every administrative action.
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@map("audit_logs")
+}
+
+// ───────────────────────── Communities ─────────────────────────
+
+model Community {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  slug         String        @unique
+  name         String
+  description  String        @default("")
+  activityType ActivityType?
+  isPrivate    Boolean       @default(false)
+  coverMediaId String?       @db.Uuid
+  ownerId      String        @db.Uuid
+  memberCount  Int           @default(0)
+  removedAt    DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  owner   User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  cover   Media?            @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
+  members CommunityMember[]
+  posts   Post[]
+  groups  Group[]
+
+  @@index([memberCount(sort: Desc)])
+  @@map("communities")
+}
+
+model CommunityMember {
+  communityId String        @db.Uuid
+  userId      String        @db.Uuid
+  role        CommunityRole @default(MEMBER)
+  /// False while a request to join a private community is pending.
+  approved    Boolean       @default(true)
+  joinedAt    DateTime      @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([communityId, userId])
+  @@index([userId])
+  @@map("community_members")
+}
+
+// ───────────────────────── Advertising & sponsorship ─────────────────────────
+// The only approved revenue: labelled ads in the home feed and stories, and
+// brand-sponsored journeys, challenges, rides and events. No subscriptions,
+// payments, tipping or creator payouts exist anywhere in this schema.
+
+model Sponsor {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  name         String
+  website      String?
+  contactName  String?
+  contactEmail String?
+  logoMediaId  String?       @db.Uuid
+  status       SponsorStatus @default(ACTIVE)
+  notes        String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  logo      Media?     @relation(fields: [logoMediaId], references: [id], onDelete: SetNull)
+  campaigns Campaign[]
+
+  @@map("sponsors")
+}
+
+model Campaign {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  sponsorId String         @db.Uuid
+  type      CampaignType
+  name      String
+  status    CampaignStatus @default(DRAFT)
+  startsAt  DateTime
+  endsAt    DateTime
+  /// Optional targeting: { "activityTypes": ["MOTORCYCLE"], "regions": ["Chennai"] }.
+  targeting Json           @default("{}")
+  /// Optional delivery caps. Null = uncapped.
+  impressionCap Int?
+  notes     String?
+  createdById String?      @db.Uuid
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  sponsor Sponsor          @relation(fields: [sponsorId], references: [id], onDelete: Cascade)
+  ads     Ad[]
+  events  SponsoredEvent[]
+
+  @@index([status, startsAt, endsAt])
+  @@index([sponsorId])
+  @@map("campaigns")
+}
+
+model Ad {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  campaignId String      @db.Uuid
+  placement  AdPlacement
+  headline   String
+  body       String      @default("")
+  mediaId    String?     @db.Uuid
+  ctaLabel   String      @default("Learn more")
+  ctaUrl     String
+  status     AdStatus    @default(DRAFT)
+  /// Relative share of delivery among eligible ads.
+  weight     Int         @default(1)
+  impressionCount Int    @default(0)
+  clickCount Int         @default(0)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  campaign Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  media    Media?    @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  events   AdEvent[]
+  daily    AdStatDaily[]
+
+  @@index([placement, status])
+  @@index([campaignId])
+  @@map("ads")
+}
+
+model AdEvent {
+  id        BigInt      @id @default(autoincrement())
+  adId      String      @db.Uuid
+  /// Null when the viewer could not be identified. Never joined to location data.
+  userId    String?     @db.Uuid
+  kind      AdEventKind
+  createdAt DateTime    @default(now())
+
+  ad Ad @relation(fields: [adId], references: [id], onDelete: Cascade)
+
+  @@index([adId, kind, createdAt])
+  @@map("ad_events")
+}
+
+model AdStatDaily {
+  adId        String   @db.Uuid
+  day         DateTime @db.Date
+  impressions Int      @default(0)
+  clicks      Int      @default(0)
+
+  ad Ad @relation(fields: [adId], references: [id], onDelete: Cascade)
+
+  @@id([adId, day])
+  @@map("ad_stats_daily")
+}
+
+/// A brand-sponsored journey, challenge, ride or event.
+model SponsoredEvent {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  campaignId   String             @db.Uuid
+  kind         SponsoredEventKind
+  title        String
+  description  String             @default("")
+  activityType ActivityType?
+  startsAt     DateTime
+  endsAt       DateTime
+  locationName String?
+  lat          Float?
+  lng          Float?
+  routePolyline String?
+  goalType     ChallengeGoalType  @default(NONE)
+  goalValue    Float?
+  coverMediaId String?            @db.Uuid
+  participantCount Int            @default(0)
+  published    Boolean            @default(false)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  cover        Media?   @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
+  participants SponsoredEventParticipant[]
+
+  @@index([published, startsAt])
+  @@map("sponsored_events")
+}
+
+model SponsoredEventParticipant {
+  eventId     String    @db.Uuid
+  userId      String    @db.Uuid
+  /// Progress towards the challenge goal, in the goal's unit.
+  progress    Float     @default(0)
+  joinedAt    DateTime  @default(now())
+  completedAt DateTime?
+
+  event SponsoredEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+  @@index([userId])
+  @@map("sponsored_event_participants")
+}
+
+// ═════════════════════════ Creator monetisation ═════════════════════════
+//
+// Money is always an integer number of minor units (paise) plus a currency.
+// `ledger_entries` is append-only (a database trigger rejects UPDATE / DELETE);
+// balances are always computed from it, never stored.
+
+enum PaymentPurpose {
+  SUBSCRIPTION
+}
+
+enum PaymentStatus {
+  CREATED
+  PAID
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+  DISPUTED
+  CHARGEBACK
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum EarningSource {
+  SUBSCRIPTION
+  ADS
+  PAYOUT
+  ADJUSTMENT
+}
+
+enum LedgerBucket {
+  PENDING
+  AVAILABLE
+  PAID_OUT
+}
+
+enum LedgerEntryType {
+  EARNING
+  RELEASE
+  REFUND_REVERSAL
+  CHARGEBACK_REVERSAL
+  PAYOUT_HOLD
+  PAYOUT_RELEASE
+  PAYOUT_PAID
+  ADJUSTMENT
+}
+
+enum CreatorEligibility {
+  NOT_APPLIED
+  PENDING
+  APPROVED
+  SUSPENDED
+}
+
+enum KycStatus {
+  NOT_SUBMITTED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  PAID
+  FAILED
+  REJECTED
+  CANCELLED
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+  REVOKED
+}
+
+enum LiveSessionStatus {
+  CREATED
+  LIVE
+  INTERRUPTED
+  ENDED
+  TERMINATED
+}
+
+enum LiveCommentKind {
+  COMMENT
+  SYSTEM
+}
+
+/// Admin-editable configuration (withdrawal threshold, price limits, hold period …). See monetisation/settings.
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt
+
+  @@map("platform_settings")
+}
+
+/// A commission schedule. Creators are attached to exactly one; rates are
+/// platform shares in basis points (2000 = 20 %).
+model CommissionProgramme {
+  id                       String    @id @default(uuid(7)) @db.Uuid
+  key                      String    @unique
+  name                     String
+  description              String    @default("")
+  /// Enrolment window. A creator approved inside it is attached to this programme.
+  opensAt                  DateTime?
+  closesAt                 DateTime?
+  isFounding               Boolean   @default(false)
+  /// The programme for creators approved outside every enrolment window.
+  isDefault                Boolean   @default(false)
+  active                   Boolean   @default(true)
+  subscriptionPlatformBps  Int
+  adsPlatformBps           Int       @default(10000)
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  creators CreatorProfile[]
+
+  @@map("commission_programmes")
+}
+
+/// Monetisation state of a creator: eligibility, programme, KYC.
+model CreatorProfile {
+  userId            String             @id @db.Uuid
+  eligibility       CreatorEligibility @default(NOT_APPLIED)
+  eligibilityNote   String?
+  programmeId       String?            @db.Uuid
+  joinedProgrammeAt DateTime?
+  approvedAt        DateTime?
+  approvedById      String?            @db.Uuid
+
+  // KYC / payout details. PAN and bank account numbers are stored encrypted (AES-256-GCM).
+  kycStatus            KycStatus @default(NOT_SUBMITTED)
+  legalName            String?
+  panEncrypted         String?
+  panLast4             String?
+  bankAccountEncrypted String?
+  bankAccountLast4     String?
+  bankIfsc             String?
+  bankAccountName      String?
+  bankVerifiedAt       DateTime?
+  kycSubmittedAt       DateTime?
+  kycReviewedAt        DateTime?
+  kycReviewedById      String?   @db.Uuid
+  kycRejectionReason   String?
+  /// Fund-account / beneficiary id at the payout provider.
+  payoutBeneficiaryId  String?
+  gstin                String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programme CommissionProgramme? @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+
+  @@index([eligibility])
+  @@index([programmeId])
+  @@index([kycStatus])
+  @@map("creator_profiles")
+}
+
+/// One attempt to collect money. Only a verified provider webhook moves it to PAID.
+model PaymentOrder {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  payerId           String         @db.Uuid
+  /// The creator who earns from it.
+  creatorId         String?        @db.Uuid
+  purpose           PaymentPurpose
+  /// What it pays for: "subscription".
+  referenceType     String
+  referenceId       String
+  /// Total charged to the payer, tax included.
+  amountMinor       Int
+  /// Tax included in amountMinor (GST on the sale), as computed when the order was created.
+  taxMinor          Int            @default(0)
+  currency          String         @default("INR")
+  status            PaymentStatus  @default(CREATED)
+  provider          String
+  providerOrderId   String?
+  providerPaymentId String?
+  /// Gateway charge (and tax on it) reported by the provider at capture.
+  feeMinor          Int            @default(0)
+  refundedMinor     Int            @default(0)
+  /// Client-supplied key; the same key from the same payer returns the same order.
+  idempotencyKey    String
+  metadata          Json           @default("{}")
+  failureReason     String?
+  paidAt            DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  payer         User          @relation("PaymentPayer", fields: [payerId], references: [id], onDelete: Restrict)
+  creator       User?         @relation("PaymentCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  refunds       Refund[]
+  ledgerEntries LedgerEntry[]
+
+  @@unique([payerId, idempotencyKey])
+  @@unique([provider, providerOrderId])
+  @@unique([provider, providerPaymentId])
+  @@index([payerId, createdAt(sort: Desc)])
+  @@index([creatorId, createdAt(sort: Desc)])
+  @@index([referenceType, referenceId])
+  @@index([status, createdAt])
+  @@map("payment_orders")
+}
+
+model Refund {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  paymentOrderId   String       @db.Uuid
+  amountMinor      Int
+  reason           String
+  status           RefundStatus @default(PENDING)
+  providerRefundId String?
+  requestedById    String?      @db.Uuid
+  createdAt        DateTime     @default(now())
+  processedAt      DateTime?
+
+  paymentOrder PaymentOrder @relation(fields: [paymentOrderId], references: [id], onDelete: Restrict)
+
+  @@index([paymentOrderId])
+  @@map("refunds")
+}
+
+/// Every provider webhook delivery, stored once. The unique key makes processing idempotent.
+model PaymentWebhookEvent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  provider   String
+  eventId    String
+  type       String
+  payload    Json
+  /// "processed" | "ignored"
+  outcome    String   @default("processed")
+  receivedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+  @@index([receivedAt(sort: Desc)])
+  @@map("payment_webhook_events")
+}
+
+/// Append-only creator ledger. A balance is SUM(amountMinor) per (creatorId, bucket).
+model LedgerEntry {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  creatorId       String          @db.Uuid
+  type            LedgerEntryType
+  bucket          LedgerBucket
+  source          EarningSource
+  /// Signed change to the bucket.
+  amountMinor     Int
+  currency        String          @default("INR")
+  // Breakdown, set on EARNING rows (negated on reversals).
+  grossMinor      Int             @default(0)
+  taxMinor        Int             @default(0)
+  /// Gateway charge, borne by the platform out of its commission.
+  feeMinor        Int             @default(0)
+  commissionMinor Int             @default(0)
+  commissionBps   Int?
+  programmeId     String?         @db.Uuid
+  paymentOrderId  String?         @db.Uuid
+  payoutRequestId String?         @db.Uuid
+  /// The entry this one releases or reverses.
+  relatedEntryId  String?         @db.Uuid
+  /// When a PENDING earning may be released to AVAILABLE.
+  availableAt     DateTime?
+  /// Makes each money movement happen at most once.
+  dedupeKey       String          @unique
+  description     String          @default("")
+  createdById     String?         @db.Uuid
+  createdAt       DateTime        @default(now())
+
+  creator       User           @relation("LedgerCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  paymentOrder  PaymentOrder?  @relation(fields: [paymentOrderId], references: [id], onDelete: Restrict)
+  payoutRequest PayoutRequest? @relation(fields: [payoutRequestId], references: [id], onDelete: Restrict)
+
+  @@index([creatorId, createdAt(sort: Desc)])
+  @@index([creatorId, bucket])
+  @@index([type, bucket, availableAt])
+  @@index([relatedEntryId])
+  @@index([paymentOrderId])
+  @@map("ledger_entries")
+}
+
+model PayoutRequest {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  creatorId        String       @db.Uuid
+  amountMinor      Int
+  /// Tax deducted at source, set at approval.
+  tdsMinor         Int          @default(0)
+  netMinor         Int
+  currency         String       @default("INR")
+  status           PayoutStatus @default(REQUESTED)
+  provider         String?
+  providerPayoutId String?
+  /// Indian financial year of the request, e.g. "2026-27", for tax reporting.
+  financialYear    String
+  failureReason    String?
+  reviewedById     String?      @db.Uuid
+  reviewNote       String?
+  requestedAt      DateTime     @default(now())
+  reviewedAt       DateTime?
+  processedAt      DateTime?
+  updatedAt        DateTime     @updatedAt
+
+  creator       User                @relation("PayoutCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  transactions  PayoutTransaction[]
+  ledgerEntries LedgerEntry[]
+
+  @@unique([provider, providerPayoutId])
+  @@index([creatorId, requestedAt(sort: Desc)])
+  @@index([status, requestedAt])
+  @@map("payout_requests")
+}
+
+/// One transfer attempt at the payout provider.
+model PayoutTransaction {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  payoutRequestId String   @db.Uuid
+  provider        String
+  providerRef     String?
+  /// "initiated" | "processed" | "failed" | "reversed"
+  status          String
+  utr             String?
+  raw             Json?
+  createdAt       DateTime @default(now())
+
+  payoutRequest PayoutRequest @relation(fields: [payoutRequestId], references: [id], onDelete: Cascade)
+
+  @@index([payoutRequestId])
+  @@map("payout_transactions")
+}
+
+// ───────────────────────── Subscriptions ─────────────────────────
+
+model SubscriptionPlan {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  creatorId  String   @unique @db.Uuid
+  enabled    Boolean  @default(false)
+  priceMinor Int
+  currency   String   @default("INR")
+  benefits   String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  creator       User           @relation("PlanCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+
+  @@map("subscription_plans")
+}
+
+/// One row per (subscriber, creator), reused when someone resubscribes.
+model Subscription {
+  id                     String             @id @default(uuid(7)) @db.Uuid
+  subscriberId           String             @db.Uuid
+  creatorId              String             @db.Uuid
+  planId                 String             @db.Uuid
+  /// Price this subscriber pays per period; kept when the creator changes the plan price.
+  priceMinor             Int
+  currency               String             @default("INR")
+  status                 SubscriptionStatus @default(PENDING)
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  cancelAtPeriodEnd      Boolean            @default(false)
+  cancelledAt            DateTime?
+  provider               String?
+  providerSubscriptionId String?
+  startedAt              DateTime?
+  endedAt                DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  subscriber User             @relation("SubscriptionSubscriber", fields: [subscriberId], references: [id], onDelete: Cascade)
+  creator    User             @relation("SubscriptionCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  plan       SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@unique([subscriberId, creatorId])
+  @@unique([provider, providerSubscriptionId])
+  @@index([creatorId, status])
+  @@index([subscriberId, status])
+  @@index([status, currentPeriodEnd])
+  @@map("subscriptions")
+}
+
+// ───────────────────────── Live streaming ─────────────────────────
+
+model LiveSession {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  hostId           String            @db.Uuid
+  title            String
+  description      String            @default("")
+  category         ContentCategory   @default(GENERAL)
+  status           LiveSessionStatus @default(CREATED)
+  /// Streaming provider that carries the video ("none" = signalling only, no video).
+  provider         String
+  providerRoomId   String?
+  playbackUrl      String?
+  subscribersOnly  Boolean           @default(false)
+  commentsEnabled  Boolean           @default(true)
+  /// The host agreed to recording; recording still depends on the provider.
+  recordingConsent Boolean           @default(false)
+  recordingUrl     String?
+  viewerCount      Int               @default(0)
+  peakViewers      Int               @default(0)
+  totalViewers     Int               @default(0)
+  likeCount        Int               @default(0)
+  startedAt        DateTime?
+  /// Last heartbeat from the host; a stale one marks the stream interrupted.
+  hostSeenAt       DateTime?
+  endedAt          DateTime?
+  endReason        String?
+  terminatedById   String?           @db.Uuid
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  host       User              @relation("LiveHost", fields: [hostId], references: [id], onDelete: Cascade)
+  viewers    LiveViewer[]
+  comments   LiveComment[]
+
+  @@index([status, startedAt(sort: Desc)])
+  @@index([hostId, createdAt(sort: Desc)])
+  @@map("live_sessions")
+}
+
+model LiveViewer {
+  sessionId String    @db.Uuid
+  userId    String    @db.Uuid
+  joinedAt  DateTime  @default(now())
+  leftAt    DateTime?
+  /// Removed by the host or a moderator; cannot rejoin this session.
+  removedAt DateTime?
+  mutedAt   DateTime?
+
+  session LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation("LiveViewerUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+  @@index([sessionId, leftAt])
+  @@map("live_viewers")
+}
+
+model LiveComment {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  sessionId         String          @db.Uuid
+  userId            String          @db.Uuid
+  kind              LiveCommentKind @default(COMMENT)
+  text              String
+  /// For a host reply: the comment being answered.
+  replyToId         String?         @db.Uuid
+  hiddenAt          DateTime?
+  hiddenById        String?         @db.Uuid
+  createdAt         DateTime        @default(now())
+
+  session LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation("LiveCommentUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@map("live_comments")
+}

@@ -1,0 +1,81 @@
+# Render Blueprint for the Waylo beta backend.
+# Creates: the API (Docker), PostgreSQL (PostGIS is enabled by the first migration), Key Value (Redis-compatible).
+# Plans and prices change: check https://render.com/pricing before applying. Nothing here is created
+# until the owner applies the Blueprint in their own Render account.
+#
+# Secrets are never written here: values marked `sync: false` are entered in the Render dashboard.
+
+services:
+  - type: web
+    name: waylo-api
+    runtime: docker
+    region: singapore            # closest Render region to India
+    plan: starter                # "free" sleeps after ~15 min idle, which drops live-map connections
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    healthCheckPath: /ready
+    envVars:
+      # "staging" keeps the test payment provider allowed (no real money moves in the beta).
+      - key: NODE_ENV
+        value: staging
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: waylo-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: waylo-redis
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: PII_ENCRYPTION_KEY
+        sync: false              # generate locally: openssl rand -base64 32 (keep a backup)
+      - key: PAYMENTS_PROVIDER
+        value: mock
+      - key: PAYOUT_PROVIDER
+        value: mock
+      - key: STREAMING_PROVIDER
+        value: none
+      - key: APP_PUBLIC_URL
+        sync: false              # e.g. https://waylo-api.onrender.com
+      - key: CORS_ORIGINS
+        sync: false              # admin dashboard address, if hosted
+      - key: ADMIN_BOOTSTRAP_EMAIL
+        sync: false
+      # Media storage (S3-compatible: Cloudflare R2 or Amazon S3)
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false              # "auto" for Cloudflare R2
+      - key: S3_ENDPOINT
+        sync: false              # R2: https://<account-id>.r2.cloudflarestorage.com ; empty for AWS
+      - key: S3_FORCE_PATH_STYLE
+        value: "false"
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: MEDIA_CDN_URL
+        sync: false
+      - key: GOOGLE_MAPS_SERVER_KEY
+        sync: false              # optional
+      - key: GOOGLE_MAPS_DAILY_REQUEST_CAP
+        value: "1000"
+
+  - type: keyvalue
+    name: waylo-redis
+    region: singapore
+    plan: free                   # small, not persisted; fine for cache, rate limits and the job queue in a beta
+    maxmemoryPolicy: noeviction  # required by the BullMQ job queue
+    ipAllowList: []              # reachable only from services in this Render account
+
+databases:
+  - name: waylo-db
+    region: singapore
+    plan: basic-256mb            # the free database is deleted after its trial period
+    postgresMajorVersion: "16"
+    ipAllowList: []              # no outside access. To run `prisma migrate deploy` from a PC, allow that PC's IP
+                                 # in the dashboard for the duration of the migration, then remove it.

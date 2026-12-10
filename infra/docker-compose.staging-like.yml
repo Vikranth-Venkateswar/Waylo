@@ -1,0 +1,90 @@
+# Staging-like stack on this machine: the REAL production API image (apps/api/Dockerfile)
+# running with NODE_ENV=production against throw-away PostGIS, Redis and an S3 mock.
+# Nothing here costs money or leaves this machine. Separate from the dev stack
+# (different project name, ports and volume), so both can run at once.
+#
+#   docker compose -f infra/docker-compose.staging-like.yml up -d --build
+#   curl http://localhost:3100/ready
+#   docker compose -f infra/docker-compose.staging-like.yml down -v     # stop and wipe
+#
+# The values below are local-only throw-away credentials, not secrets.
+name: waylo-staging-like
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: waylo
+      POSTGRES_PASSWORD: waylo_local_password
+      POSTGRES_DB: waylo
+    ports: ["54339:5432"]
+    volumes: ["waylo_staging_like_pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U waylo -d waylo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    # BullMQ needs noeviction (the AWS Valkey parameter group sets the same).
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # S3-compatible object storage standing in for Amazon S3.
+  # Published on the host too, because presigned upload URLs must be reachable by the client.
+  s3:
+    image: adobe/s3mock:latest
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: waylo-media
+    ports: ["9110:9090"]
+
+  # One-shot: applies pending Prisma migrations, then exits. Mirrors the
+  # one-off ECS migration task that the deploy workflow runs before a rollout.
+  migrate:
+    build:
+      context: ../apps/api
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://waylo:waylo_local_password@db:5432/waylo
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ../apps/api
+      target: runtime
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      APP_PUBLIC_URL: http://localhost:3100
+      CORS_ORIGINS: http://localhost:5173
+      TRUST_PROXY: "0"
+      DATABASE_URL: postgresql://waylo:waylo_local_password@db:5432/waylo
+      REDIS_URL: redis://redis:6379
+      # Local-only value. Real environments get a generated secret from Secrets Manager.
+      JWT_ACCESS_SECRET: local-staging-like-only-0123456789abcdef0123456789
+      MAIL_PROVIDER: console
+      SMS_PROVIDER: none
+      S3_BUCKET: waylo-media
+      S3_REGION: ap-south-1
+      S3_ENDPOINT: http://s3:9090
+      S3_FORCE_PATH_STYLE: "true"
+      S3_ACCESS_KEY_ID: local
+      S3_SECRET_ACCESS_KEY: local
+    ports: ["3100:3000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      s3:
+        condition: service_started
+
+volumes:
+  waylo_staging_like_pg:

@@ -1,0 +1,26 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored.
+# Nothing here is a secret: secrets live in AWS Secrets Manager.
+
+domain_name    = "example.com"          # the domain you registered
+hosted_zone_id = "Z0000000000000000000" # Route 53 public hosted zone of that domain
+alarm_email    = "you@example.com"      # receives alarms and budget alerts
+
+# Admin dashboard origin(s) allowed by CORS.
+cors_origins = ["https://admin-staging.example.com"]
+
+# owner/repo of the GitHub repository that may deploy to this environment.
+github_repository = "your-github-user/waylo"
+# true in exactly ONE environment per AWS account (the OIDC provider is account-wide).
+create_github_oidc_provider = true
+
+# Non-secret API settings. Secrets (SMTP password, Google key, FCM, APNs ...) go in Secrets Manager.
+extra_environment = {
+  MAIL_PROVIDER                 = "smtp"
+  SMTP_HOST                     = "email-smtp.ap-south-1.amazonaws.com"
+  SMTP_PORT                     = "587"
+  MAIL_FROM                     = "Waylo <no-reply@example.com>"
+  APNS_BUNDLE_ID                = "com.waylo.app"
+  APNS_PRODUCTION               = "false"
+  GOOGLE_MAPS_DAILY_REQUEST_CAP = "2000"
+  REQUIRE_VERIFIED_EMAIL        = "false"
+}
