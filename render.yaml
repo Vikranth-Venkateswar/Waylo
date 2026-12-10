@@ -14,7 +14,12 @@ services:
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: ./apps/api
     healthCheckPath: /ready
+    # Database migrations run once per deploy, before the new version takes traffic.
+    preDeployCommand: npx prisma migrate deploy
     envVars:
+      # Build the image with the Prisma CLI included, so preDeployCommand can run.
+      - key: DEPS_STAGE
+        value: build
       # "staging" keeps the test payment provider allowed (no real money moves in the beta).
       - key: NODE_ENV
         value: staging
@@ -32,7 +37,7 @@ services:
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: PII_ENCRYPTION_KEY
-        sync: false              # generate locally: openssl rand -base64 32 (keep a backup)
+        sync: false              # only needed for creator KYC; can stay empty in the beta
       - key: PAYMENTS_PROVIDER
         value: mock
       - key: PAYOUT_PROVIDER
@@ -53,13 +58,13 @@ services:
       - key: S3_ENDPOINT
         sync: false              # R2: https://<account-id>.r2.cloudflarestorage.com ; empty for AWS
       - key: S3_FORCE_PATH_STYLE
-        value: "false"
+        value: "true"            # works with Cloudflare R2
       - key: S3_ACCESS_KEY_ID
         sync: false
       - key: S3_SECRET_ACCESS_KEY
         sync: false
       - key: MEDIA_CDN_URL
-        sync: false
+        sync: false              # leave empty: the API hands out signed, expiring links to each photo
       - key: GOOGLE_MAPS_SERVER_KEY
         sync: false              # optional
       - key: GOOGLE_MAPS_DAILY_REQUEST_CAP
@@ -77,5 +82,4 @@ databases:
     region: singapore
     plan: basic-256mb            # the free database is deleted after its trial period
     postgresMajorVersion: "16"
-    ipAllowList: []              # no outside access. To run `prisma migrate deploy` from a PC, allow that PC's IP
-                                 # in the dashboard for the duration of the migration, then remove it.
+    ipAllowList: []              # no outside access; migrations run inside Render (preDeployCommand)

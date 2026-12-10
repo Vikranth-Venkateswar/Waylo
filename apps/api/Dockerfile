@@ -8,6 +8,10 @@
 # install scripts approved in package.json "allowScripts" (prisma, @prisma/engines).
 
 ARG NODE_VERSION=22
+# Which stage supplies node_modules to the runtime image. "prod-deps" (default) = production
+# dependencies only. "build" also includes the Prisma CLI, so the image can run
+# `npx prisma migrate deploy` itself (used by Render's pre-deploy step).
+ARG DEPS_STAGE=prod-deps
 
 # ───────────── base: Node 22 + npm 11 ─────────────
 FROM node:${NODE_VERSION}-bookworm-slim AS base
@@ -39,6 +43,8 @@ FROM base AS prod-deps
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 
+FROM ${DEPS_STAGE} AS deps
+
 # ───────────── runtime ─────────────
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 # ffmpeg: the media worker shells out to it for video posters / 720p renditions.
@@ -48,9 +54,10 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production PORT=3000 FFMPEG_PATH=/usr/bin/ffmpeg
 WORKDIR /app
-COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
-COPY --chown=node:node package.json ./
+COPY --chown=node:node package.json prisma7.config.ts ./
+COPY --chown=node:node prisma ./prisma
 ARG GIT_SHA=unknown
 ENV OBSERVE_SERVICE_VERSION=$GIT_SHA
 USER node
