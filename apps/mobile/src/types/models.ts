@@ -65,7 +65,8 @@ export interface ActivityTotal {
 export interface User extends UserSummary {
   bio: string;
   location: string;
-  cover: Media;
+  /** Only a photo the person chose; absent means no cover (a plain band is drawn). */
+  cover?: Media;
   isCreator: boolean;
   isPrivate: boolean;
   followers: number;

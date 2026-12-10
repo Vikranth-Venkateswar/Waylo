@@ -153,11 +153,7 @@ function SuggestedRow({ users }: { users: User[] }) {
             <Text variant="caption" color="textMuted" numberOfLines={1}>
               {formatCount(u.followers)} followers
             </Text>
-            <View style={{ flexDirection: 'row', gap: 5, marginVertical: 8, height: 16 }}>
-              {u.interests.slice(0, 3).map((type) => (
-                <ActivityIcon key={type} type={type} size={15} />
-              ))}
-            </View>
+            <View style={{ height: 10 }} />
             <FollowButton user={u} />
           </PressableScale>
         ))}

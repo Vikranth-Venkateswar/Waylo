@@ -267,7 +267,11 @@ export function ProfileScreen() {
   const header = (
     <View>
       <View>
-        <MediaView media={user.cover} style={{ width, height: coverH + insets.top * 0.5 }} />
+        {user.cover ? (
+          <MediaView media={user.cover} style={{ width, height: coverH + insets.top * 0.5 }} />
+        ) : (
+          <View style={{ width, height: coverH + insets.top * 0.5, backgroundColor: t.colors.surfaceAlt }} />
+        )}
         <View style={{ position: 'absolute', top: insets.top + 6, left: 8, right: 8, flexDirection: 'row', alignItems: 'center' }}>
           {isStack ? <IconButton icon="chevron-back" onPress={() => nav.goBack()} accessibilityLabel="Go back" background="rgba(0,0,0,0.45)" color="#FFFFFF" /> : null}
           <View style={{ flex: 1 }} />

@@ -97,8 +97,8 @@ export function mapUser(dto: UserDto): User {
     ...mapUserSummary(dto),
     bio: dto.bio ?? '',
     location: dto.location ?? '',
-    // No cover uploaded yet: the profile header falls back to a neutral generated backdrop.
-    cover: dto.cover?.uri ? mapMedia(dto.cover) : { id: `cover_${dto.id}`, type: 'image', scene: 'mountainRoad', seed: seedFrom(dto.id), aspect: 16 / 9 },
+    // Only a cover photo the person uploaded; no generated default.
+    cover: dto.cover?.uri ? mapMedia(dto.cover) : undefined,
     isCreator: dto.isCreator ?? false,
     isPrivate: dto.isPrivate ?? false,
     followers: dto.followers ?? 0,

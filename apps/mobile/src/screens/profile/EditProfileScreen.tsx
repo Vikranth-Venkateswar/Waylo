@@ -6,10 +6,8 @@ import { BackHandler, ScrollView, View, useWindowDimensions } from 'react-native
 import { z } from 'zod';
 import {
   ActionSheet,
-  ActivityIcon,
   Avatar,
   Button,
-  Chip,
   ConfirmDialog,
   Divider,
   Header,
@@ -17,7 +15,6 @@ import {
   Input,
   MediaView,
   PressableScale,
-  SceneImage,
   Screen,
   SwitchRow,
   Text,
@@ -32,8 +29,7 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { errorMessage } from '../../stores/socialStore';
 import { toast } from '../../stores/toastStore';
 import { useTheme } from '../../theme';
-import type { ActivityType, Media, SceneKind } from '../../types/models';
-import { ACTIVITY_TYPES, activityLabels } from '../../utils/format';
+import type { Media } from '../../types/models';
 
 const BIO_MAX = 150;
 
@@ -57,19 +53,6 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-const COVER_SCENES: { scene: SceneKind; label: string }[] = [
-  { scene: 'mountainRoad', label: 'Ghat road' },
-  { scene: 'coast', label: 'Coast' },
-  { scene: 'highway', label: 'Highway' },
-  { scene: 'forest', label: 'Forest' },
-  { scene: 'desert', label: 'Desert' },
-  { scene: 'lake', label: 'Lake' },
-  { scene: 'trail', label: 'Trail' },
-  { scene: 'sunriseRun', label: 'Sunrise' },
-  { scene: 'city', label: 'City' },
-  { scene: 'nightRide', label: 'Night' },
-];
-
 export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
   const t = useTheme();
   const { width } = useWindowDimensions();
@@ -79,8 +62,8 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
   const setPrivacy = useSettingsStore((s) => s.setPrivacy);
 
   const [avatarUri, setAvatarUri] = useState<string | undefined>(me.avatarUri);
-  const [cover, setCover] = useState<Media>(me.cover);
-  const [interests, setInterests] = useState<ActivityType[]>(me.interests);
+  const [coverUri, setCoverUri] = useState<string | undefined>(me.cover?.uri);
+  const [coverSheet, setCoverSheet] = useState(false);
   const [isPrivate, setIsPrivate] = useState(privateAccount);
   const [extraDirty, setExtraDirty] = useState(false);
   const [avatarSheet, setAvatarSheet] = useState(false);
@@ -140,11 +123,32 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
     }
   };
 
+  const pickCover = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        toast('Photo access is needed to choose a cover photo', 'danger');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
+      if (!result.canceled && result.assets[0]) {
+        setCoverUri(result.assets[0].uri);
+        setExtraDirty(true);
+      }
+    } catch {
+      toast('Could not open the photo library', 'danger');
+    }
+  };
+
+  const coverMedia: Media | undefined = coverUri ? { id: `cover_${coverUri}`, type: 'image', uri: coverUri, aspect: 16 / 9 } : undefined;
+
   /** Live mode: uploads a new picture if one was chosen, then saves the profile on the server. */
   const saveLive = async (values: FormValues) => {
     try {
       let avatarMediaId: string | null | undefined;
       if (avatarUri !== me.avatarUri) avatarMediaId = avatarUri && isLocalUri(avatarUri) ? (await uploadLocalFile(avatarUri, 'avatar')).id : avatarUri ? undefined : null;
+      let coverMediaId: string | null | undefined;
+      if (coverUri !== me.cover?.uri) coverMediaId = coverUri && isLocalUri(coverUri) ? (await uploadLocalFile(coverUri, 'cover')).id : coverUri ? undefined : null;
       const website = values.website.trim();
       const dto = await usersApi.updateMe({
         name: values.name.trim(),
@@ -153,12 +157,11 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
         location: values.location.trim(),
         website: website ? (/^https?:/i.test(website) ? website : `https://${website}`) : null,
         vehicle: values.vehicle.trim() || null,
-        interests,
         isPrivate,
         avatarMediaId,
+        coverMediaId,
       });
-      // Cover scenes are illustrations kept on this device; the rest is what the server saved.
-      useAuthStore.getState().applyMe(dto, { cover });
+      useAuthStore.getState().applyMe(dto);
       toast('Profile updated', 'success');
       navigation.goBack();
     } catch (e) {
@@ -177,8 +180,7 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
       website: values.website || undefined,
       vehicle: values.vehicle || undefined,
       avatarUri,
-      cover,
-      interests,
+      cover: coverMedia,
       isPrivate,
     });
     setPrivacy({ privateAccount: isPrivate });
@@ -186,19 +188,30 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
     navigation.goBack();
   });
 
-  const toggleInterest = (type: ActivityType) => {
-    setInterests((list) => (list.includes(type) ? list.filter((x) => x !== type) : [...list, type]));
-    setExtraDirty(true);
-  };
-
-  const coverTile = Math.min(132, (width - t.spacing.lg * 2 - 20) / 2.6);
 
   return (
     <Screen keyboard>
       <Header title="Edit profile" close onBack={tryLeave} right={<Button label="Save" size="sm" onPress={save} disabled={!dirty} loading={isSubmitting} style={{ marginRight: 12 }} />} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
         <View>
-          <MediaView media={cover} style={{ width, height: Math.round(width * 0.4) }} />
+          <PressableScale onPress={() => (coverUri ? setCoverSheet(true) : void pickCover())} scaleTo={0.99} accessibilityLabel={coverUri ? 'Change cover photo' : 'Add cover photo'}>
+            {coverMedia ? (
+              <MediaView media={coverMedia} style={{ width, height: Math.round(width * 0.4) }} />
+            ) : (
+              <View style={{ width, height: Math.round(width * 0.4), backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', gap: 6, paddingBottom: 24 }}>
+                <Icon name="image-outline" size={26} color="textMuted" />
+                <Text variant="label" color="textSecondary">
+                  Add cover photo
+                </Text>
+              </View>
+            )}
+            <View style={{ position: 'absolute', top: 10, right: 12, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.55)' }}>
+              <Icon name="camera" size={14} color="#FFFFFF" />
+              <Text variant="caption" style={{ color: '#FFFFFF', fontFamily: t.fonts.bodySemi }}>
+                {coverUri ? 'Change cover' : 'Add cover'}
+              </Text>
+            </View>
+          </PressableScale>
           <View style={{ paddingHorizontal: t.spacing.lg, marginTop: -40, flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
             <PressableScale onPress={() => setAvatarSheet(true)} scaleTo={0.95} accessibilityLabel="Change profile picture">
               <View style={{ borderRadius: 50, borderWidth: 4, borderColor: t.colors.bg, backgroundColor: t.colors.bg }}>
@@ -208,36 +221,9 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
                 <Icon name="camera" size={14} color="onPrimary" />
               </View>
             </PressableScale>
-            <Button label="Change photo" size="sm" variant="secondary" onPress={() => setAvatarSheet(true)} style={{ marginBottom: 6 }} />
+            <Button label="Change photo" size="sm" variant="outline" onPress={() => setAvatarSheet(true)} style={{ marginBottom: 6 }} />
           </View>
         </View>
-
-        <Text variant="micro" color="textMuted" style={{ paddingHorizontal: t.spacing.lg, marginTop: t.spacing.xl, marginBottom: 8 }}>
-          Cover image
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: 10 }}>
-          {COVER_SCENES.map((c, i) => {
-            const selected = cover.scene === c.scene && !cover.uri;
-            return (
-              <PressableScale
-                key={c.scene}
-                onPress={() => {
-                  setCover({ id: `cover_${c.scene}`, type: 'image', scene: c.scene, seed: 3 + i * 4, aspect: 16 / 9 });
-                  setExtraDirty(true);
-                }}
-                accessibilityLabel={`Use ${c.label} cover`}
-                accessibilityState={{ selected }}
-              >
-                <View style={{ borderRadius: t.radius.md + 3, borderWidth: 2.5, borderColor: selected ? t.colors.accent : 'transparent', padding: 2 }}>
-                  <SceneImage scene={c.scene} seed={3 + i * 4} radius={t.radius.md} style={{ width: coverTile, height: coverTile * 0.6 }} />
-                </View>
-                <Text variant="caption" color={selected ? 'text' : 'textSecondary'} align="center" style={{ marginTop: 4 }}>
-                  {c.label}
-                </Text>
-              </PressableScale>
-            );
-          })}
-        </ScrollView>
 
         <View style={{ paddingHorizontal: t.spacing.lg, marginTop: t.spacing.xl, gap: t.spacing.lg }}>
           <Controller
@@ -295,24 +281,6 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
           />
         </View>
 
-        <Text variant="micro" color="textMuted" style={{ paddingHorizontal: t.spacing.lg, marginTop: t.spacing.xxl, marginBottom: 10 }}>
-          Interests
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: t.spacing.lg }}>
-          {ACTIVITY_TYPES.map((type) => {
-            const selected = interests.includes(type);
-            return (
-              <Chip
-                key={type}
-                label={activityLabels[type]}
-                selected={selected}
-                onPress={() => toggleInterest(type)}
-                leading={<ActivityIcon type={type} size={15} color={selected ? t.colors.onPrimary : undefined} />}
-              />
-            );
-          })}
-        </View>
-
         <Divider style={{ marginTop: t.spacing.xxl }} />
         <SwitchRow
           title="Private account"
@@ -350,6 +318,22 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
                 },
               ]
             : []),
+        ]}
+      />
+      <ActionSheet
+        visible={coverSheet}
+        onClose={() => setCoverSheet(false)}
+        title="Cover photo"
+        options={[
+          { label: 'Choose from library', icon: 'images-outline', onPress: () => void pickCover() },
+          {
+            label: 'Remove cover photo',
+            icon: 'trash-outline',
+            onPress: () => {
+              setCoverUri(undefined);
+              setExtraDirty(true);
+            },
+          },
         ]}
       />
       <ConfirmDialog

@@ -25,7 +25,6 @@ const SIGNED_OUT_USER: User = {
   avatarSeed: 0,
   bio: '',
   location: '',
-  cover: { id: 'cover_none', type: 'image', scene: 'mountainRoad', seed: 1, aspect: 16 / 9 },
   isCreator: false,
   isPrivate: false,
   followers: 0,
@@ -89,12 +88,7 @@ export const useAuthStore = create<AuthState>()(
         set((s) => ({ isAuthenticated: true, hasOnboarded: true, me: { ...s.me, ...user, id: ME_ID } }));
       },
       applyMe: (dto, extra) =>
-        set((s) => {
-          const mapped = mapUser(dto);
-          // Cover scenes are a choice kept on this device; a cover photo on the server wins.
-          const cover = dto.cover?.uri || s.me.id !== dto.id ? mapped.cover : s.me.cover;
-          return { isAuthenticated: true, hasOnboarded: true, me: { ...mapped, cover, ...extra, id: dto.id }, account: mapAccount(dto) };
-        }),
+        set(() => ({ isAuthenticated: true, hasOnboarded: true, me: { ...mapUser(dto), ...extra, id: dto.id }, account: mapAccount(dto) })),
       restoreSession: async () => {
         if (!isLiveMode) return;
         try {

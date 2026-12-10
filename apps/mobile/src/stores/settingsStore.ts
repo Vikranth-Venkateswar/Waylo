@@ -89,7 +89,7 @@ const failed = (e: unknown, fallback: string) =>
 /** Saves to the server; the answer (the full account) becomes the new local truth. On failure `undo` runs. */
 function push(call: Promise<MeDto>, undo: () => void) {
   call
-    .then((dto) => useAuthStore.getState().applyMe(dto, { cover: useAuthStore.getState().me.cover }))
+    .then((dto) => useAuthStore.getState().applyMe(dto))
     .catch((e) => {
       undo();
       failed(e, 'Your change could not be saved. Try again.');
