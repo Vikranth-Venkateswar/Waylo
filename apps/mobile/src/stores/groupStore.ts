@@ -14,6 +14,7 @@ import type {
   UserSummary,
 } from '../types/models';
 import { uid } from '../utils/format';
+import type { Place } from '../utils/places';
 import { getMeSummary, getMyId, isMe } from './authStore';
 import { useActivityStore } from './activityStore';
 import { createLiveGroupActions } from './groupLive';
@@ -24,7 +25,10 @@ export interface CreateGroupInput {
   name: string;
   description: string;
   activityType: ActivityType;
-  routeKey: RouteKey;
+  /** Demo mode: one of the sample routes. */
+  routeKey?: RouteKey;
+  /** Live mode: the start point and destination the rider chose. */
+  places?: { start: Place; destination: Place };
   scheduledAt: string;
   participantLimit: number;
   visibility: 'public' | 'private';
@@ -107,7 +111,7 @@ export const useGroupStore = create<GroupState>()(
 
         createGroup: (input) => {
           const id = uid('grp');
-          const plan = planRouteBetween(input.routeKey, input.activityType, 600 + get().created.length);
+          const plan = planRouteBetween(input.routeKey ?? 'ecrMahabalipuram', input.activityType, 600 + get().created.length);
           const me = getMeSummary();
           const group: Group = {
             id,

@@ -9,6 +9,7 @@ export * from './ui/Avatar';
 export * from './media/SceneImage';
 export * from './media/MediaView';
 export * from './map/MapCanvas';
+export * from './map/PlaceField';
 export * from './charts/Charts';
 export * from './social/UserBits';
 export * from './social/PostCard';

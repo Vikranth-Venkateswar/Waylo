@@ -12,7 +12,6 @@
  *  - the sharing flag shown in the UI is the server's, and the position feed
  *    stops the moment the server says sharing ended
  */
-import { planRouteBetween } from '../services/mock';
 import { isHttpError } from '../services/http';
 import {
   fetchAllGroups,
@@ -225,20 +224,21 @@ export function createLiveGroupActions(set: Set, get: Get): Partial<GroupState> 
       throw new Error('createGroup is demo-only; use createGroupLive');
     },
     createGroupLive: async (input: CreateGroupInput) => {
-      // The chosen route preset supplies the start, destination and checkpoints; the server plans the route itself.
-      const plan = planRouteBetween(input.routeKey, input.activityType, 1);
+      // The rider's chosen places supply the start and destination; the server plans the route itself.
+      const places = input.places;
+      if (!places) throw new Error('Choose a starting point and a destination');
       const dto = await groupsApi.create({
         name: input.name.trim(),
         description: input.description.trim(),
         activityType: input.activityType,
         visibility: input.visibility,
-        startName: plan.startName,
-        startCoord: plan.startCoord,
-        destinationName: plan.destinationName,
-        destinationCoord: plan.destinationCoord,
+        startName: places.start.name,
+        startCoord: places.start.coord,
+        destinationName: places.destination.name,
+        destinationCoord: places.destination.coord,
         scheduledAt: input.scheduledAt,
         participantLimit: Math.max(2, Math.min(100, input.participantLimit)),
-        checkpoints: plan.checkpoints.map((c) => ({ name: c.name, coord: c.coord, plannedStopMin: c.plannedStopMin })),
+        checkpoints: [],
       });
       const group = putGroup(dto);
       refreshGroups();
