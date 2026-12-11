@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { openAppSettings, requestForeground, startBlocker } from '../../tracking/permissions';
-import { describePlace, uniquePlaces, type Place } from '../../utils/places';
+import { describePlace, describeSearchResult, uniquePlaces, type Place } from '../../utils/places';
 import { Button, PressableScale } from '../ui/Buttons';
 import { Input, ListRow } from '../ui/Controls';
 import { Icon } from '../ui/Icon';
@@ -11,9 +11,9 @@ import { Text } from '../ui/Text';
 
 const MAX_RESULTS = 4;
 
-async function nameFor(coord: Place['coord'], fallback: string): Promise<Place> {
+async function nameFor(coord: Place['coord'], fallback: string, searched = false): Promise<Place> {
   const parts = await Location.reverseGeocodeAsync(coord).catch(() => []);
-  return { ...describePlace(parts[0], fallback), coord };
+  return { ...(searched ? describeSearchResult(parts[0], fallback) : describePlace(parts[0], fallback)), coord };
 }
 
 /**
@@ -55,7 +55,7 @@ export function PlaceField({
     setResults([]);
     try {
       const found = (await Location.geocodeAsync(q)).slice(0, MAX_RESULTS);
-      const places = uniquePlaces(await Promise.all(found.map((f) => nameFor({ latitude: f.latitude, longitude: f.longitude }, q))));
+      const places = uniquePlaces(await Promise.all(found.map((f) => nameFor({ latitude: f.latitude, longitude: f.longitude }, q, true))));
       if (places.length === 0) setMessage('No place found. Try adding the town or city, e.g. "Nandi Hills, Karnataka".');
       setResults(places);
     } catch {
