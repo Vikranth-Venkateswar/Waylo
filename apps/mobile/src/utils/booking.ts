@@ -262,3 +262,30 @@ export function createAttemptKeys(make: () => string) {
     },
   };
 }
+
+/**
+ * The "Your bookings" shortcut on Explore: null when there is nothing coming
+ * up, otherwise the next stay or experience and/or the count of gear orders
+ * still on their way, plus which My bookings tab to open.
+ */
+export function bookingsShortcut(
+  bookings: { kind: 'stay' | 'experience'; status: BookingStatus; listing: { name: string }; startDate: string; startTime: string | null }[],
+  orders: { status: GearOrderStatus }[],
+): { title: string; lines: string[]; tab: 'upcoming' | 'orders' } | null {
+  const active = bookings
+    .filter((b) => b.status === 'confirmed' || b.status === 'pendingPayment')
+    .sort((a, b) => `${a.startDate} ${a.startTime ?? ''}`.localeCompare(`${b.startDate} ${b.startTime ?? ''}`));
+  const open = orders.filter((o) => o.status === 'placed' || o.status === 'confirmed' || o.status === 'shipped').length;
+  if (!active.length && !open) return null;
+  const lines: string[] = [];
+  const next = active[0];
+  if (next) {
+    // The date comes first so a long listing name is what gets cut short. Stays show no time: it is just the check-in hour.
+    const when = `${formatShortDay(next.startDate)}${next.kind === 'experience' && next.startTime ? `, ${next.startTime}` : ''}`;
+    const pay = next.status === 'pendingPayment' ? 'Awaiting payment · ' : '';
+    const more = active.length > 1 ? ` (+${active.length - 1} more)` : '';
+    lines.push(`${pay}Next: ${when} · ${next.listing.name}${more}`);
+  }
+  if (open) lines.push(open === 1 ? '1 gear order on its way' : `${open} gear orders on their way`);
+  return { title: 'Your bookings', lines, tab: next ? 'upcoming' : 'orders' };
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays,
   bookingCancelState,
+  bookingsShortcut,
   canCancelOrder,
   checkLength,
   checkName,
@@ -163,5 +164,30 @@ describe('idempotency keys', () => {
     expect(keys.keyFor({ a: 2 })).toBe('key-2');
     keys.reset();
     expect(keys.keyFor({ a: 2 })).toBe('key-3');
+  });
+});
+
+describe('bookingsShortcut', () => {
+  const b = (name: string, startDate: string, status: 'confirmed' | 'pendingPayment' | 'cancelled' = 'confirmed', startTime: string | null = null) =>
+    ({ kind: startTime === '05:30' ? ('experience' as const) : ('stay' as const), status, listing: { name }, startDate, startTime });
+
+  it('is hidden when nothing is coming up', () => {
+    expect(bookingsShortcut([], [])).toBeNull();
+    expect(bookingsShortcut([b('Old', '2026-12-28', 'cancelled')], [{ status: 'delivered' }, { status: 'cancelled' }])).toBeNull();
+  });
+
+  it('shows the soonest booking first and counts the rest', () => {
+    const s = bookingsShortcut([b('Later stay', '2027-01-10'), b('Sunrise trek', '2026-12-27', 'confirmed', '05:30'), b('Third', '2027-02-01')], []);
+    expect(s).toEqual({ title: 'Your bookings', lines: ['Next: 27 Dec, 05:30 · Sunrise trek (+2 more)'], tab: 'upcoming' });
+    expect(bookingsShortcut([b('Estate', '2026-12-28', 'confirmed', '12:00')], [])?.lines[0]).toBe('Next: 28 Dec · Estate');
+  });
+
+  it('flags a booking still awaiting payment', () => {
+    expect(bookingsShortcut([b('Estate', '2026-12-28', 'pendingPayment')], [])?.lines[0]).toBe('Awaiting payment · Next: 28 Dec · Estate');
+  });
+
+  it('counts open gear orders and opens the Orders tab when there are no bookings', () => {
+    expect(bookingsShortcut([], [{ status: 'placed' }, { status: 'shipped' }, { status: 'delivered' }])).toEqual({ title: 'Your bookings', lines: ['2 gear orders on their way'], tab: 'orders' });
+    expect(bookingsShortcut([b('Estate', '2026-12-28')], [{ status: 'confirmed' }])?.lines).toEqual(['Next: 28 Dec · Estate', '1 gear order on its way']);
   });
 });

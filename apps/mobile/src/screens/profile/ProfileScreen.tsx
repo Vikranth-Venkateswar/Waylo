@@ -368,6 +368,9 @@ export function ProfileScreen() {
             </>
           )}
         </View>
+        {isOwn && isLiveMode ? (
+          <Button label="My bookings" variant="outline" icon="calendar-outline" full onPress={() => nav.navigate('MyBookings')} style={{ marginTop: 10 }} />
+        ) : null}
         {isOwn && isLiveMode && user.isCreator ? (
           <Button label="Creator hub" variant="outline" icon="wallet-outline" full onPress={() => nav.navigate('CreatorHub')} style={{ marginTop: 10 }} />
         ) : null}

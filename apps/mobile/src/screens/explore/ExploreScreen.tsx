@@ -4,9 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommunityCard, EventCard, Icon, ListingCard, PressableScale, SearchBar, SectionHeader, Skeleton, StatusBarStrip, Text } from '../../components';
 import { EXPLORE_SECTIONS, type ExploreSection, STAY_TIER_LABELS, experienceCategoryLabel, formatMinutes, gearCategoryLabel, stayTypeLabel } from '../../constants/explore';
 import { isLiveMode } from '../../config/runtime';
+import { useMyBookings, useMyGearOrders } from '../../hooks/bookings';
 import { useCommunities, useExperiences, useGear, useSponsoredEvents, useStays } from '../../hooks/explore';
 import { useAppNavigation } from '../../navigation/types';
 import { useTheme } from '../../theme';
+import { bookingsShortcut } from '../../utils/booking';
 import { formatMoney } from '../../utils/money';
 
 const CARD_W = 220;
@@ -63,6 +65,9 @@ export function ExploreScreen() {
   const experiences = useExperiences(undefined, 10);
   const communities = useCommunities();
   const events = useSponsoredEvents();
+  const myBookings = useMyBookings('upcoming');
+  const myOrders = useMyGearOrders();
+  const shortcut = bookingsShortcut(myBookings.items, myOrders.items);
 
   const openSection = (key: ExploreSection) => (key === 'communities' ? nav.navigate('Main', { screen: 'Communities' }) : nav.push('Listings', { section: key }));
   const refreshing = stays.isRefetching || gear.isRefetching || experiences.isRefetching;
@@ -72,6 +77,8 @@ export function ExploreScreen() {
     void experiences.refetch();
     void communities.refetch();
     void events.refetch();
+    void myBookings.refetch();
+    void myOrders.refetch();
   };
 
   const tileW = (width - t.spacing.lg * 2 - 12) / 2;
@@ -91,6 +98,29 @@ export function ExploreScreen() {
           Stays, gear and experiences for your next journey
         </Text>
         <SearchBar placeholder="Search people, posts, #tags" onPress={() => nav.navigate('Search')} style={{ marginTop: 14 }} />
+
+        {shortcut ? (
+          <PressableScale
+            onPress={() => nav.navigate('MyBookings', { tab: shortcut.tab })}
+            scaleTo={0.98}
+            accessibilityRole="button"
+            accessibilityLabel={`${shortcut.title}. ${shortcut.lines.join('. ')}`}
+            style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}
+          >
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="calendar-outline" size={20} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text variant="title">{shortcut.title}</Text>
+              {shortcut.lines.map((line) => (
+                <Text key={line} variant="bodySm" color="textSecondary" numberOfLines={1} style={{ marginTop: 2 }}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+            <Icon name="chevron-forward" size={18} color={t.colors.textMuted} />
+          </PressableScale>
+        ) : null}
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 18 }}>
           {EXPLORE_SECTIONS.map((s) => (
