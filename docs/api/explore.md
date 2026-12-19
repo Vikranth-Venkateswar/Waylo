@@ -1,10 +1,12 @@
 # Explore marketplace API (stays, gear, experiences)
 
-All routes are under `/api/v1`, require `Authorization: Bearer <access token>` and are read-only. Lists are `{ items, nextCursor }` with `?limit=` (1–50, default 20) and `?cursor=`, newest first. Only published listings are returned; anything else is `404`.
+All routes are under `/api/v1`, require `Authorization: Bearer <access token>` and are read-only. Lists are `{ items, nextCursor }` with `?limit=` (1–50, default 20) and `?cursor=`, newest first. Only visible listings are returned (published, not hidden by staff, owner account active); anything else is `404`.
 
 Enum values are lowercase snake_case (`glamping`, `rain_thermal`, `collection`).
 
-> **Nothing can be booked or bought yet.** No booking or payment provider is connected, so `bookable` and `purchasable` are always `false` and the app shows "Coming soon". Listings will come from partners through a separate seller app; until then the database holds a few **sample** listings (`isSample: true`) that the app must label as samples. Delete them with `DELETE FROM stays WHERE "isSample"; DELETE FROM gear_products WHERE "isSample"; DELETE FROM experiences WHERE "isSample";` once real listings exist.
+> **Partner listings can be booked; samples cannot.** Partners list stays, gear and experiences on the partner website (`/partners`, see [marketplace.md](marketplace.md)). Their listings have `bookable: true` (stays, experiences) or `purchasable: true` (gear, while in stock). The database also holds a few **sample** listings (`isSample: true`, never bookable) that the app must label as samples and show "Coming soon" for. Delete them with `DELETE FROM stays WHERE "isSample"; DELETE FROM gear_products WHERE "isSample"; DELETE FROM experiences WHERE "isSample";` once enough real listings exist.
+>
+> Booking-related fields: stays add `units` (rooms), `maxGuestsPerUnit`, `checkInTime`, `checkOutTime`; gear adds `stock`, `shippingMinor`; experiences add `capacity` (people per time slot).
 
 Money is an integer in minor units (paise) plus `currency` (`INR`).
 

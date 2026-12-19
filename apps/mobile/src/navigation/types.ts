@@ -33,6 +33,16 @@ export type RootStackParamList = {
   StayDetail: { id: string };
   GearDetail: { id: string };
   ExperienceDetail: { id: string };
+  // Booking stays and experiences, ordering gear (live mode only)
+  BookStay: { id: string };
+  BookExperience: { id: string; date?: string; time?: string };
+  /** Test payment step for a held booking. `testMode` falls back to the server's payments config. */
+  BookingPayment: { bookingId: string; orderId: string; testMode?: boolean };
+  BookingConfirmation: { bookingId: string };
+  OrderGear: { id: string };
+  MyBookings: { tab?: 'upcoming' | 'past' | 'orders' } | undefined;
+  BookingDetail: { bookingId: string };
+  GearOrderDetail: { orderId: string; justPlaced?: boolean };
   // Communities & events
   CommunityDetail: { ref: string };
   CommunityCreate: undefined;

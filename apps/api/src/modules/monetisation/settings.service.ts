@@ -19,6 +19,10 @@ export const SETTINGS = {
   'earnings.holdDays': { schema: z.number().int().min(0).max(120), default: 7 },
   /** GST included in prices charged to users, in basis points. 0 until the owner's accountant sets it. */
   'tax.gstBps': { schema: bps, default: 0 },
+  /** Waylo's share of a partner booking (stays, experiences), in basis points (1000 = 10 %). */
+  'marketplace.commissionBps': { schema: bps, default: 1_000 },
+  /** Minutes a booking holds rooms or seats while the guest pays. */
+  'marketplace.holdMinutes': { schema: z.number().int().min(5).max(120), default: 15 },
   'subscription.minPriceMinor': { schema: minor, default: 4_900 },
   'subscription.maxPriceMinor': { schema: minor, default: 999_900 },
   /** Master switches. */

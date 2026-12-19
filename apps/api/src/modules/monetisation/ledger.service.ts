@@ -16,7 +16,7 @@ export interface BalancesDto {
   availableMinor: number;
   paidOutMinor: number;
   /** Net earned so far (after commission, refunds and chargebacks), by source. */
-  bySource: { subscriptions: number; ads: number; adjustments: number };
+  bySource: { subscriptions: number; ads: number; marketplace: number; adjustments: number };
   totalEarnedMinor: number;
 }
 
@@ -254,6 +254,7 @@ export class LedgerService {
     const sources = {
       subscriptions: source('SUBSCRIPTION'),
       ads: source('ADS'),
+      marketplace: source('MARKETPLACE'),
       adjustments: source('ADJUSTMENT'),
     };
     return {

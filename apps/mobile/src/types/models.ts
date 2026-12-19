@@ -467,7 +467,11 @@ export type NotificationType =
   | 'emergencyDemo'
   | 'emergency'
   | 'system'
-  | 'activityComplete';
+  | 'activityComplete'
+  /** A stay or experience booking changed (confirmed, payment failed, host cancelled). */
+  | 'booking'
+  /** A gear order changed (confirmed, shipped, delivered, cancelled). */
+  | 'order';
 
 export type NotificationTarget =
   | { kind: 'post'; postId: ID }
@@ -476,7 +480,11 @@ export type NotificationTarget =
   | { kind: 'groupMap'; groupId: ID }
   | { kind: 'activity'; activityId: ID }
   | { kind: 'chat'; conversationId: ID }
-  | { kind: 'messageRequests' };
+  | { kind: 'messageRequests' }
+  | { kind: 'booking'; bookingId: ID }
+  | { kind: 'gearOrder'; orderId: ID }
+  /** My bookings, on one of its tabs (when a booking or order notification carries no id). */
+  | { kind: 'myBookings'; tab: 'upcoming' | 'orders' };
 
 export interface AppNotification {
   id: ID;

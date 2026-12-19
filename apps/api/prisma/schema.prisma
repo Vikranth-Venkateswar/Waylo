@@ -216,6 +216,8 @@ enum NotificationType {
   SUBSCRIPTION
   LIVE
   PAYOUT
+  BOOKING
+  ORDER
 }
 
 enum DevicePlatform {
@@ -314,27 +316,27 @@ enum ChallengeGoalType {
 // ───────────────────────── Users & auth ─────────────────────────
 
 model User {
-  id              String     @id @default(uuid(7)) @db.Uuid
+  id              String         @id @default(uuid(7)) @db.Uuid
   /// Stored lower-cased; unique.
-  email           String     @unique
+  email           String         @unique
   emailVerifiedAt DateTime?
-  phone           String?    @unique
+  phone           String?        @unique
   phoneVerifiedAt DateTime?
   /// scrypt hash from @nestjs/authentication's PasswordHasher. Never returned by the API.
   passwordHash    String?
-  username        String     @unique
+  username        String         @unique
   name            String
-  bio             String     @default("")
-  locationText    String     @default("")
+  bio             String         @default("")
+  locationText    String         @default("")
   website         String?
   vehicle         String?
-  avatarMediaId   String?    @db.Uuid
-  coverMediaId    String?    @db.Uuid
-  isPrivate       Boolean    @default(false)
-  isVerified      Boolean    @default(false)
-  isCreator       Boolean    @default(false)
-  role            UserRole   @default(USER)
-  status          UserStatus @default(ACTIVE)
+  avatarMediaId   String?        @db.Uuid
+  coverMediaId    String?        @db.Uuid
+  isPrivate       Boolean        @default(false)
+  isVerified      Boolean        @default(false)
+  isCreator       Boolean        @default(false)
+  role            UserRole       @default(USER)
+  status          UserStatus     @default(ACTIVE)
   interests       ActivityType[]
 
   followerCount  Int @default(0)
@@ -368,11 +370,11 @@ model User {
   emailTokens         EmailToken[]
   devices             Device[]
   privacyZones        PrivacyZone[]
-  followers           Follow[]             @relation("FollowTarget")
-  following           Follow[]             @relation("FollowSource")
-  blocksMade          Block[]              @relation("BlockSource")
-  blocksReceived      Block[]              @relation("BlockTarget")
-  media               Media[]              @relation("MediaOwner")
+  followers           Follow[]                    @relation("FollowTarget")
+  following           Follow[]                    @relation("FollowSource")
+  blocksMade          Block[]                     @relation("BlockSource")
+  blocksReceived      Block[]                     @relation("BlockTarget")
+  media               Media[]                     @relation("MediaOwner")
   posts               Post[]
   postLikes           PostLike[]
   postSaves           PostSave[]
@@ -385,29 +387,37 @@ model User {
   activityLikes       ActivityLike[]
   personalRecords     PersonalRecord[]
   groupsOrganised     Group[]
-  groupMemberships    GroupMember[]        @relation("GroupMemberUser")
-  groupInvitesSent    GroupMember[]        @relation("GroupMemberInviter")
+  groupMemberships    GroupMember[]               @relation("GroupMemberUser")
+  groupInvitesSent    GroupMember[]               @relation("GroupMemberInviter")
   conversationMembers ConversationMember[]
   messages            Message[]
-  notifications       Notification[]       @relation("NotificationRecipient")
-  notificationsActed  Notification[]       @relation("NotificationActor")
-  reportsFiled        Report[]             @relation("ReportReporter")
-  reportsResolved     Report[]             @relation("ReportResolver")
+  notifications       Notification[]              @relation("NotificationRecipient")
+  notificationsActed  Notification[]              @relation("NotificationActor")
+  reportsFiled        Report[]                    @relation("ReportReporter")
+  reportsResolved     Report[]                    @relation("ReportResolver")
   communitiesOwned    Community[]
   communityMembers    CommunityMember[]
   eventParticipations SponsoredEventParticipant[]
   auditLogs           AuditLog[]
   creatorProfile      CreatorProfile?
-  paymentsMade        PaymentOrder[]       @relation("PaymentPayer")
-  paymentsEarned      PaymentOrder[]       @relation("PaymentCreator")
-  ledgerEntries       LedgerEntry[]        @relation("LedgerCreator")
-  payoutRequests      PayoutRequest[]      @relation("PayoutCreator")
-  subscriptionPlan    SubscriptionPlan?    @relation("PlanCreator")
-  subscriptions       Subscription[]       @relation("SubscriptionSubscriber")
-  subscribers         Subscription[]       @relation("SubscriptionCreator")
-  liveSessions        LiveSession[]        @relation("LiveHost")
-  liveViews           LiveViewer[]         @relation("LiveViewerUser")
-  liveComments        LiveComment[]        @relation("LiveCommentUser")
+  paymentsMade        PaymentOrder[]              @relation("PaymentPayer")
+  paymentsEarned      PaymentOrder[]              @relation("PaymentCreator")
+  ledgerEntries       LedgerEntry[]               @relation("LedgerCreator")
+  payoutRequests      PayoutRequest[]             @relation("PayoutCreator")
+  subscriptionPlan    SubscriptionPlan?           @relation("PlanCreator")
+  subscriptions       Subscription[]              @relation("SubscriptionSubscriber")
+  subscribers         Subscription[]              @relation("SubscriptionCreator")
+  liveSessions        LiveSession[]               @relation("LiveHost")
+  liveViews           LiveViewer[]                @relation("LiveViewerUser")
+  liveComments        LiveComment[]               @relation("LiveCommentUser")
+  partnerProfile      PartnerProfile?
+  staysOwned          Stay[]                      @relation("StayOwner")
+  gearOwned           GearProduct[]               @relation("GearOwner")
+  experiencesOwned    Experience[]                @relation("ExperienceOwner")
+  bookingsMade        Booking[]                   @relation("BookingGuest")
+  bookingsReceived    Booking[]                   @relation("BookingPartner")
+  gearOrdersMade      GearOrder[]                 @relation("GearOrderBuyer")
+  gearOrdersReceived  GearOrder[]                 @relation("GearOrderSeller")
 
   @@index([status])
   @@index([createdAt])
@@ -499,13 +509,13 @@ model Device {
 
 /// Areas (home, work …) inside which the user's routes are hidden from everyone else.
 model PrivacyZone {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  userId    String   @db.Uuid
+  id        String                                @id @default(uuid(7)) @db.Uuid
+  userId    String                                @db.Uuid
   label     String
   lat       Float
   lng       Float
-  radiusM   Int      @default(500)
-  createdAt DateTime @default(now())
+  radiusM   Int                                   @default(500)
+  createdAt DateTime                              @default(now())
   /// GENERATED from lat/lng in SQL.
   location  Unsupported("geography(Point,4326)")?
 
@@ -549,41 +559,41 @@ model Block {
 // ───────────────────────── Media ─────────────────────────
 
 model Media {
-  id           String      @id @default(uuid(7)) @db.Uuid
-  ownerId      String      @db.Uuid
-  type         MediaType
-  status       MediaStatus @default(PENDING)
+  id            String      @id @default(uuid(7)) @db.Uuid
+  ownerId       String      @db.Uuid
+  type          MediaType
+  status        MediaStatus @default(PENDING)
   /// What the upload is for: "post" | "story" | "avatar" | "cover" | "activity" | "message" | "ad".
-  purpose      String      @default("post")
+  purpose       String      @default("post")
   /// Object key of the original upload in the media bucket.
-  storageKey   String      @unique
-  contentType  String
-  sizeBytes    Int?
-  width        Int?
-  height       Int?
-  durationSec  Float?
+  storageKey    String      @unique
+  contentType   String
+  sizeBytes     Int?
+  width         Int?
+  height        Int?
+  durationSec   Float?
   /// Object key of the generated poster / thumbnail.
-  thumbnailKey String?
+  thumbnailKey  String?
   /// Generated renditions: { "sm": "key", "md": "key", "lg": "key", "video720": "key" }.
-  variants     Json        @default("{}")
+  variants      Json        @default("{}")
   failureReason String?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  deletedAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
 
   owner User @relation("MediaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
 
-  avatarOf      User[]          @relation("UserAvatar")
-  coverOf       User[]          @relation("UserCover")
-  postMedia     PostMedia[]
-  stories       Story[]
-  activityMedia ActivityMedia[]
-  messages      Message[]
-  groupCovers   Group[]
-  ads           Ad[]
-  sponsorLogos  Sponsor[]
+  avatarOf        User[]           @relation("UserAvatar")
+  coverOf         User[]           @relation("UserCover")
+  postMedia       PostMedia[]
+  stories         Story[]
+  activityMedia   ActivityMedia[]
+  messages        Message[]
+  groupCovers     Group[]
+  ads             Ad[]
+  sponsorLogos    Sponsor[]
   communityCovers Community[]
-  eventCovers   SponsoredEvent[]
+  eventCovers     SponsoredEvent[]
 
   @@index([ownerId, createdAt])
   @@index([status])
@@ -593,29 +603,29 @@ model Media {
 // ───────────────────────── Posts, comments, stories ─────────────────────────
 
 model Post {
-  id           String          @id @default(uuid(7)) @db.Uuid
-  authorId     String          @db.Uuid
-  kind         PostKind
-  caption      String          @default("")
-  locationText String?
-  category     ContentCategory @default(GENERAL)
-  visibility   Visibility      @default(PUBLIC)
-  activityId   String?         @db.Uuid
-  groupId      String?         @db.Uuid
-  communityId  String?         @db.Uuid
-  likeCount    Int             @default(0)
-  commentCount Int             @default(0)
-  shareCount   Int             @default(0)
-  saveCount    Int             @default(0)
-  viewCount    Int             @default(0)
+  id              String          @id @default(uuid(7)) @db.Uuid
+  authorId        String          @db.Uuid
+  kind            PostKind
+  caption         String          @default("")
+  locationText    String?
+  category        ContentCategory @default(GENERAL)
+  visibility      Visibility      @default(PUBLIC)
+  activityId      String?         @db.Uuid
+  groupId         String?         @db.Uuid
+  communityId     String?         @db.Uuid
+  likeCount       Int             @default(0)
+  commentCount    Int             @default(0)
+  shareCount      Int             @default(0)
+  saveCount       Int             @default(0)
+  viewCount       Int             @default(0)
   /// Exclusive content: only the author's active subscribers (and the author) receive the caption and media.
-  subscribersOnly Boolean      @default(false)
+  subscribersOnly Boolean         @default(false)
   /// Set by moderators; removed posts are hidden everywhere.
-  removedAt    DateTime?
-  removedReason String?
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  deletedAt    DateTime?
+  removedAt       DateTime?
+  removedReason   String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  deletedAt       DateTime?
 
   author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
   activity  Activity?  @relation(fields: [activityId], references: [id], onDelete: SetNull)
@@ -652,12 +662,12 @@ model PostMedia {
 }
 
 model Hashtag {
-  id        String   @id @default(uuid(7)) @db.Uuid
+  id        String          @id @default(uuid(7)) @db.Uuid
   /// Lower-case, without the leading '#'.
-  tag       String   @unique
-  postCount Int      @default(0)
+  tag       String          @unique
+  postCount Int             @default(0)
   category  ContentCategory @default(GENERAL)
-  createdAt DateTime @default(now())
+  createdAt DateTime        @default(now())
 
   posts PostHashtag[]
 
@@ -720,22 +730,22 @@ model PostShare {
 }
 
 model Comment {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  postId    String    @db.Uuid
-  authorId  String    @db.Uuid
+  id         String    @id @default(uuid(7)) @db.Uuid
+  postId     String    @db.Uuid
+  authorId   String    @db.Uuid
   /// Set for replies (one level deep).
-  parentId  String?   @db.Uuid
-  text      String
-  likeCount Int       @default(0)
-  replyCount Int      @default(0)
-  removedAt DateTime?
-  createdAt DateTime  @default(now())
-  deletedAt DateTime?
+  parentId   String?   @db.Uuid
+  text       String
+  likeCount  Int       @default(0)
+  replyCount Int       @default(0)
+  removedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
 
-  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  author  User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies Comment[] @relation("CommentReplies")
+  post    Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?      @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[]     @relation("CommentReplies")
   likes   CommentLike[]
 
   @@index([postId, createdAt])
@@ -769,9 +779,9 @@ model Story {
   deletedAt  DateTime?
   removedAt  DateTime?
 
-  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  media    Media     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
-  activity Activity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
+  author   User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media    Media       @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  activity Activity?   @relation(fields: [activityId], references: [id], onDelete: SetNull)
   views    StoryView[]
 
   @@index([authorId, expiresAt])
@@ -822,33 +832,33 @@ model Activity {
   destinationLng  Float?
 
   // Derived statistics (recomputed from activity_points on finish / edit).
-  distanceM         Float @default(0)
-  elapsedSec        Int   @default(0)
-  movingSec         Int   @default(0)
-  stoppedSec        Int   @default(0)
-  avgSpeedKmh       Float @default(0)
-  movingAvgSpeedKmh Float @default(0)
+  distanceM         Float  @default(0)
+  elapsedSec        Int    @default(0)
+  movingSec         Int    @default(0)
+  stoppedSec        Int    @default(0)
+  avgSpeedKmh       Float  @default(0)
+  movingAvgSpeedKmh Float  @default(0)
   /// Highest speed after rejecting GPS spikes.
-  maxSpeedKmh       Float @default(0)
+  maxSpeedKmh       Float  @default(0)
   /// Null when no reliable altitude data exists (never fabricated).
   elevationGainM    Float?
   elevationLossM    Float?
-  stopCount         Int   @default(0)
+  stopCount         Int    @default(0)
   /// Sensor-derived; null unless real sensor samples were recorded.
   avgCadenceRpm     Float?
   avgPowerW         Float?
   avgHeartRateBpm   Float?
 
   /// Number of accepted GPS points and the highest client sequence number received.
-  pointCount    Int @default(0)
-  lastClientSeq Int @default(-1)
+  pointCount          Int       @default(0)
+  lastClientSeq       Int       @default(-1)
   /// Simplified route as a Google encoded polyline (precision 5) for lists and previews.
-  routePolyline String?
+  routePolyline       String?
   /// The same route with privacy trimming applied (hidden start/end and privacy zones). This is the only route other people ever receive.
   publicRoutePolyline String?
   /// Whether the route was snapped to roads (Roads API) after recording.
-  roadSnapped   Boolean   @default(false)
-  processedAt   DateTime?
+  roadSnapped         Boolean   @default(false)
+  processedAt         DateTime?
 
   likeCount    Int       @default(0)
   commentCount Int       @default(0)
@@ -859,7 +869,7 @@ model Activity {
   /// GENERATED from startLat/startLng in SQL.
   startLocation Unsupported("geography(Point,4326)")?
   /// Full derived route geometry. Written with raw SQL.
-  route Unsupported("geometry(LineString,4326)")?
+  route         Unsupported("geometry(LineString,4326)")?
 
   user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   group Group? @relation(fields: [groupId], references: [id], onDelete: SetNull)
@@ -892,29 +902,29 @@ model Activity {
 /// de-duplication of retried uploads. See DATABASE_SCHEMA.md for the
 /// partitioning plan.
 model ActivityPoint {
-  id         BigInt   @id @default(autoincrement())
-  activityId String   @db.Uuid
+  id                BigInt   @id @default(autoincrement())
+  activityId        String   @db.Uuid
   /// Monotonic sequence number assigned by the device.
-  seq        Int
-  recordedAt DateTime
-  lat        Float
-  lng        Float
-  altitudeM  Float?
+  seq               Int
+  recordedAt        DateTime
+  lat               Float
+  lng               Float
+  altitudeM         Float?
   /// Speed reported by the GPS chip in m/s (null when the platform gives none).
-  speedMps   Float?
-  headingDeg Float?
+  speedMps          Float?
+  headingDeg        Float?
   /// Horizontal accuracy radius in metres.
-  accuracyM  Float?
+  accuracyM         Float?
   altitudeAccuracyM Float?
   // Real sensor data only; never synthesised.
-  cadenceRpm   Float?
-  powerW       Float?
-  heartRateBpm Float?
+  cadenceRpm        Float?
+  powerW            Float?
+  heartRateBpm      Float?
   /// False when the drift / spike filter rejected the sample.
-  accepted     Boolean @default(true)
-  rejectReason String?
+  accepted          Boolean  @default(true)
+  rejectReason      String?
   /// True for samples recorded while the user had paused the activity.
-  paused       Boolean @default(false)
+  paused            Boolean  @default(false)
 
   activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
 
@@ -925,9 +935,9 @@ model ActivityPoint {
 
 /// Derived, down-sampled series for charts and journey replay (one row per activity).
 model ActivityTrack {
-  activityId String  @id @db.Uuid
+  activityId     String   @id @db.Uuid
   /// Encoded polyline (precision 5) of the replay route.
-  polyline   String
+  polyline       String
   /// Parallel arrays, one entry per replay point.
   timeOffsetsSec Int[]
   speedsKmh      Float[]
@@ -942,25 +952,25 @@ model ActivityTrack {
 }
 
 model ActivityStop {
-  id         String       @id @default(uuid(7)) @db.Uuid
-  activityId String       @db.Uuid
-  name       String       @default("")
-  category   StopCategory @default(OTHER)
-  source     StopSource   @default(AUTO)
-  status     StopStatus   @default(SUGGESTED)
-  lat        Float
-  lng        Float
-  arrivedAt  DateTime
-  departedAt DateTime?
-  durationSec Int         @default(0)
-  distanceFromStartM Float @default(0)
+  id                 String                                @id @default(uuid(7)) @db.Uuid
+  activityId         String                                @db.Uuid
+  name               String                                @default("")
+  category           StopCategory                          @default(OTHER)
+  source             StopSource                            @default(AUTO)
+  status             StopStatus                            @default(SUGGESTED)
+  lat                Float
+  lng                Float
+  arrivedAt          DateTime
+  departedAt         DateTime?
+  durationSec        Int                                   @default(0)
+  distanceFromStartM Float                                 @default(0)
   /// Sequence number of the GPS point where the stop began.
-  pointSeq   Int?
-  note       String?
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  pointSeq           Int?
+  note               String?
+  createdAt          DateTime                              @default(now())
+  updatedAt          DateTime                              @updatedAt
   /// GENERATED from lat/lng in SQL.
-  location   Unsupported("geography(Point,4326)")?
+  location           Unsupported("geography(Point,4326)")?
 
   activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
 
@@ -1055,38 +1065,38 @@ model PersonalRecord {
 // ───────────────────────── Group activities ─────────────────────────
 
 model Group {
-  id              String          @id @default(uuid(7)) @db.Uuid
-  organiserId     String          @db.Uuid
-  name            String
-  description     String          @default("")
-  activityType    ActivityType
-  visibility      GroupVisibility @default(PRIVATE)
-  status          GroupStatus     @default(UPCOMING)
-  startName       String
-  startLat        Float
-  startLng        Float
-  destinationName String
-  destinationLat  Float
-  destinationLng  Float
-  scheduledAt     DateTime
-  startedAt       DateTime?
-  endedAt         DateTime?
-  participantLimit Int            @default(20)
+  id                   String                                    @id @default(uuid(7)) @db.Uuid
+  organiserId          String                                    @db.Uuid
+  name                 String
+  description          String                                    @default("")
+  activityType         ActivityType
+  visibility           GroupVisibility                           @default(PRIVATE)
+  status               GroupStatus                               @default(UPCOMING)
+  startName            String
+  startLat             Float
+  startLng             Float
+  destinationName      String
+  destinationLat       Float
+  destinationLng       Float
+  scheduledAt          DateTime
+  startedAt            DateTime?
+  endedAt              DateTime?
+  participantLimit     Int                                       @default(20)
   /// Planned route as an encoded polyline (precision 5).
-  routePolyline   String?
-  distanceM       Float           @default(0)
+  routePolyline        String?
+  distanceM            Float                                     @default(0)
   /// A rider further than this from the group's centre triggers a separation alert.
-  separationThresholdM Int        @default(1500)
-  coverMediaId    String?         @db.Uuid
-  inviteCode      String          @unique
-  conversationId  String?         @unique @db.Uuid
-  communityId     String?         @db.Uuid
-  sponsoredEventId String?        @db.Uuid
-  removedAt       DateTime?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  separationThresholdM Int                                       @default(1500)
+  coverMediaId         String?                                   @db.Uuid
+  inviteCode           String                                    @unique
+  conversationId       String?                                   @unique @db.Uuid
+  communityId          String?                                   @db.Uuid
+  sponsoredEventId     String?                                   @db.Uuid
+  removedAt            DateTime?
+  createdAt            DateTime                                  @default(now())
+  updatedAt            DateTime                                  @updatedAt
   /// Planned route geometry. Written with raw SQL.
-  route           Unsupported("geometry(LineString,4326)")?
+  route                Unsupported("geometry(LineString,4326)")?
 
   organiser    User          @relation(fields: [organiserId], references: [id], onDelete: Cascade)
   cover        Media?        @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
@@ -1163,22 +1173,22 @@ model GroupMember {
 /// Redis / Socket.IO; this row is the durable copy used for recovery after a
 /// reconnect or a server restart. Deleted when sharing ends.
 model GroupLiveLocation {
-  memberId   String     @id @db.Uuid
-  groupId    String     @db.Uuid
+  memberId   String                                @id @db.Uuid
+  groupId    String                                @db.Uuid
   lat        Float
   lng        Float
   speedMps   Float?
   headingDeg Float?
   accuracyM  Float?
   batteryPct Int?
-  status     LiveStatus @default(RIDING)
+  status     LiveStatus                            @default(RIDING)
   /// 0..1 along the planned route.
-  progress   Float      @default(0)
-  distanceM  Float      @default(0)
+  progress   Float                                 @default(0)
+  distanceM  Float                                 @default(0)
   /// Distance from the main group in metres.
-  gapM       Float      @default(0)
+  gapM       Float                                 @default(0)
   recordedAt DateTime
-  updatedAt  DateTime   @updatedAt
+  updatedAt  DateTime                              @updatedAt
   /// GENERATED from lat/lng in SQL.
   location   Unsupported("geography(Point,4326)")?
 
@@ -1245,16 +1255,16 @@ model Conversation {
 }
 
 model ConversationMember {
-  conversationId String    @db.Uuid
-  userId         String    @db.Uuid
+  conversationId  String    @db.Uuid
+  userId          String    @db.Uuid
   /// True while the conversation sits in the user's message requests.
-  isRequest      Boolean   @default(false)
-  muted          Boolean   @default(false)
-  lastReadAt     DateTime?
+  isRequest       Boolean   @default(false)
+  muted           Boolean   @default(false)
+  lastReadAt      DateTime?
   lastDeliveredAt DateTime?
-  unreadCount    Int       @default(0)
-  joinedAt       DateTime  @default(now())
-  leftAt         DateTime?
+  unreadCount     Int       @default(0)
+  joinedAt        DateTime  @default(now())
+  leftAt          DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1265,20 +1275,20 @@ model ConversationMember {
 }
 
 model Message {
-  id             String   @id @default(uuid(7)) @db.Uuid
-  conversationId String   @db.Uuid
+  id             String                 @id @default(uuid(7)) @db.Uuid
+  conversationId String                 @db.Uuid
   /// Null for system lines ("Arjun joined the ride").
-  senderId       String?  @db.Uuid
+  senderId       String?                @db.Uuid
   /// Idempotency key from the device, so a retried send never duplicates a message.
   clientId       String?
   text           String?
-  system         Boolean  @default(false)
+  system         Boolean                @default(false)
   attachmentKind MessageAttachmentKind?
-  mediaId        String?  @db.Uuid
-  postId         String?  @db.Uuid
-  activityId     String?  @db.Uuid
-  groupId        String?  @db.Uuid
-  createdAt      DateTime @default(now())
+  mediaId        String?                @db.Uuid
+  postId         String?                @db.Uuid
+  activityId     String?                @db.Uuid
+  groupId        String?                @db.Uuid
+  createdAt      DateTime               @default(now())
   deletedAt      DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -1295,18 +1305,18 @@ model Message {
 // ───────────────────────── Notifications ─────────────────────────
 
 model Notification {
-  id         String           @id @default(uuid(7)) @db.Uuid
-  userId     String           @db.Uuid
-  type       NotificationType
-  actorId    String?          @db.Uuid
-  text       String
+  id             String           @id @default(uuid(7)) @db.Uuid
+  userId         String           @db.Uuid
+  type           NotificationType
+  actorId        String?          @db.Uuid
+  text           String
   /// "post" | "user" | "group" | "groupMap" | "activity" | "chat" | "messageRequests"
-  targetKind String
-  targetId   String?
-  previewMediaId String?      @db.Uuid
-  data       Json?
-  readAt     DateTime?
-  createdAt  DateTime         @default(now())
+  targetKind     String
+  targetId       String?
+  previewMediaId String?          @db.Uuid
+  data           Json?
+  readAt         DateTime?
+  createdAt      DateTime         @default(now())
 
   user  User  @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
   actor User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
@@ -1424,21 +1434,21 @@ model Sponsor {
 }
 
 model Campaign {
-  id        String         @id @default(uuid(7)) @db.Uuid
-  sponsorId String         @db.Uuid
-  type      CampaignType
-  name      String
-  status    CampaignStatus @default(DRAFT)
-  startsAt  DateTime
-  endsAt    DateTime
+  id            String         @id @default(uuid(7)) @db.Uuid
+  sponsorId     String         @db.Uuid
+  type          CampaignType
+  name          String
+  status        CampaignStatus @default(DRAFT)
+  startsAt      DateTime
+  endsAt        DateTime
   /// Optional targeting: { "activityTypes": ["MOTORCYCLE"], "regions": ["Chennai"] }.
-  targeting Json           @default("{}")
+  targeting     Json           @default("{}")
   /// Optional delivery caps. Null = uncapped.
   impressionCap Int?
-  notes     String?
-  createdById String?      @db.Uuid
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  notes         String?
+  createdById   String?        @db.Uuid
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   sponsor Sponsor          @relation(fields: [sponsorId], references: [id], onDelete: Cascade)
   ads     Ad[]
@@ -1450,24 +1460,24 @@ model Campaign {
 }
 
 model Ad {
-  id         String      @id @default(uuid(7)) @db.Uuid
-  campaignId String      @db.Uuid
-  placement  AdPlacement
-  headline   String
-  body       String      @default("")
-  mediaId    String?     @db.Uuid
-  ctaLabel   String      @default("Learn more")
-  ctaUrl     String
-  status     AdStatus    @default(DRAFT)
+  id              String      @id @default(uuid(7)) @db.Uuid
+  campaignId      String      @db.Uuid
+  placement       AdPlacement
+  headline        String
+  body            String      @default("")
+  mediaId         String?     @db.Uuid
+  ctaLabel        String      @default("Learn more")
+  ctaUrl          String
+  status          AdStatus    @default(DRAFT)
   /// Relative share of delivery among eligible ads.
-  weight     Int         @default(1)
-  impressionCount Int    @default(0)
-  clickCount Int         @default(0)
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  weight          Int         @default(1)
+  impressionCount Int         @default(0)
+  clickCount      Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
-  campaign Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  media    Media?    @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  campaign Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  media    Media?        @relation(fields: [mediaId], references: [id], onDelete: SetNull)
   events   AdEvent[]
   daily    AdStatDaily[]
 
@@ -1504,28 +1514,28 @@ model AdStatDaily {
 
 /// A brand-sponsored journey, challenge, ride or event.
 model SponsoredEvent {
-  id           String             @id @default(uuid(7)) @db.Uuid
-  campaignId   String             @db.Uuid
-  kind         SponsoredEventKind
-  title        String
-  description  String             @default("")
-  activityType ActivityType?
-  startsAt     DateTime
-  endsAt       DateTime
-  locationName String?
-  lat          Float?
-  lng          Float?
-  routePolyline String?
-  goalType     ChallengeGoalType  @default(NONE)
-  goalValue    Float?
-  coverMediaId String?            @db.Uuid
-  participantCount Int            @default(0)
-  published    Boolean            @default(false)
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
+  id               String             @id @default(uuid(7)) @db.Uuid
+  campaignId       String             @db.Uuid
+  kind             SponsoredEventKind
+  title            String
+  description      String             @default("")
+  activityType     ActivityType?
+  startsAt         DateTime
+  endsAt           DateTime
+  locationName     String?
+  lat              Float?
+  lng              Float?
+  routePolyline    String?
+  goalType         ChallengeGoalType  @default(NONE)
+  goalValue        Float?
+  coverMediaId     String?            @db.Uuid
+  participantCount Int                @default(0)
+  published        Boolean            @default(false)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 
-  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  cover        Media?   @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
+  campaign     Campaign                    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  cover        Media?                      @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
   participants SponsoredEventParticipant[]
 
   @@index([published, startsAt])
@@ -1556,6 +1566,7 @@ model SponsoredEventParticipant {
 
 enum PaymentPurpose {
   SUBSCRIPTION
+  BOOKING
 }
 
 enum PaymentStatus {
@@ -1577,6 +1588,7 @@ enum RefundStatus {
 enum EarningSource {
   SUBSCRIPTION
   ADS
+  MARKETPLACE
   PAYOUT
   ADJUSTMENT
 }
@@ -1657,21 +1669,21 @@ model PlatformSetting {
 /// A commission schedule. Creators are attached to exactly one; rates are
 /// platform shares in basis points (2000 = 20 %).
 model CommissionProgramme {
-  id                       String    @id @default(uuid(7)) @db.Uuid
-  key                      String    @unique
-  name                     String
-  description              String    @default("")
+  id                      String    @id @default(uuid(7)) @db.Uuid
+  key                     String    @unique
+  name                    String
+  description             String    @default("")
   /// Enrolment window. A creator approved inside it is attached to this programme.
-  opensAt                  DateTime?
-  closesAt                 DateTime?
-  isFounding               Boolean   @default(false)
+  opensAt                 DateTime?
+  closesAt                DateTime?
+  isFounding              Boolean   @default(false)
   /// The programme for creators approved outside every enrolment window.
-  isDefault                Boolean   @default(false)
-  active                   Boolean   @default(true)
-  subscriptionPlatformBps  Int
-  adsPlatformBps           Int       @default(10000)
-  createdAt                DateTime  @default(now())
-  updatedAt                DateTime  @updatedAt
+  isDefault               Boolean   @default(false)
+  active                  Boolean   @default(true)
+  subscriptionPlatformBps Int
+  adsPlatformBps          Int       @default(10000)
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
   creators CreatorProfile[]
 
@@ -1969,9 +1981,9 @@ model LiveSession {
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
-  host       User              @relation("LiveHost", fields: [hostId], references: [id], onDelete: Cascade)
-  viewers    LiveViewer[]
-  comments   LiveComment[]
+  host     User          @relation("LiveHost", fields: [hostId], references: [id], onDelete: Cascade)
+  viewers  LiveViewer[]
+  comments LiveComment[]
 
   @@index([status, startedAt(sort: Desc)])
   @@index([hostId, createdAt(sort: Desc)])
@@ -1996,16 +2008,16 @@ model LiveViewer {
 }
 
 model LiveComment {
-  id                String          @id @default(uuid(7)) @db.Uuid
-  sessionId         String          @db.Uuid
-  userId            String          @db.Uuid
-  kind              LiveCommentKind @default(COMMENT)
-  text              String
+  id         String          @id @default(uuid(7)) @db.Uuid
+  sessionId  String          @db.Uuid
+  userId     String          @db.Uuid
+  kind       LiveCommentKind @default(COMMENT)
+  text       String
   /// For a host reply: the comment being answered.
-  replyToId         String?         @db.Uuid
-  hiddenAt          DateTime?
-  hiddenById        String?         @db.Uuid
-  createdAt         DateTime        @default(now())
+  replyToId  String?         @db.Uuid
+  hiddenAt   DateTime?
+  hiddenById String?         @db.Uuid
+  createdAt  DateTime        @default(now())
 
   session LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   user    User        @relation("LiveCommentUser", fields: [userId], references: [id], onDelete: Cascade)
@@ -2017,9 +2029,9 @@ model LiveComment {
 // ═════════════════════════ Explore marketplace ═════════════════════════
 //
 // Stays, gear and experiences shown in Explore. Listings are written by
-// partners (a separate seller app, later); until then `isSample` rows are
-// illustrative placeholders that the app labels as samples. No booking or
-// payment provider is connected, so nothing here can be booked or bought yet.
+// partners (the partner website, apps/partners); `isSample` rows are
+// illustrative placeholders that the app labels as samples and that can never
+// be booked or bought.
 
 enum StayType {
   HOTEL
@@ -2063,56 +2075,84 @@ enum ExperienceCategory {
 }
 
 model Stay {
-  id             String    @id @default(uuid(7)) @db.Uuid
-  name           String
-  type           StayType
-  tier           StayTier?
-  city           String
-  region         String
-  locationName   String
-  lat            Float?
-  lng            Float?
-  description    String    @default("")
+  id               String    @id @default(uuid(7)) @db.Uuid
+  name             String
+  type             StayType
+  tier             StayTier?
+  city             String
+  region           String
+  locationName     String
+  lat              Float?
+  lng              Float?
+  description      String    @default("")
   /// Lowest nightly price, in minor units (paise).
-  priceFromMinor Int
-  currency       String    @default("INR")
-  amenities      String[]
-  imageUrls      String[]
-  rating         Float?
-  reviewCount    Int       @default(0)
-  hostName       String
+  priceFromMinor   Int
+  currency         String    @default("INR")
+  amenities        String[]
+  imageUrls        String[]
+  rating           Float?
+  reviewCount      Int       @default(0)
+  hostName         String
+  /// Rooms (or units) that can be booked for the same night.
+  units            Int       @default(1)
+  /// Guests one unit sleeps.
+  maxGuestsPerUnit Int       @default(2)
+  checkInTime      String    @default("12:00")
+  checkOutTime     String    @default("11:00")
+  /// The partner who listed it; null for Waylo's own sample rows.
+  ownerId          String?   @db.Uuid
+  /// Set by an administrator to take the listing off Explore.
+  hiddenAt         DateTime?
+  hiddenReason     String?
   /// Illustrative listing, not a real property.
-  isSample       Boolean   @default(false)
-  published      Boolean   @default(false)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  isSample         Boolean   @default(false)
+  published        Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
+  owner    User?     @relation("StayOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@index([ownerId, createdAt])
   @@index([published, type, createdAt])
   @@index([published, createdAt])
   @@map("stays")
 }
 
 model GearProduct {
-  id           String       @id @default(uuid(7)) @db.Uuid
-  name         String
-  brand        String
-  category     GearCategory
-  priceMinor   Int
+  id            String       @id @default(uuid(7)) @db.Uuid
+  name          String
+  brand         String
+  category      GearCategory
+  priceMinor    Int
   /// Printed maximum retail price, when higher than `priceMinor`.
-  mrpMinor     Int?
-  currency     String       @default("INR")
-  description  String       @default("")
-  highlights   String[]
-  imageUrls    String[]
-  sellerName   String
-  isWayloBrand Boolean      @default(false)
-  rating       Float?
-  reviewCount  Int          @default(0)
-  isSample     Boolean      @default(false)
-  published    Boolean      @default(false)
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  mrpMinor      Int?
+  currency      String       @default("INR")
+  description   String       @default("")
+  highlights    String[]
+  imageUrls     String[]
+  sellerName    String
+  isWayloBrand  Boolean      @default(false)
+  rating        Float?
+  reviewCount   Int          @default(0)
+  /// Units in stock; an order takes them, a cancelled order puts them back.
+  stock         Int          @default(0)
+  /// Delivery charge per order, in paise.
+  shippingMinor Int          @default(0)
+  /// The partner who listed it; null for Waylo's own sample rows.
+  ownerId       String?      @db.Uuid
+  /// Set by an administrator to take the listing off Explore.
+  hiddenAt      DateTime?
+  hiddenReason  String?
+  isSample      Boolean      @default(false)
+  published     Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
+  owner  User?       @relation("GearOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  orders GearOrder[]
+
+  @@index([ownerId, createdAt])
   @@index([published, category, createdAt])
   @@index([published, createdAt])
   @@map("gear_products")
@@ -2141,12 +2181,165 @@ model Experience {
   reviewCount        Int                @default(0)
   /// [{ "date": "YYYY-MM-DD", "times": ["HH:mm"] }]
   schedule           Json               @default("[]")
+  /// People who can book the same time slot.
+  capacity           Int                @default(10)
+  /// The partner who listed it; null for Waylo's own sample rows.
+  ownerId            String?            @db.Uuid
+  /// Set by an administrator to take the listing off Explore.
+  hiddenAt           DateTime?
+  hiddenReason       String?
   isSample           Boolean            @default(false)
   published          Boolean            @default(false)
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
+  owner    User?     @relation("ExperienceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@index([ownerId, createdAt])
   @@index([published, category, createdAt])
   @@index([published, createdAt])
   @@map("experiences")
+}
+
+// ───────────── Partner marketplace ─────────────
+// Partners (hotels, gear sellers, experience operators) sign in to the
+// partner website, list what they offer, and manage bookings and orders.
+// Stays and experiences are paid online; gear is cash on delivery.
+
+enum BookingKind {
+  STAY
+  EXPERIENCE
+}
+
+enum BookingStatus {
+  /// Waiting for the guest to pay; holds the rooms or seats until `holdExpiresAt`.
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  /// Not paid in time.
+  EXPIRED
+}
+
+enum GearOrderStatus {
+  PLACED
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model PartnerProfile {
+  userId       String   @id @db.Uuid
+  businessName String
+  phone        String
+  email        String
+  city         String   @default("")
+  about        String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("partner_profiles")
+}
+
+model Booking {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  /// Short reference shown to guests and partners, e.g. "WB7K3D9Q".
+  code           String        @unique
+  kind           BookingKind
+  stayId         String?       @db.Uuid
+  experienceId   String?       @db.Uuid
+  guestId        String        @db.Uuid
+  partnerId      String        @db.Uuid
+  /// Listing name when booked (the listing may change or be removed later).
+  listingName    String
+  /// Stay: check-in date. Experience: the day.
+  startDate      DateTime      @db.Date
+  /// Stay: check-out date (the night before it is the last night). Null for experiences.
+  endDate        DateTime?     @db.Date
+  /// Experience time slot, "HH:mm".
+  slotTime       String?
+  /// Rooms for a stay; 1 for an experience.
+  units          Int           @default(1)
+  guests         Int
+  nights         Int           @default(0)
+  unitPriceMinor Int
+  amountMinor    Int
+  currency       String        @default("INR")
+  contactName    String
+  contactPhone   String
+  note           String        @default("")
+  status         BookingStatus @default(PENDING_PAYMENT)
+  paymentOrderId String?       @unique @db.Uuid
+  /// The guest's Idempotency-Key: a retried request returns the same booking.
+  idempotencyKey String
+  holdExpiresAt  DateTime?
+  confirmedAt    DateTime?
+  cancelledAt    DateTime?
+  /// "guest", "partner" or "system".
+  cancelledBy    String?
+  cancelReason   String?
+  refundMinor    Int           @default(0)
+  completedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  stay       Stay?       @relation(fields: [stayId], references: [id], onDelete: SetNull)
+  experience Experience? @relation(fields: [experienceId], references: [id], onDelete: SetNull)
+  guest      User        @relation("BookingGuest", fields: [guestId], references: [id], onDelete: Restrict)
+  partner    User        @relation("BookingPartner", fields: [partnerId], references: [id], onDelete: Restrict)
+
+  @@unique([guestId, idempotencyKey])
+  @@index([stayId, status, startDate])
+  @@index([experienceId, startDate, slotTime])
+  @@index([guestId, createdAt(sort: Desc)])
+  @@index([partnerId, createdAt(sort: Desc)])
+  @@index([status, holdExpiresAt])
+  @@map("bookings")
+}
+
+model GearOrder {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  code           String          @unique
+  productId      String?         @db.Uuid
+  buyerId        String          @db.Uuid
+  sellerId       String          @db.Uuid
+  productName    String
+  quantity       Int
+  unitPriceMinor Int
+  shippingMinor  Int             @default(0)
+  /// Collected in cash on delivery.
+  amountMinor    Int
+  currency       String          @default("INR")
+  status         GearOrderStatus @default(PLACED)
+  deliveryName   String
+  deliveryPhone  String
+  addressLine    String
+  city           String
+  state          String
+  pincode        String
+  note           String          @default("")
+  trackingInfo   String          @default("")
+  idempotencyKey String
+  confirmedAt    DateTime?
+  shippedAt      DateTime?
+  deliveredAt    DateTime?
+  cancelledAt    DateTime?
+  cancelledBy    String?
+  cancelReason   String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  product GearProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  buyer   User         @relation("GearOrderBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  seller  User         @relation("GearOrderSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+
+  @@unique([buyerId, idempotencyKey])
+  @@index([buyerId, createdAt(sort: Desc)])
+  @@index([sellerId, createdAt(sort: Desc)])
+  @@index([productId])
+  @@map("gear_orders")
 }

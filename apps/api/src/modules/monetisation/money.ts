@@ -3,7 +3,8 @@
  * minor units (paise); nothing here touches the database.
  */
 
-export type RevenueSource = 'SUBSCRIPTION' | 'ADS';
+/** MARKETPLACE earnings (partner bookings) always pass their commission explicitly (`marketplace.commissionBps`). */
+export type RevenueSource = 'SUBSCRIPTION' | 'ADS' | 'MARKETPLACE';
 
 export interface ProgrammeRates {
   subscriptionPlatformBps: number;
@@ -17,6 +18,8 @@ export function platformBpsFor(programme: ProgrammeRates, source: RevenueSource)
       return programme.subscriptionPlatformBps;
     case 'ADS':
       return programme.adsPlatformBps;
+    case 'MARKETPLACE':
+      throw new Error('platformBpsFor: marketplace commission comes from the marketplace.commissionBps setting');
   }
 }
 

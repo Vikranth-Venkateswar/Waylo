@@ -3,10 +3,10 @@ import { http } from './index';
 /**
  * Explore marketplace: stays, WAYLO Gear and experiences (docs/api/explore.md).
  *
- * Read-only for now. Listings will come from a separate partner / seller app;
- * until then the server holds sample listings marked `isSample`. No booking or
- * payment provider is connected, so `bookable` / `purchasable` are always false
- * and the app never shows a booking or purchase as done.
+ * Partners list real stays, gear and experiences from their website; the
+ * server also holds sample listings marked `isSample`, which are never
+ * `bookable` / `purchasable` (the app shows "Coming soon" for them). Booking
+ * and ordering go through `marketplace.ts`.
  */
 
 export type StayType = 'hotel' | 'resort' | 'homestay' | 'villa' | 'cottage' | 'campsite' | 'glamping';
@@ -44,6 +44,12 @@ export interface StayDto {
   rating: number | null;
   reviewCount: number;
   hostName: string;
+  /** Rooms (or units) the property has. */
+  units: number;
+  maxGuestsPerUnit: number;
+  /** 'HH:mm', Indian time. */
+  checkInTime: string;
+  checkOutTime: string;
   isSample: boolean;
   bookable: boolean;
 }
@@ -63,6 +69,9 @@ export interface GearDto {
   isWayloBrand: boolean;
   rating: number | null;
   reviewCount: number;
+  stock: number;
+  /** Delivery charge per order. */
+  shippingMinor: number;
   isSample: boolean;
   purchasable: boolean;
 }
@@ -88,6 +97,8 @@ export interface ExperienceDto {
   rating: number | null;
   reviewCount: number;
   schedule: { date: string; times: string[] }[];
+  /** Seats in each time slot. */
+  capacity: number;
   isSample: boolean;
   bookable: boolean;
 }

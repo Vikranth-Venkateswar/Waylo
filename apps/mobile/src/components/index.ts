@@ -20,4 +20,5 @@ export * from './activity/ActivityBits';
 export * from './social/LiveBadge';
 export * from './payments/CheckoutSheet';
 export * from './explore/ExploreBits';
+export * from './explore/BookingBits';
 export * from './social/CommunityBits';

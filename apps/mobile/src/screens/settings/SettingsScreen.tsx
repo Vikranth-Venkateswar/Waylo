@@ -81,6 +81,12 @@ export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
       <SettingsGroup title="Creator">
         <ListRow title="Creator hub" subtitle="Monetisation, earnings and withdrawals" icon="wallet-outline" onPress={() => navigation.navigate('CreatorHub')} />      </SettingsGroup>
 
+      {isLiveMode ? (
+        <SettingsGroup title="Trips & shopping">
+          <ListRow title="My bookings" subtitle="Stays, experiences and gear orders" icon="calendar-outline" onPress={() => navigation.navigate('MyBookings')} />
+        </SettingsGroup>
+      ) : null}
+
       <SettingsGroup title="Your content">
         <ListRow title="Saved posts" icon="bookmark-outline" value={savedCount > 0 ? String(savedCount) : undefined} onPress={() => navigation.navigate('SavedPosts')} />
         <ListRow title="My subscriptions" subtitle="Creators you subscribe to, renewals and payments" icon="star-outline" onPress={() => navigation.navigate('MySubscriptions')} />

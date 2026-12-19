@@ -60,6 +60,8 @@ const defaults = {
     separation: true,
     emergencyDemo: true,
     activityComplete: true,
+    booking: true,
+    order: true,
   } as Record<NotificationType, boolean>,
   pauseAllNotifications: false,
   privacy: {

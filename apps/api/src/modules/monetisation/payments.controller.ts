@@ -10,7 +10,7 @@ import { apiToEnum, uuidSchema } from '../../common/http/schemas.js';
 import type { PaymentPurpose } from '../../generated/prisma/client.js';
 import { PaymentsService } from './payments.service.js';
 
-const historyQuerySchema = pageQuerySchema.extend({ purpose: z.enum(['subscription']).optional() });
+const historyQuerySchema = pageQuerySchema.extend({ purpose: z.enum(['subscription', 'booking']).optional() });
 const mockCompleteSchema = z.object({ outcome: z.enum(['paid', 'failed']).default('paid') });
 
 @ApiTags('payments')

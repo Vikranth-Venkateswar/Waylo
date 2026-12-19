@@ -7,59 +7,61 @@ import type { ExperienceListQuery, GearListQuery, StayListQuery } from './explor
 
 const newestFirst = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
 const contains = (q: string) => ({ contains: q, mode: 'insensitive' as const });
+/**
+ * What Explore may show: published, not hidden by an administrator, and either
+ * Waylo's own row or owned by an active account.
+ */
+const visible = { published: true, hiddenAt: null, OR: [{ ownerId: null }, { owner: { status: 'ACTIVE' as const } }] };
 
-/** Read-only listings for Explore. Only published rows are ever returned. */
+/** Listings for Explore. Only visible rows are ever returned. */
 @Injectable()
 export class ExploreService {
   constructor(private readonly prisma: PrismaService) {}
 
   async stays(query: StayListQuery): Promise<Page<StayDto>> {
     const where: Prisma.StayWhereInput = {
-      published: true,
+      ...visible,
       ...(query.type ? { type: enumIn<StayType>(query.type) } : {}),
-      ...(query.q ? { OR: [{ name: contains(query.q) }, { city: contains(query.q) }, { region: contains(query.q) }, { locationName: contains(query.q) }] } : {}),
-      AND: [createdAtCursorWhere(query.cursor)],
+      AND: [createdAtCursorWhere(query.cursor), query.q ? { OR: [{ name: contains(query.q) }, { city: contains(query.q) }, { region: contains(query.q) }, { locationName: contains(query.q) }] } : {}],
     };
     const rows = await this.prisma.stay.findMany({ where, orderBy: newestFirst, take: query.limit + 1 });
     return toPage(rows, query.limit, createdAtCursorOf, toStayDto);
   }
 
   async stay(id: string): Promise<StayDto> {
-    const row = await this.prisma.stay.findFirst({ where: { id, published: true } });
+    const row = await this.prisma.stay.findFirst({ where: { id, ...visible } });
     if (!row) throw new NotFoundException('Stay not found');
     return toStayDto(row);
   }
 
   async gear(query: GearListQuery): Promise<Page<GearDto>> {
     const where: Prisma.GearProductWhereInput = {
-      published: true,
+      ...visible,
       ...(query.category ? { category: enumIn<GearCategory>(query.category) } : {}),
-      ...(query.q ? { OR: [{ name: contains(query.q) }, { brand: contains(query.q) }] } : {}),
-      AND: [createdAtCursorWhere(query.cursor)],
+      AND: [createdAtCursorWhere(query.cursor), query.q ? { OR: [{ name: contains(query.q) }, { brand: contains(query.q) }] } : {}],
     };
     const rows = await this.prisma.gearProduct.findMany({ where, orderBy: newestFirst, take: query.limit + 1 });
     return toPage(rows, query.limit, createdAtCursorOf, toGearDto);
   }
 
   async gearProduct(id: string): Promise<GearDto> {
-    const row = await this.prisma.gearProduct.findFirst({ where: { id, published: true } });
+    const row = await this.prisma.gearProduct.findFirst({ where: { id, ...visible } });
     if (!row) throw new NotFoundException('Product not found');
     return toGearDto(row);
   }
 
   async experiences(query: ExperienceListQuery): Promise<Page<ExperienceDto>> {
     const where: Prisma.ExperienceWhereInput = {
-      published: true,
+      ...visible,
       ...(query.category ? { category: enumIn<ExperienceCategory>(query.category) } : {}),
-      ...(query.q ? { OR: [{ name: contains(query.q) }, { city: contains(query.q) }, { region: contains(query.q) }, { locationName: contains(query.q) }] } : {}),
-      AND: [createdAtCursorWhere(query.cursor)],
+      AND: [createdAtCursorWhere(query.cursor), query.q ? { OR: [{ name: contains(query.q) }, { city: contains(query.q) }, { region: contains(query.q) }, { locationName: contains(query.q) }] } : {}],
     };
     const rows = await this.prisma.experience.findMany({ where, orderBy: newestFirst, take: query.limit + 1 });
     return toPage(rows, query.limit, createdAtCursorOf, toExperienceDto);
   }
 
   async experience(id: string): Promise<ExperienceDto> {
-    const row = await this.prisma.experience.findFirst({ where: { id, published: true } });
+    const row = await this.prisma.experience.findFirst({ where: { id, ...visible } });
     if (!row) throw new NotFoundException('Experience not found');
     return toExperienceDto(row);
   }

@@ -1,8 +1,13 @@
 import type { Experience, GearProduct, Stay } from '../../generated/prisma/client.js';
 import type { experienceCategories, gearCategories, stayTiers, stayTypes } from './explore.schemas.js';
 
-// No booking or payment provider is connected yet, so `bookable` / `purchasable`
-// are always false. The app shows "Coming soon" instead of a booking or buy button.
+// Listings a partner owns can be booked (stays, experiences: paid online) or
+// ordered (gear: cash on delivery). Waylo's own sample rows never can; the app
+// shows "Coming soon" for them.
+
+/** True when a guest can book or order it: a real partner listing, live and not hidden. */
+export const isBookable = (row: { isSample: boolean; ownerId: string | null; published: boolean; hiddenAt: Date | null }) =>
+  !row.isSample && row.ownerId !== null && row.published && row.hiddenAt === null;
 
 export interface StayDto {
   id: string;
@@ -22,8 +27,12 @@ export interface StayDto {
   rating: number | null;
   reviewCount: number;
   hostName: string;
+  units: number;
+  maxGuestsPerUnit: number;
+  checkInTime: string;
+  checkOutTime: string;
   isSample: boolean;
-  bookable: false;
+  bookable: boolean;
 }
 
 export interface GearDto {
@@ -41,8 +50,10 @@ export interface GearDto {
   isWayloBrand: boolean;
   rating: number | null;
   reviewCount: number;
+  stock: number;
+  shippingMinor: number;
   isSample: boolean;
-  purchasable: false;
+  purchasable: boolean;
 }
 
 export interface ScheduleDay {
@@ -71,8 +82,9 @@ export interface ExperienceDto {
   rating: number | null;
   reviewCount: number;
   schedule: ScheduleDay[];
+  capacity: number;
   isSample: boolean;
-  bookable: false;
+  bookable: boolean;
 }
 
 /** 'RAIN_THERMAL' → 'rain_thermal'. */
@@ -113,8 +125,12 @@ export function toStayDto(row: Stay): StayDto {
     rating: row.rating,
     reviewCount: row.reviewCount,
     hostName: row.hostName,
+    units: row.units,
+    maxGuestsPerUnit: row.maxGuestsPerUnit,
+    checkInTime: row.checkInTime,
+    checkOutTime: row.checkOutTime,
     isSample: row.isSample,
-    bookable: false,
+    bookable: isBookable(row),
   };
 }
 
@@ -134,8 +150,10 @@ export function toGearDto(row: GearProduct): GearDto {
     isWayloBrand: row.isWayloBrand,
     rating: row.rating,
     reviewCount: row.reviewCount,
+    stock: row.stock,
+    shippingMinor: row.shippingMinor,
     isSample: row.isSample,
-    purchasable: false,
+    purchasable: isBookable(row) && row.stock > 0,
   };
 }
 
@@ -161,7 +179,8 @@ export function toExperienceDto(row: Experience): ExperienceDto {
     rating: row.rating,
     reviewCount: row.reviewCount,
     schedule: parseSchedule(row.schedule),
+    capacity: row.capacity,
     isSample: row.isSample,
-    bookable: false,
+    bookable: isBookable(row),
   };
 }

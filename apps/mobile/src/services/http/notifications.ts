@@ -11,12 +11,42 @@ export interface NotificationDto {
   text: string;
   createdAt: string;
   read: boolean;
-  target: NotificationTarget;
+  /** Usually the app's own target shape; booking and order targets arrive as `{ kind, id }`. */
+  target: NotificationTarget | { kind: string; id?: string | null };
   preview?: MediaDto;
   data?: Record<string, unknown>;
 }
 
-const KNOWN: NotificationType[] = ['follow', 'followRequest', 'like', 'comment', 'mention', 'message', 'groupInvite', 'joinRequest', 'groupUpdate', 'separation', 'emergency', 'activityComplete', 'system'];
+const KNOWN: NotificationType[] = ['follow', 'followRequest', 'like', 'comment', 'mention', 'message', 'groupInvite', 'joinRequest', 'groupUpdate', 'separation', 'emergency', 'activityComplete', 'system', 'booking', 'order'];
+
+const idOf = (raw: Record<string, unknown>, ...keys: string[]): string | null => {
+  for (const k of keys) {
+    const v = raw[k];
+    if (typeof v === 'string' && v) return v;
+  }
+  return null;
+};
+
+/**
+ * Where tapping a notification goes. Booking and order targets come as
+ * `{ kind: 'booking' | 'gearOrder', id }`; when a booking or order
+ * notification carries no usable id (an older server folds unknown kinds into
+ * `messageRequests`), it opens My bookings on the matching tab instead.
+ */
+export function mapNotificationTarget(type: string, target: unknown): NotificationTarget {
+  const raw = (target && typeof target === 'object' ? target : {}) as Record<string, unknown>;
+  if (raw.kind === 'booking') {
+    const id = idOf(raw, 'id', 'bookingId');
+    if (id) return { kind: 'booking', bookingId: id };
+  }
+  if (raw.kind === 'gearOrder') {
+    const id = idOf(raw, 'id', 'orderId');
+    if (id) return { kind: 'gearOrder', orderId: id };
+  }
+  if (type === 'booking') return { kind: 'myBookings', tab: 'upcoming' };
+  if (type === 'order') return { kind: 'myBookings', tab: 'orders' };
+  return target as NotificationTarget;
+}
 
 export function mapNotification(dto: NotificationDto): AppNotification {
   return {
@@ -26,7 +56,7 @@ export function mapNotification(dto: NotificationDto): AppNotification {
     text: dto.text,
     createdAt: dto.createdAt,
     read: dto.read,
-    target: dto.target,
+    target: mapNotificationTarget(dto.type, dto.target),
     preview: dto.preview?.uri ? mapMedia(dto.preview) : undefined,
   };
 }

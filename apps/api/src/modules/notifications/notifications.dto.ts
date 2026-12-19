@@ -23,6 +23,8 @@ export type NotificationTargetDto =
   | { kind: 'groupMap'; groupId: string }
   | { kind: 'activity'; activityId: string }
   | { kind: 'chat'; conversationId: string }
+  | { kind: 'booking' | 'partnerBooking'; id: string; bookingId: string }
+  | { kind: 'gearOrder' | 'partnerOrder'; id: string; orderId: string }
   | { kind: 'messageRequests' };
 
 /** Matches the mobile app's `AppNotification` model. */
@@ -53,6 +55,12 @@ export function toTarget(kind: string, id: string | null): NotificationTargetDto
       return { kind, activityId: v };
     case 'chat':
       return { kind, conversationId: v };
+    case 'booking':
+    case 'partnerBooking':
+      return { kind, id: v, bookingId: v };
+    case 'gearOrder':
+    case 'partnerOrder':
+      return { kind, id: v, orderId: v };
     default:
       return { kind: 'messageRequests' };
   }

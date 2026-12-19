@@ -28,13 +28,14 @@ import { useTheme, type ThemeColors } from '../../theme';
 import type { AppNotification, NotificationType } from '../../types/models';
 import { timeAgo } from '../../utils/format';
 
-type Filter = 'all' | 'social' | 'groups' | 'activity';
+type Filter = 'all' | 'social' | 'groups' | 'activity' | 'bookings';
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'social', label: 'Social' },
   { value: 'groups', label: 'Groups' },
   { value: 'activity', label: 'Activity' },
+  { value: 'bookings', label: 'Bookings' },
 ];
 
 const CATEGORY: Record<NotificationType, Exclude<Filter, 'all'>> = {
@@ -52,6 +53,8 @@ const CATEGORY: Record<NotificationType, Exclude<Filter, 'all'>> = {
   emergency: 'groups',
   system: 'activity',
   activityComplete: 'activity',
+  booking: 'bookings',
+  order: 'bookings',
 };
 
 const META: Record<NotificationType, { icon: IconName; fg: keyof ThemeColors; bg: keyof ThemeColors }> = {
@@ -69,6 +72,8 @@ const META: Record<NotificationType, { icon: IconName; fg: keyof ThemeColors; bg
   emergency: { icon: 'medkit', fg: 'danger', bg: 'dangerSoft' },
   system: { icon: 'information-circle', fg: 'info', bg: 'infoSoft' },
   activityComplete: { icon: 'flag', fg: 'success', bg: 'successSoft' },
+  booking: { icon: 'calendar', fg: 'accent', bg: 'accentSoft' },
+  order: { icon: 'cube', fg: 'warning', bg: 'warningSoft' },
 };
 
 type Row = { kind: 'header'; id: string; title: string } | { kind: 'item'; id: string; n: AppNotification };
@@ -175,6 +180,12 @@ export function NotificationsScreen({ navigation }: ScreenProps<'Notifications'>
         return navigation.navigate('Chat', { conversationId: target.conversationId });
       case 'messageRequests':
         return navigation.navigate('MessageRequests');
+      case 'booking':
+        return navigation.navigate('BookingDetail', { bookingId: target.bookingId });
+      case 'gearOrder':
+        return navigation.navigate('GearOrderDetail', { orderId: target.orderId });
+      case 'myBookings':
+        return navigation.navigate('MyBookings', { tab: target.tab });
     }
   };
 

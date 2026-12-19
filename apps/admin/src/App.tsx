@@ -6,6 +6,7 @@ import { AdsPage } from './pages/Ads';
 import { AuditLogPage } from './pages/AuditLog';
 import { CampaignsPage } from './pages/Campaigns';
 import { ContentPage } from './pages/Content';
+import { MarketplacePage } from './pages/Marketplace';
 import { CreatorsPage } from './pages/monetisation/Creators';
 import { LivePage } from './pages/monetisation/Live';
 import { MonetisationOverviewPage } from './pages/monetisation/Overview';
@@ -26,6 +27,7 @@ const NAV: { to: string; label: string; adminOnly?: boolean; group: string }[] =
   { to: '/users', label: 'Users', group: 'Platform' },
   { to: '/reports', label: 'Reports', group: 'Moderation' },
   { to: '/content', label: 'Content', group: 'Moderation' },
+  { to: '/marketplace', label: 'Marketplace listings', group: 'Moderation' },
   { to: '/sponsors', label: 'Sponsors', adminOnly: true, group: 'Sponsorship' },
   { to: '/campaigns', label: 'Campaigns', adminOnly: true, group: 'Sponsorship' },
   { to: '/ads', label: 'Ads', adminOnly: true, group: 'Sponsorship' },
@@ -118,6 +120,7 @@ export function App() {
           <Route path="/users" element={<UsersPage isAdmin={isAdmin} />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/content" element={<ContentPage />} />
+          <Route path="/marketplace" element={<MarketplacePage />} />
           <Route path="/monetisation" element={<MonetisationOverviewPage />} />
           <Route path="/monetisation/programmes" element={<ProgrammesPage isAdmin={isAdmin} />} />
           <Route path="/monetisation/creators" element={<CreatorsPage isAdmin={isAdmin} />} />

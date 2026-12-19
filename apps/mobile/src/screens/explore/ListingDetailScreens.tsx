@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Badge,
   Banner,
+  BookBar,
   BulletList,
   Chip,
   ChipRow,
@@ -19,10 +20,12 @@ import {
   Text,
   placeLine,
 } from '../../components';
+import { isLiveMode } from '../../config/runtime';
 import { STAY_TIER_LABELS, experienceCategoryLabel, formatMinutes, gearCategoryLabel, stayTypeLabel } from '../../constants/explore';
 import { useExperience, useGearItem, useStay } from '../../hooks/explore';
 import { useAppNavigation, type ScreenProps } from '../../navigation/types';
 import { useTheme } from '../../theme';
+import { todayIst } from '../../utils/booking';
 import { formatMoney } from '../../utils/money';
 
 /** Shared frame: photos on top with a floating back button, content, and the price bar. */
@@ -87,6 +90,7 @@ function SampleNote({ text }: { text: string }) {
 
 export function StayDetailScreen({ route }: ScreenProps<'StayDetail'>) {
   const t = useTheme();
+  const nav = useAppNavigation();
   const q = useStay(route.params.id);
   const s = q.data;
   return (
@@ -96,7 +100,13 @@ export function StayDetailScreen({ route }: ScreenProps<'StayDetail'>) {
       error={q.isError || (!q.isLoading && !s)}
       onRetry={() => void q.refetch()}
       icon="bed-outline"
-      bar={s ? <ComingSoonBar price={formatMoney(s.priceFromMinor, { currency: s.currency })} priceSuffix="/ night" actionLabel="Booking soon" note="Online booking opens when this property joins WAYLO." /> : null}
+      bar={
+        !s ? null : isLiveMode && s.bookable ? (
+          <BookBar price={formatMoney(s.priceFromMinor, { currency: s.currency })} priceSuffix="/ night" note="Free cancellation until 24 h before check-in" actionLabel="Book" onPress={() => nav.navigate('BookStay', { id: s.id })} />
+        ) : (
+          <ComingSoonBar price={formatMoney(s.priceFromMinor, { currency: s.currency })} priceSuffix="/ night" actionLabel="Booking soon" note="Online booking opens when this property joins WAYLO." />
+        )
+      }
     >
       {s ? (
         <>
@@ -127,6 +137,13 @@ export function StayDetailScreen({ route }: ScreenProps<'StayDetail'>) {
               <BulletList items={s.amenities} icon="checkmark-circle-outline" tone="success" />
             </DetailSection>
           ) : null}
+          {s.bookable ? (
+            <DetailSection title="Your stay">
+              <InfoRow icon="log-in-outline" label="Check-in" value={`From ${s.checkInTime}`} />
+              <InfoRow icon="log-out-outline" label="Check-out" value={`By ${s.checkOutTime}`} />
+              <InfoRow icon="bed-outline" label="Rooms" value={`${s.units} room${s.units === 1 ? '' : 's'} · up to ${s.maxGuestsPerUnit} guest${s.maxGuestsPerUnit === 1 ? '' : 's'} each`} />
+            </DetailSection>
+          ) : null}
           <DetailSection title="Hosted by">
             <InfoRow icon="business-outline" label="Property" value={s.hostName} />
           </DetailSection>
@@ -140,6 +157,7 @@ export function StayDetailScreen({ route }: ScreenProps<'StayDetail'>) {
 
 export function GearDetailScreen({ route }: ScreenProps<'GearDetail'>) {
   const t = useTheme();
+  const nav = useAppNavigation();
   const q = useGearItem(route.params.id);
   const g = q.data;
   const off = g && g.mrpMinor && g.mrpMinor > g.priceMinor ? Math.round((1 - g.priceMinor / g.mrpMinor) * 100) : 0;
@@ -150,7 +168,20 @@ export function GearDetailScreen({ route }: ScreenProps<'GearDetail'>) {
       error={q.isError || (!q.isLoading && !g)}
       onRetry={() => void q.refetch()}
       icon="bag-handle-outline"
-      bar={g ? <ComingSoonBar price={formatMoney(g.priceMinor, { currency: g.currency })} actionLabel="Coming soon" note="Buying in the app opens when sellers join WAYLO Gear." /> : null}
+      bar={
+        !g ? null : isLiveMode && g.purchasable ? (
+          <BookBar
+            price={formatMoney(g.priceMinor, { currency: g.currency })}
+            note={`Cash on delivery · ${g.shippingMinor > 0 ? `${formatMoney(g.shippingMinor, { currency: g.currency })} delivery` : 'free delivery'}`}
+            actionLabel="Buy"
+            onPress={() => nav.navigate('OrderGear', { id: g.id })}
+          />
+        ) : isLiveMode && !g.isSample ? (
+          <BookBar price={formatMoney(g.priceMinor, { currency: g.currency })} note={g.stock <= 0 ? 'The seller is out of stock right now.' : "This product can't be ordered right now."} actionLabel={g.stock <= 0 ? 'Out of stock' : 'Unavailable'} disabled />
+        ) : (
+          <ComingSoonBar price={formatMoney(g.priceMinor, { currency: g.currency })} actionLabel="Coming soon" note="Buying in the app opens when sellers join WAYLO Gear." />
+        )
+      }
     >
       {g ? (
         <>
@@ -210,9 +241,11 @@ const dayLabel = (iso: string) => {
 
 export function ExperienceDetailScreen({ route }: ScreenProps<'ExperienceDetail'>) {
   const t = useTheme();
+  const nav = useAppNavigation();
   const q = useExperience(route.params.id);
   const e = q.data;
-  const upcoming = (e?.schedule ?? []).filter((d) => d.date >= new Date().toISOString().slice(0, 10));
+  const today = todayIst();
+  const upcoming = (e?.schedule ?? []).filter((d) => d.date >= today);
   const [day, setDay] = useState<string | undefined>(undefined);
   const selected = upcoming.find((d) => d.date === day) ?? upcoming[0];
   return (
@@ -222,7 +255,19 @@ export function ExperienceDetailScreen({ route }: ScreenProps<'ExperienceDetail'
       error={q.isError || (!q.isLoading && !e)}
       onRetry={() => void q.refetch()}
       icon="trail-sign-outline"
-      bar={e ? <ComingSoonBar price={formatMoney(e.priceMinor, { currency: e.currency })} priceSuffix="/ person" actionLabel="Booking soon" note="Booking opens when this operator joins WAYLO." /> : null}
+      bar={
+        !e ? null : isLiveMode && e.bookable ? (
+          <BookBar
+            price={formatMoney(e.priceMinor, { currency: e.currency })}
+            priceSuffix="/ person"
+            note="Free cancellation until 24 h before the start"
+            actionLabel="Book"
+            onPress={() => nav.navigate('BookExperience', { id: e.id, date: selected?.date })}
+          />
+        ) : (
+          <ComingSoonBar price={formatMoney(e.priceMinor, { currency: e.currency })} priceSuffix="/ person" actionLabel="Booking soon" note="Booking opens when this operator joins WAYLO." />
+        )
+      }
     >
       {e ? (
         <>
@@ -246,6 +291,7 @@ export function ExperienceDetailScreen({ route }: ScreenProps<'ExperienceDetail'
             <InfoRow icon="time-outline" label="Duration" value={formatMinutes(e.durationMinutes)} />
             <InfoRow icon="location-outline" label="Meeting point" value={e.locationName || e.city} />
             <InfoRow icon={e.operator.verified ? 'shield-checkmark-outline' : 'person-outline'} label={e.operator.verified ? 'Verified operator' : 'Operator'} value={e.operator.name} />
+            {e.bookable ? <InfoRow icon="people-outline" label="Group size" value={`Up to ${e.capacity} per time slot`} /> : null}
           </View>
           <DetailSection title="About">
             <Text variant="body" color="textSecondary">

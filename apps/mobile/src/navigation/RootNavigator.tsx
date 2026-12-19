@@ -50,6 +50,15 @@ import { CommunityDetailScreen } from '../screens/communities/CommunityDetailScr
 import { EventDetailScreen } from '../screens/communities/EventDetailScreen';
 import { ExperienceDetailScreen, GearDetailScreen, StayDetailScreen } from '../screens/explore/ListingDetailScreens';
 import { ListingsScreen } from '../screens/explore/ListingsScreen';
+// Bookings and gear orders
+import { BookingConfirmationScreen } from '../screens/bookings/BookingConfirmationScreen';
+import { BookingDetailScreen } from '../screens/bookings/BookingDetailScreen';
+import { BookingPaymentScreen } from '../screens/bookings/BookingPaymentScreen';
+import { ExperienceBookingScreen } from '../screens/bookings/ExperienceBookingScreen';
+import { GearOrderDetailScreen } from '../screens/bookings/GearOrderDetailScreen';
+import { GearOrderScreen } from '../screens/bookings/GearOrderScreen';
+import { MyBookingsScreen } from '../screens/bookings/MyBookingsScreen';
+import { StayBookingScreen } from '../screens/bookings/StayBookingScreen';
 // Messages
 import { ChatScreen } from '../screens/messages/ChatScreen';
 import { InboxScreen } from '../screens/messages/InboxScreen';
@@ -138,6 +147,14 @@ export function RootNavigator() {
             <Stack.Screen name="StayDetail" component={StayDetailScreen} />
             <Stack.Screen name="GearDetail" component={GearDetailScreen} />
             <Stack.Screen name="ExperienceDetail" component={ExperienceDetailScreen} />
+            <Stack.Screen name="BookStay" component={StayBookingScreen} />
+            <Stack.Screen name="BookExperience" component={ExperienceBookingScreen} />
+            <Stack.Screen name="BookingPayment" component={BookingPaymentScreen} />
+            <Stack.Screen name="BookingConfirmation" component={BookingConfirmationScreen} options={{ animation: 'fade' }} />
+            <Stack.Screen name="OrderGear" component={GearOrderScreen} />
+            <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
+            <Stack.Screen name="BookingDetail" component={BookingDetailScreen} />
+            <Stack.Screen name="GearOrderDetail" component={GearOrderDetailScreen} />
             <Stack.Screen name="CommunityDetail" component={CommunityDetailScreen} />
             <Stack.Screen name="CommunityCreate" component={CommunityCreateScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="EventDetail" component={EventDetailScreen} />

@@ -25,6 +25,13 @@ const stay: Stay = {
   rating: 4.6,
   reviewCount: 128,
   hostName: 'Misty Hills',
+  units: 4,
+  maxGuestsPerUnit: 2,
+  checkInTime: '12:00',
+  checkOutTime: '11:00',
+  ownerId: null,
+  hiddenAt: null,
+  hiddenReason: null,
   isSample: true,
   published: true,
   createdAt: t0,
@@ -46,6 +53,11 @@ const gear: GearProduct = {
   isWayloBrand: false,
   rating: null,
   reviewCount: 0,
+  stock: 5,
+  shippingMinor: 0,
+  ownerId: null,
+  hiddenAt: null,
+  hiddenReason: null,
   isSample: true,
   published: true,
   createdAt: t0,
@@ -74,6 +86,10 @@ const experience: Experience = {
   rating: 4.9,
   reviewCount: 40,
   schedule: [{ date: '2027-01-02', times: ['10:00', '09:00'] }, { date: 'bad' }, { date: '2026-12-30', times: ['9am', '11:30'] }],
+  capacity: 8,
+  ownerId: null,
+  hiddenAt: null,
+  hiddenReason: null,
   isSample: true,
   published: true,
   createdAt: t0,
@@ -81,14 +97,14 @@ const experience: Experience = {
 };
 
 describe('explore mappers', () => {
-  it('maps a stay with lowercase enums and no booking', () => {
+  it('maps a stay with lowercase enums; a sample is not bookable', () => {
     expect(toStayDto(stay)).toMatchObject({ type: 'glamping', tier: 'collection', images: ['https://cdn.example/a.jpg'], isSample: true, bookable: false });
     expect(toStayDto({ ...stay, tier: null }).tier).toBeNull();
     expect(toStayDto(stay)).not.toHaveProperty('imageUrls');
     expect(toStayDto(stay)).not.toHaveProperty('published');
   });
 
-  it('maps gear: snake_case category, MRP only when above the price, never purchasable', () => {
+  it('maps gear: snake_case category, MRP only when above the price, samples not purchasable', () => {
     const dto = toGearDto(gear);
     expect(dto).toMatchObject({ category: 'rain_thermal', mrpMinor: null, purchasable: false });
     expect(toGearDto({ ...gear, mrpMinor: 399_900 }).mrpMinor).toBe(399_900);
@@ -101,6 +117,16 @@ describe('explore mappers', () => {
       { date: '2026-12-30', times: ['11:30'] },
       { date: '2027-01-02', times: ['09:00', '10:00'] },
     ]);
+  });
+
+  it('makes only live partner listings bookable, never samples or hidden ones', () => {
+    const owned = { ownerId: '019b0000-0000-7000-8000-0000000000aa', isSample: false };
+    expect(toStayDto({ ...stay, ...owned }).bookable).toBe(true);
+    expect(toStayDto({ ...stay, ...owned, hiddenAt: t0 }).bookable).toBe(false);
+    expect(toStayDto({ ...stay, ...owned, published: false }).bookable).toBe(false);
+    expect(toExperienceDto({ ...experience, ...owned }).bookable).toBe(true);
+    expect(toGearDto({ ...gear, ...owned }).purchasable).toBe(true);
+    expect(toGearDto({ ...gear, ...owned, stock: 0 }).purchasable).toBe(false);
   });
 
   it('treats a malformed schedule as empty', () => {
@@ -128,12 +154,13 @@ function serviceWith(rows: { stay?: Stay[]; gear?: GearProduct[]; experience?: E
 }
 
 describe('ExploreService', () => {
-  it('lists only published rows, filtered by type and search, one extra for the cursor', async () => {
+  it('lists only visible rows, filtered by type and search, one extra for the cursor', async () => {
     const { prisma, service } = serviceWith({ stay: [stay] });
     const page = await service.stays(stayListQuerySchema.parse({ type: 'glamping', q: 'munnar', limit: '5' }));
     const args = prisma.stay.findMany.mock.calls[0]![0];
-    expect(args.where).toMatchObject({ published: true, type: 'GLAMPING' });
-    expect(args.where.OR).toHaveLength(4);
+    expect(args.where).toMatchObject({ published: true, hiddenAt: null, type: 'GLAMPING' });
+    expect(args.where.OR).toEqual([{ ownerId: null }, { owner: { status: 'ACTIVE' } }]);
+    expect(args.where.AND[1].OR).toHaveLength(4);
     expect(args.take).toBe(6);
     expect(page).toEqual({ items: [toStayDto(stay)], nextCursor: null });
   });
@@ -156,6 +183,6 @@ describe('ExploreService', () => {
     await expect(service.stay(stay.id)).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.gearProduct(gear.id)).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.experience(experience.id)).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.stay.findFirst.mock.calls[0]![0].where).toEqual({ id: stay.id, published: true });
+    expect(prisma.stay.findFirst.mock.calls[0]![0].where).toMatchObject({ id: stay.id, published: true, hiddenAt: null });
   });
 });

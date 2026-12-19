@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import { PARTNER_SITE_PATH, partnerSite } from './common/http/partner-site.js';
 import { env, isProduction } from './config/env.js';
 import { RedisIoAdapter } from './modules/realtime/redis-io.adapter.js';
 
@@ -16,6 +17,14 @@ export function configureApp(app: INestApplication): void {
   if (env.TRUST_PROXY > 0) express.set('trust proxy', env.TRUST_PROXY);
   express.disable('x-powered-by');
   express.useBodyParser('json', { limit: '2mb' }); // GPS batches are the largest JSON bodies
+  // Image bytes for PUT /media/:id/file (the partner website's uploads). Only these types are read as raw bytes.
+  express.useBodyParser('raw', { type: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'], limit: env.MEDIA_MAX_IMAGE_BYTES + 1024 });
+
+  // The partner website, with its own security headers (registered before helmet; see partner-site.ts).
+  const site = partnerSite(undefined, [env.MEDIA_CDN_URL, env.S3_ENDPOINT]);
+  if (site) {
+    express.use(PARTNER_SITE_PATH, site);
+  }
 
   app.setGlobalPrefix(API_PREFIX, { exclude: ['health', 'ready', 'verify-email', 'reset-password', 'privacy', 'terms', 'delete-account'] });
   app.use(

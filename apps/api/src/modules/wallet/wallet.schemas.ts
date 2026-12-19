@@ -20,7 +20,7 @@ export const kycSubmitSchema = z.object({
 });
 export type KycSubmitInput = z.infer<typeof kycSubmitSchema>;
 
-export const ledgerSources = ['subscription', 'ads', 'payout', 'adjustment'] as const;
+export const ledgerSources = ['subscription', 'ads', 'marketplace', 'payout', 'adjustment'] as const;
 export const ledgerQuerySchema = pageQuerySchema.extend({ source: z.enum(ledgerSources).optional() });
 export type LedgerQuery = z.infer<typeof ledgerQuerySchema>;
 
@@ -86,7 +86,7 @@ export const adminPayoutsQuery = pageQuerySchema.extend({
   creatorId: z.uuid().optional(),
 });
 export const adminPaymentsQuery = pageQuerySchema.extend({
-  purpose: z.enum(['subscription']).optional(),
+  purpose: z.enum(['subscription', 'booking']).optional(),
   status: z.enum(['created', 'paid', 'failed', 'partiallyRefunded', 'refunded', 'disputed', 'chargeback']).optional(),
   payerId: z.uuid().optional(),
   creatorId: z.uuid().optional(),

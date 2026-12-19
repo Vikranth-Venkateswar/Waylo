@@ -201,8 +201,9 @@ export function DetailSection({ title, children, style }: { title: string; child
 }
 
 /**
- * Bottom price bar. No booking or payment provider is connected yet, so the
- * action is always shown disabled with the reason; nothing pretends to succeed.
+ * Bottom price bar for listings that can't be booked or bought (sample
+ * listings, and everything in demo mode): the action is shown disabled with
+ * the reason; nothing pretends to succeed. Real partner listings use `BookBar`.
  */
 export function ComingSoonBar({ price, priceSuffix, actionLabel, note }: { price: string; priceSuffix?: string; actionLabel: string; note: string }) {
   const t = useTheme();

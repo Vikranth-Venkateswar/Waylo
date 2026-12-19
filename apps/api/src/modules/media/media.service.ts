@@ -113,6 +113,24 @@ export class MediaService {
     return this.toDto(await this.own(userId, mediaId));
   }
 
+  /**
+   * Upload through the API instead of the presigned URL, for web pages (the
+   * partner website) where a browser cannot PUT to the bucket without a CORS
+   * rule on it. Images only; the bytes are checked by `completeUpload` exactly
+   * as for a presigned upload.
+   */
+  async uploadDirect(userId: string, mediaId: string, body: unknown, contentType: string | undefined): Promise<OwnMediaDto> {
+    const media = await this.own(userId, mediaId);
+    if (media.status !== 'PENDING') return this.toDto(media);
+    if (media.type !== 'IMAGE') throw bad('images_only', 'Only images can be uploaded this way');
+    if (!Buffer.isBuffer(body) || body.length === 0) throw bad('empty_file', 'Send the image bytes as the request body, with its Content-Type');
+    if (body.length > this.maxBytes('image')) {
+      throw new PayloadTooLargeException({ statusCode: 413, error: 'Payload Too Large', code: 'file_too_large', message: `File is too large (limit ${Math.floor(this.maxBytes('image') / 1024 / 1024)} MB)` });
+    }
+    await this.storage.put(media.storageKey, body, contentType ?? media.contentType ?? 'application/octet-stream');
+    return this.completeUpload(userId, mediaId);
+  }
+
   async get(userId: string, mediaId: string): Promise<OwnMediaDto> {
     return this.toDto(await this.own(userId, mediaId));
   }
