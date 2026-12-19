@@ -3,7 +3,7 @@
  * so the wire format can be reconciled with the backend in one place.
  */
 import type { ActivitiesRemote, StopPayload } from '../../tracking/sync';
-import type { RawSample } from '../../tracking/types';
+import type { RawSample, TripDestination } from '../../tracking/types';
 import type { Activity, ActivitySegment, ActivityStats, ActivityStop, ActivityType, LatLng, PersonalRecord, StopCategory, Visibility } from '../../types/models';
 import { mapMedia, mapUserSummary, type MediaDto, type UserSummaryDto } from './dto';
 import { http } from './index';
@@ -128,7 +128,7 @@ const toStopBody = (s: Partial<StopPayload>) => ({
 /* ───────── Calls ───────── */
 
 export const activitiesApi = {
-  create: (input: { clientId: string; type: string; title?: string; visibility?: string; groupId?: string }) =>
+  create: (input: { clientId: string; type: string; title?: string; visibility?: string; groupId?: string; destination?: TripDestination }) =>
     http.post<ActivityDto>('/activities', { ...input, source: 'device' }),
   transition: (id: string, kind: 'start' | 'pause' | 'resume' | 'discard', at: number) => http.post<ActivityDto>(`/activities/${id}/${kind}`, { at }),
   finish: (id: string, input: { at: number; title?: string; visibility?: string }) => http.post<ActivityDto>(`/activities/${id}/finish`, input, { timeoutMs: 60_000 }),
@@ -139,7 +139,7 @@ export const activitiesApi = {
   byUser: (userId: string, query?: { limit?: number; cursor?: string; type?: string }) =>
     http.get<Page<ActivityDto>>(`/users/${userId}/activities`, { query: { limit: 50, ...query } }),
   feed: (query?: { limit?: number; cursor?: string; scope?: 'all' | 'following' }) => http.get<Page<ActivityDto>>('/activities/feed', { query: { limit: 30, ...query } }),
-  update: (id: string, patch: { title?: string; description?: string | null; visibility?: string }) => http.patch<ActivityDto>(`/activities/${id}`, patch),
+  update: (id: string, patch: { title?: string; description?: string | null; visibility?: string; destination?: TripDestination | null }) => http.patch<ActivityDto>(`/activities/${id}`, patch),
   remove: (id: string) => http.delete<void>(`/activities/${id}`),
   addStop: (id: string, stop: StopPayload) => http.post<{ id: string }>(`/activities/${id}/stops`, toStopBody(stop)),
   updateStop: (id: string, stopId: string, stop: Partial<StopPayload>) => {
@@ -171,6 +171,9 @@ export const activitiesRemote: ActivitiesRemote = {
   uploadPoints: async (id, samples) => {
     const res = await activitiesApi.uploadPoints(id, samples);
     return { lastSeq: res?.lastSeq };
+  },
+  setDestination: async (id, destination) => {
+    await activitiesApi.update(id, { destination });
   },
   addStop: (id, stop) => activitiesApi.addStop(id, stop),
   updateStop: async (id, stopId, stop) => {

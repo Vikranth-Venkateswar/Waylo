@@ -7,6 +7,7 @@ import {
   BottomSheet,
   Button,
   ConfirmDialog,
+  DestinationSheet,
   EmptyState,
   Header,
   Icon,
@@ -27,6 +28,7 @@ import {
 } from '../../components';
 import type { ScreenProps } from '../../navigation/types';
 import { sessionPosition, sessionTrail, type SessionStop } from '../../services/sim/recording';
+import { useGroup } from '../../hooks/queries';
 import { useActivityStore } from '../../stores/activityStore';
 import type { TrackingIssue } from '../../tracking/engine';
 import { openAppSettings } from '../../tracking/permissions';
@@ -43,6 +45,7 @@ import {
   stopCategoryLabels,
   usesPace,
 } from '../../utils/format';
+import { haversineKm } from '../../utils/geo';
 import { SIM_RATES, StopEditorSheet, type StopDraft } from './components/shared';
 
 /** What the rider is told when real GPS recording is impaired. Shown in place of the simulator badge. */
@@ -139,6 +142,10 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
   const [finishOpen, setFinishOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [stopsOpen, setStopsOpen] = useState(false);
+  const [destOpen, setDestOpen] = useState(false);
+  // A group ride's destination can change during the ride (organiser): follow the ride, not the copy taken at the start.
+  const { group: rideGroup } = useGroup(session?.live && session.mode === 'group' ? (session.groupId ?? '') : '');
+  const setLiveDestination = useActivityStore((s) => s.setLiveDestination);
   const [addOpen, setAddOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [editing, setEditing] = useState<SessionStop | null>(null);
@@ -200,7 +207,17 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
   const movingAvgKmh = session.movingSec > 0 ? (session.distanceKm / session.movingSec) * 3600 : 0;
   const fmt = (kmh: number) => (pace ? formatPace(kmh) : formatSpeed(kmh));
   const unit = pace ? '/km' : 'km/h';
-  const remainingKm = Math.max(0, session.planKm - session.distanceKm);
+  // Live: no planned route exists, so distance left is the straight line from here to the destination.
+  const destCoord = live ? (rideGroup?.destinationCoord ?? session.destinationCoord) : undefined;
+  const destName = live && rideGroup ? rideGroup.destinationName : session.destinationName;
+  const hasDest = session.hasDestination || !!rideGroup;
+  const remainingKm = live ? (destCoord && position ? haversineKm(position, destCoord) : null) : Math.max(0, session.planKm - session.distanceKm);
+  const arrived = session.arrived || (!!live && remainingKm !== null && remainingKm < 0.15);
+  const changeDestination = () => {
+    // A group ride's destination belongs to the ride: the organiser changes it on the ride page.
+    if (session.mode === 'group' && session.groupId) navigation.navigate('GroupDashboard', { groupId: session.groupId });
+    else setDestOpen(true);
+  };
 
   const acc = session.gpsAccuracyM;
   // Real GPS is rarely better than ±5 m, so live recordings use wider bands than the simulator.
@@ -223,6 +240,7 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
   const markers: MapMarker[] = [
     ...(startCoord ? [{ id: 'start', coord: startCoord, kind: 'start' as const }] : []),
     ...(session.hasDestination && !live ? [{ id: 'end', coord: plan[plan.length - 1], kind: 'end' as const, label: session.destinationName }] : []),
+    ...(destCoord ? [{ id: 'end', coord: destCoord, kind: 'end' as const, label: destName }] : []),
     ...session.stops.map((s) => ({ id: s.id, coord: s.coord, kind: 'stop' as const, icon: STOP_ICONS[s.category], color: STOP_COLORS[s.category] })),
     ...(session.pendingStop ? [{ id: 'pending', coord: session.pendingStop.coord, kind: 'stop' as const, color: c.warning }] : []),
     ...(position ? [{ id: 'me', coord: position, kind: 'me' as const, color: paused ? c.warning : typeColor }] : []),
@@ -374,7 +392,7 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
         </View>
       </Animated.View>
 
-      {session.arrived && !prompt ? (
+      {arrived && !prompt ? (
         <View style={[{ position: 'absolute', left: 12, right: 12, bottom: panelH + 12, borderRadius: t.radius.lg, backgroundColor: c.elevated, borderWidth: 1.5, borderColor: c.success, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, t.shadow.floating]}>
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.successSoft, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="flag" size={18} color="success" />
@@ -382,7 +400,7 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
           <View style={{ flex: 1 }}>
             <Text variant="title">You have arrived</Text>
             <Text variant="bodySm" color="textSecondary" numberOfLines={1}>
-              {session.destinationName ?? 'End of route'} · finish to save
+              {destName ?? 'End of route'} · finish to save
             </Text>
           </View>
           <Button label="Finish" size="sm" onPress={() => setFinishOpen(true)} />
@@ -436,7 +454,19 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
           <Metric compact label="Stopped" value={formatClock(session.stoppedSec)} />
         </View>
 
-        {session.hasDestination ? (
+        {live ? (
+          <PressableScale onPress={changeDestination} scaleTo={0.98} accessibilityLabel={hasDest ? 'Change destination' : 'Add destination'} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: compact ? 8 : 12, paddingVertical: 6 }}>
+            <Icon name="flag-outline" size={15} color="textSecondary" />
+            <Text variant="caption" color={hasDest ? 'textSecondary' : 'textMuted'} numberOfLines={2} style={{ flex: 1 }}>
+              {hasDest
+                ? `To ${destName}${remainingKm !== null ? ` · ${formatDistance(remainingKm, remainingKm >= 10 ? 0 : 1)} km away (straight line)` : ''}`
+                : 'No destination · just recording'}
+            </Text>
+            <Text variant="label" color="primary">
+              {session.mode === 'group' ? 'Ride' : hasDest ? 'Change' : 'Add'}
+            </Text>
+          </PressableScale>
+        ) : session.hasDestination && remainingKm !== null ? (
           <View style={{ marginTop: compact ? 8 : 12 }}>
             <ProgressBar progress={session.progress} color={typeColor} height={5} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
@@ -549,6 +579,17 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
           if (editing) removeStop(editing.id);
           toast('Stop removed');
         }}
+      />
+
+      <DestinationSheet
+        visible={destOpen}
+        onClose={() => setDestOpen(false)}
+        current={session.destinationName}
+        onSave={async (p) => {
+          await setLiveDestination({ name: p.name, latitude: p.coord.latitude, longitude: p.coord.longitude });
+          toast(`Heading to ${p.name}`, 'success');
+        }}
+        onRemove={() => setLiveDestination(null)}
       />
 
       <BottomSheet visible={stopsOpen} onClose={() => setStopsOpen(false)} title="Stops on this activity" subtitle={`${session.stops.length} recorded · tap to edit`} scroll>

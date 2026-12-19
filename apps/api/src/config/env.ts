@@ -17,6 +17,8 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   /** Public base URL of this API, used in emailed links. */
   APP_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
+  /** Contact address shown on the public privacy, terms and account-deletion pages. */
+  SUPPORT_EMAIL: optionalString,
   /** Comma-separated browser origins allowed by CORS (the admin dashboard). */
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   /** Number of proxy hops in front of the API (1 behind an AWS load balancer). */

@@ -14,6 +14,7 @@ import {
   ListRow,
   MapCanvas,
   OptionRow,
+  PlaceField,
   PressableScale,
   Screen,
   SegmentedControl,
@@ -35,6 +36,7 @@ import { getReadiness, openAppSettings, requestBackground, requestForeground, st
 import { useTheme } from '../../theme';
 import type { ActivityType, Visibility } from '../../types/models';
 import { ACTIVITY_TYPES, activityLabels, activityVerbs, formatDateTime, formatDistance } from '../../utils/format';
+import type { Place } from '../../utils/places';
 import { SimRateChips, VisibilitySheet } from './components/shared';
 
 const STATUS_ROWS: { title: string; subtitle: string; icon: IconName; value: string }[] = [
@@ -114,6 +116,8 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
   const [groupId, setGroupId] = useState<string | undefined>(params?.groupId);
   const [routeKey, setRouteKey] = useState<RouteKey | undefined>(undefined);
   const [title, setTitle] = useState('');
+  // Live mode: the rider enters where they are heading (never a preset route). Changeable during the trip.
+  const [destination, setDestination] = useState<Place | null>(null);
   const [visibility, setVisibility] = useState<Visibility>(defaultVisibility);
   const [visSheet, setVisSheet] = useState(false);
 
@@ -143,6 +147,12 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
         mode,
         groupId: mode === 'group' ? groupId : undefined,
         visibility,
+        destination:
+          mode === 'solo' && destination
+            ? { name: destination.name, latitude: destination.coord.latitude, longitude: destination.coord.longitude }
+            : mode === 'group' && group
+              ? { name: group.destinationName, latitude: group.destinationCoord.latitude, longitude: group.destinationCoord.longitude }
+              : null,
       });
       navigation.replace('LiveTracking');
     } catch {
@@ -330,7 +340,31 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
           ) : null}
         </View>
 
-        {/* Destination */}
+        {/* Live mode: start where you are, head where you choose */}
+        {isLiveMode && mode === 'solo' ? (
+          <View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <Text variant="h3">Route</Text>
+              <Badge label="Change any time" />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, marginBottom: 14 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.colors.success }} />
+              <View style={{ flex: 1 }}>
+                <Text variant="caption" color="textSecondary">
+                  Start
+                </Text>
+                <Text variant="bodyMedium">Your current location</Text>
+              </View>
+              <Icon name="locate" size={18} color="textSecondary" />
+            </View>
+            <PlaceField kind="end" label="Destination" placeholder="Where are you heading?" value={destination} onChange={setDestination} />
+            <Text variant="caption" color="textMuted" style={{ marginTop: 8 }}>
+              Optional. You can add or change the destination during the trip.
+            </Text>
+          </View>
+        ) : null}
+
+        {/* Destination (demo sample routes) */}
         {isLiveMode ? null : (
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>

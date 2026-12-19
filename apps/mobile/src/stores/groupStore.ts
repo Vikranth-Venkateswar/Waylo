@@ -77,6 +77,8 @@ export interface GroupState {
   /** Set when an emergency alert could not be sent. */
   emergencyError: string;
   createGroupLive: (input: CreateGroupInput) => Promise<Group>;
+  /** Organiser: change where the ride ends, before or during the ride. Members are told and their maps update. */
+  changeDestination: (groupId: string, place: Place) => Promise<Group>;
   joinByCode: (code: string) => Promise<Group>;
   declineInvite: (groupId: string) => void;
   cancelRide: (groupId: string) => void;
@@ -336,6 +338,9 @@ export const useGroupStore = create<GroupState>()(
         emergencyNotice: '',
         emergencyError: '',
         createGroupLive: async (input) => get().createGroup(input),
+        changeDestination: async () => {
+          throw new Error('Changing the destination needs a connection to the server');
+        },
         joinByCode: async () => {
           throw new Error('Invite codes need a connection to the server');
         },

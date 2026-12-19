@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { activityTypeSchema, latSchema, lngSchema, visibilitySchema } from '../../common/http/schemas.js';
 
+/** Where the rider is heading. Chosen by the rider; never a preset route. */
+const destinationSchema = z.object({ name: z.string().trim().min(1).max(160), latitude: latSchema, longitude: lngSchema });
+
 /** A client timestamp: epoch milliseconds or an ISO-8601 string. */
 const timestamp = z.union([z.number().int().positive(), z.iso.datetime({ offset: true })]).transform((v) => new Date(v));
 const optNum = z.number().finite().nullish();
@@ -12,7 +15,7 @@ export const createActivitySchema = z.object({
   title: z.string().trim().max(120).optional(),
   description: z.string().trim().max(2000).optional(),
   visibility: visibilitySchema.optional(),
-  destination: z.object({ name: z.string().trim().min(1).max(160), latitude: latSchema, longitude: lngSchema }).optional(),
+  destination: destinationSchema.optional(),
   /** Set when the activity is this user's part of a group ride. */
   groupId: z.uuid().optional(),
   /** Create as DRAFT (still being set up) instead of READY. */
@@ -41,6 +44,8 @@ export const updateActivitySchema = z
     description: z.string().trim().max(2000).nullable(),
     visibility: visibilitySchema,
     type: activityTypeSchema,
+    /** Change or clear (null) the destination, also while recording. */
+    destination: destinationSchema.nullable(),
   })
   .partial();
 export type UpdateActivityInput = z.infer<typeof updateActivitySchema>;

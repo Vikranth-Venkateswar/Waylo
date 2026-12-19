@@ -352,7 +352,14 @@ export class GroupsService {
     const row = await this.organiserRow(userId, groupId);
     if (row.status === 'COMPLETED' || row.status === 'CANCELLED') throw fail(409, 'group_closed', 'This ride is over and can no longer be changed');
     const routeChanged = input.startCoord !== undefined || input.destinationCoord !== undefined || input.checkpoints !== undefined || input.activityType !== undefined;
-    if (routeChanged && row.status !== 'UPCOMING') throw fail(409, 'group_live', 'The route cannot be changed once the ride has started');
+    // Once the ride is under way only the destination may change (riders decide on the road where to end).
+    const destinationOnly = input.startCoord === undefined && input.checkpoints === undefined && input.activityType === undefined && input.startName === undefined;
+    if (routeChanged && row.status !== 'UPCOMING' && !(row.status === 'LIVE' && destinationOnly)) {
+      throw fail(409, 'group_live', 'Only the destination can be changed once the ride has started');
+    }
+    if (row.status === 'LIVE' && input.destinationCoord !== undefined && input.destinationName === undefined) {
+      throw new BadRequestException('Give the new destination a name');
+    }
     if (input.participantLimit !== undefined && input.participantLimit < row.members.filter((m) => m.status === 'JOINED').length) {
       throw new BadRequestException('The limit cannot be lower than the number of people already in the ride');
     }
@@ -394,8 +401,14 @@ export class GroupsService {
     if (input.name && input.name !== row.name && row.conversationId) await this.conversations.renameRide(row.conversationId, input.name);
 
     const timeChanged = input.scheduledAt !== undefined && new Date(input.scheduledAt).getTime() !== row.scheduledAt.getTime();
+    const destinationChanged = input.destinationCoord !== undefined && input.destinationName !== undefined;
     if (timeChanged || routeChanged) {
-      await this.tellMembers(row, userId, timeChanged ? `changed the start time of ${input.name ?? row.name}` : `updated the route of ${input.name ?? row.name}`, 'group');
+      const what = timeChanged
+        ? `changed the start time of ${input.name ?? row.name}`
+        : destinationChanged && !input.startCoord && !input.checkpoints
+          ? `changed the destination of ${input.name ?? row.name} to ${input.destinationName}`
+          : `updated the route of ${input.name ?? row.name}`;
+      await this.tellMembers(row, userId, what, 'group');
     }
     this.changed(row);
     return this.get(userId, groupId);

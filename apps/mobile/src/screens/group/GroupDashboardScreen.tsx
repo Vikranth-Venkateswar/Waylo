@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  DestinationSheet,
   Divider,
   EmptyState,
   GROUP_STATUS_META,
@@ -53,6 +54,7 @@ export function GroupDashboardScreen({ route, navigation }: ScreenProps<'GroupDa
   const { requestToJoin, cancelRequest, leaveGroup, answerRequest, removeParticipant, startRide, completeRide, deleteGroup } = useGroupStore.getState();
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [share, setShare] = useState(false);
+  const [destOpen, setDestOpen] = useState(false);
 
   const routes = useMemo(() => (group ? [groupRoute(group, t)] : []), [group, t]);
   const markers = useMemo(
@@ -336,6 +338,11 @@ export function GroupDashboardScreen({ route, navigation }: ScreenProps<'GroupDa
             <InfoLine icon="flag-outline" label="Destination" value={group.destinationName} />
             <InfoLine icon="resize-outline" label="Distance" value={`${formatDistance(group.distanceKm)} km planned`} />
           </View>
+          {isLiveMode && isOrganiser && !isCompleted && group.status !== 'cancelled' ? (
+            <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
+              <Button label="Change destination" icon="flag-outline" variant="outline" size="sm" full onPress={() => setDestOpen(true)} />
+            </View>
+          ) : null}
         </Card>
 
         {group.checkpoints.length > 0 ? (
@@ -453,6 +460,21 @@ export function GroupDashboardScreen({ route, navigation }: ScreenProps<'GroupDa
         icon="alert-circle-outline"
         onConfirm={runConfirm}
         onCancel={() => setConfirm(null)}
+      />
+      <DestinationSheet
+        visible={destOpen}
+        onClose={() => setDestOpen(false)}
+        current={group.destinationName}
+        note={isLive ? 'Everyone in the ride gets a notification and their live map updates to the new destination.' : 'Everyone who joined gets a notification.'}
+        onSave={async (p) => {
+          try {
+            await useGroupStore.getState().changeDestination(groupId, p);
+            toast(`Destination changed to ${p.name}`, 'success');
+          } catch (e) {
+            toast(e instanceof Error && e.message ? e.message : 'Could not change the destination', 'danger');
+            throw e;
+          }
+        }}
       />
       <ShareSheet
         visible={share}

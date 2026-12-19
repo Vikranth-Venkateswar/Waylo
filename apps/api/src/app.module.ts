@@ -22,6 +22,7 @@ import { MediaModule } from './modules/media/media.module.js';
 import { AdsModule } from './modules/ads/ads.module.js';
 import { CommunitiesModule } from './modules/communities/communities.module.js';
 import { ExploreModule } from './modules/explore/explore.module.js';
+import { LegalModule } from './modules/legal/legal.module.js';
 import { ModerationModule } from './modules/moderation/moderation.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
@@ -77,6 +78,7 @@ import { ObserveModule } from './observe.js';
     AdsModule,
     CommunitiesModule,
     ExploreModule,
+    LegalModule,
     ModerationModule,
     AdminModule,
     MonetisationModule,

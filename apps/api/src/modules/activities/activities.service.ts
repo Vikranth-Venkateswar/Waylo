@@ -230,6 +230,13 @@ export class ActivitiesService {
         ...(input.description !== undefined ? { description: input.description || null } : {}),
         ...(input.visibility ? { visibility: apiToEnum<Visibility>(input.visibility) } : {}),
         ...(typeChanged ? { type } : {}),
+        ...(input.destination !== undefined
+          ? {
+              destinationName: input.destination?.name ?? null,
+              destinationLat: input.destination?.latitude ?? null,
+              destinationLng: input.destination?.longitude ?? null,
+            }
+          : {}),
       },
     });
     // Thresholds depend on the type, so a finished activity is derived again.

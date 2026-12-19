@@ -16,7 +16,7 @@
  *    called again after sign-in. A permanent rejection marks the activity and
  *    keeps its data on the device.
  */
-import type { LocalActivity, LocalStop, PendingOp, RawSample, SyncState, TrackingStore } from './types';
+import type { LocalActivity, LocalStop, PendingOp, RawSample, SyncState, TrackingStore, TripDestination } from './types';
 
 export interface RemoteError {
   status: number;
@@ -36,7 +36,9 @@ export interface StopPayload {
 
 /** The server calls the queue needs. Implemented by services/http/activities.ts. */
 export interface ActivitiesRemote {
-  create(input: { clientId: string; type: string; title?: string; visibility?: string; groupId?: string }): Promise<{ id: string; lastClientSeq?: number | null }>;
+  create(input: { clientId: string; type: string; title?: string; visibility?: string; groupId?: string; destination?: TripDestination }): Promise<{ id: string; lastClientSeq?: number | null }>;
+  /** Sets or clears (null) the destination of an activity, also while it is recording. */
+  setDestination(id: string, destination: TripDestination | null): Promise<void>;
   transition(id: string, kind: 'start' | 'pause' | 'resume', at: number): Promise<void>;
   finish(id: string, input: { at: number; title?: string; visibility?: string }): Promise<void>;
   discard(id: string, at: number): Promise<void>;
@@ -283,6 +285,8 @@ export class SyncQueue {
         title: (p.title as string | undefined) ?? activity.title,
         visibility: (p.visibility as string | undefined) ?? activity.visibility,
         groupId: (p.groupId as string | undefined) ?? activity.groupId,
+        // The latest destination on the device; a later 'destination' op re-sends it harmlessly.
+        destination: activity.destination ?? undefined,
       });
       // The server may already hold points from an earlier, interrupted attempt.
       await save({ serverId: res.id, uploadedSeq: Math.max(getSync().uploadedSeq, typeof res.lastClientSeq === 'number' ? res.lastClientSeq : -1) });
@@ -331,6 +335,11 @@ export class SyncQueue {
         await tolerant(() => remote.updateStop(serverId, remoteId, stopPayload(stop)));
         return;
       }
+      case 'destination':
+        // Like stops, a destination is a convenience: a rejection never blocks the recording.
+        // The op carries no value: the device's current destination is what the server should have.
+        await tolerant(() => remote.setDestination(serverId, activity.destination ?? null));
+        return;
       case 'stopRemove': {
         const remoteId = getSync().stopServerIds[String(p.stopId)];
         if (!remoteId) return;

@@ -17,11 +17,13 @@ export function configureApp(app: INestApplication): void {
   express.disable('x-powered-by');
   express.useBodyParser('json', { limit: '2mb' }); // GPS batches are the largest JSON bodies
 
-  app.setGlobalPrefix(API_PREFIX, { exclude: ['health', 'ready', 'verify-email', 'reset-password'] });
+  app.setGlobalPrefix(API_PREFIX, { exclude: ['health', 'ready', 'verify-email', 'reset-password', 'privacy', 'terms', 'delete-account'] });
   app.use(
     helmet({
-      // The two emailed-link pages carry a small inline script and style.
-      contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'", "'unsafe-inline'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:'] } },
+      // The public pages (emailed links, legal, account deletion) carry a small inline script and style.
+      contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'", "'unsafe-inline'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:'],
+        // Production is served over HTTPS; on a plain-http dev server this directive would send the pages' fetch calls to https and fail.
+        upgradeInsecureRequests: isProduction ? [] : null } },
     }),
   );
   app.enableCors({

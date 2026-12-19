@@ -15,6 +15,7 @@ import { activitiesApi, mapActivity } from '../services/http/activities';
 import { queryClient } from '../services/queryClient';
 import { tracker } from '../tracking/engine';
 import { defaultActivityTitle, toProvisionalActivity, toSession } from '../tracking/session';
+import type { TripDestination } from '../tracking/types';
 import type { Activity, StopCategory, Visibility } from '../types/models';
 import { getMeSummary, getMyId, useAuthStore } from './authStore';
 import { useNotificationStore } from './notificationStore';
@@ -42,6 +43,8 @@ interface ActivityState {
   startLiveRecording: (opts: Omit<StartOptions, 'routeKey' | 'simRate'>) => Promise<void>;
   /** Live mode: ends the recording and returns it as measured on the phone; the upload continues in the background. */
   finishLiveRecording: () => Promise<Activity | null>;
+  /** Live mode: set, change or clear (null) the destination while recording. */
+  setLiveDestination: (destination: TripDestination | null) => Promise<void>;
   pauseRecording: () => void;
   resumeRecording: () => void;
   setSessionSimRate: (rate: number) => void;
@@ -118,8 +121,10 @@ export const useActivityStore = create<ActivityState>()(
             title: opts.title?.trim() || defaultActivityTitle(opts.type),
             visibility: opts.visibility,
             groupId: opts.groupId,
+            destination: opts.destination ?? null,
           });
         },
+        setLiveDestination: (destination) => tracker.setDestination(destination),
         finishLiveRecording: async () => {
           const snap = await tracker.finish();
           if (!snap) return null;

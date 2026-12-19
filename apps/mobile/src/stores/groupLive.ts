@@ -34,6 +34,7 @@ import { getReadiness, requestForeground } from '../tracking/permissions';
 import type { Group } from '../types/models';
 import { getMyId } from './authStore';
 import type { CreateGroupInput, GroupState } from './groupStore';
+import type { Place } from '../utils/places';
 import { toast } from './toastStore';
 
 type Set = (partial: Partial<GroupState> | ((s: GroupState) => Partial<GroupState>)) => void;
@@ -243,6 +244,11 @@ export function createLiveGroupActions(set: Set, get: Get): Partial<GroupState> 
       const group = putGroup(dto);
       refreshGroups();
       void queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      return group;
+    },
+    changeDestination: async (groupId: string, place: Place) => {
+      const group = putGroup(await groupsApi.update(groupId, { destinationName: place.name, destinationCoord: place.coord }));
+      refreshGroups(groupId);
       return group;
     },
     joinByCode: async (code: string) => {

@@ -13,7 +13,7 @@ import { createFilterState, filterSample, resetAnchor, type FilterState } from '
 import { applyFix, createLiveStats, deriveStats, type DerivedStats, type LiveStats } from './liveStats';
 import { profileFor, type TrackingProfile } from './profiles';
 import { createStopState, feedStop, openManualStop, type StopState } from './stopDetector';
-import type { LocalActivity, LocalStop, LocationFix, OpKind, RawSample, TrackingStore } from './types';
+import type { LocalActivity, LocalStop, LocationFix, OpKind, RawSample, TrackingStore, TripDestination } from './types';
 
 export interface RecorderDeps {
   store: TrackingStore;
@@ -31,6 +31,7 @@ export interface StartInput {
   title: string;
   visibility: Visibility;
   groupId?: string;
+  destination?: TripDestination | null;
 }
 
 export interface PendingStopInfo {
@@ -93,10 +94,12 @@ export class Recorder {
       pauses: [],
       stops: [],
       dismissedStops: [],
+      destination: input.destination ?? null,
     };
     const rec = new Recorder(activity, deps);
     await deps.store.saveActivity(activity);
     await rec.enqueue('create', now, { type: input.type, title: input.title, visibility: input.visibility, groupId: input.groupId });
+    // The create call carries the destination; later changes go up as 'destination' operations.
     await rec.enqueue('start', now);
     deps.onChange?.();
     return rec;
@@ -274,6 +277,16 @@ export class Recorder {
       this.activeStopId = null;
       await this.save();
       await this.enqueue('discard', now);
+    });
+  }
+
+  /** Sets, changes or clears (null) where the rider is heading. Works while recording or paused. */
+  setDestination(destination: TripDestination | null): Promise<void> {
+    return this.run(async () => {
+      if (!this.isActive) return;
+      this.activity.destination = destination;
+      await this.save();
+      await this.enqueue('destination', this.deps.now());
     });
   }
 

@@ -199,6 +199,21 @@ describe('Activities and GPS engine (e2e)', () => {
       expect((await api(owner).get('/activities/active').expect(200)).body.activity).toBeNull();
     });
 
+    it('lets the rider set, change and clear the destination while recording', async () => {
+      const nandi = { name: 'Nandi Hills', latitude: 13.37, longitude: 77.68 };
+      const created = await api(owner).post('/activities', { type: 'motorcycle', destination: nandi }).expect(201);
+      const id = created.body.id;
+      expect(created.body.destination).toEqual(nandi);
+      await api(owner).post(`/activities/${id}/start`).expect(200);
+      const skandagiri = { name: 'Skandagiri', latitude: 13.42, longitude: 77.68 };
+      expect((await api(owner).patch(`/activities/${id}`, { destination: skandagiri }).expect(200)).body.destination).toEqual(skandagiri);
+      expect((await api(owner).patch(`/activities/${id}`, { destination: null }).expect(200)).body.destination).toBeUndefined();
+      await api(owner).patch(`/activities/${id}`, { destination: { name: '', latitude: 99, longitude: 0 } }).expect(400);
+      // Only the owner can change it.
+      await api(stranger).patch(`/activities/${id}`, { destination: nandi }).expect(404);
+      await api(owner).post(`/activities/${id}/discard`).expect(200);
+    });
+
     it('rejects invalid transitions with 409', async () => {
       const draft = (await api(owner).post('/activities', { type: 'cycling', draft: true }).expect(201)).body.id;
       const expect409 = async (id: string, action: string) => {

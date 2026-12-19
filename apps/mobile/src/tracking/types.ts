@@ -44,6 +44,13 @@ export interface LocalStop {
 }
 
 /** A recording as stored on the device. Written only by the recorder. */
+/** Where the rider is heading. Entered by the rider (never a preset route) and changeable while recording. */
+export interface TripDestination {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface LocalActivity {
   clientId: string;
   userId: string;
@@ -60,6 +67,8 @@ export interface LocalActivity {
   stops: LocalStop[];
   /** Arrival times of detected stops the rider chose to ignore (so they are not offered again). */
   dismissedStops: number[];
+  /** Optional destination; null or absent when the rider is just recording. */
+  destination?: TripDestination | null;
 }
 
 /** Upload progress for one activity. Written only by the sync queue. */
@@ -76,7 +85,7 @@ export interface SyncState {
 
 export const initialSyncState = (): SyncState => ({ uploadedSeq: -1, stopServerIds: {} });
 
-export type OpKind = 'create' | 'start' | 'pause' | 'resume' | 'finish' | 'discard' | 'stopAdd' | 'stopUpdate' | 'stopRemove';
+export type OpKind = 'create' | 'start' | 'pause' | 'resume' | 'finish' | 'discard' | 'stopAdd' | 'stopUpdate' | 'stopRemove' | 'destination';
 
 /** A server call that must eventually happen, in order, for one activity. */
 export interface PendingOp {

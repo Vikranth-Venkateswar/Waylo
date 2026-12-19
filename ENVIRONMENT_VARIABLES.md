@@ -25,6 +25,7 @@ The API validates all of its variables at startup (`apps/api/src/config/env.ts`)
 | `NODE_ENV` | `development`, `test`, `staging` or `production`. Production turns off `/docs` and the `.env` file | Optional | `development` | You choose | No |
 | `PORT` | Port the API listens on | Optional | `3000` | You choose | No |
 | `APP_PUBLIC_URL` | Public address of the API, used in emailed links | Optional locally; needed once emails go to real users | `http://localhost:3000` | Your domain, later | No |
+| `SUPPORT_EMAIL` | Contact address shown on the public `/privacy`, `/terms` and `/delete-account` pages. Without it the pages point people to Settings → Help in the app | Optional; needed for store listings | unset | An address on your domain, later | No |
 | `CORS_ORIGINS` | Comma-separated browser origins allowed to call the API (the admin dashboard) | Optional | `http://localhost:5173` | Address of the dashboard | No |
 | `TRUST_PROXY` | Number of proxies in front of the API (1 behind a load balancer) so rate limits see the real client address | Optional | `0` | Deployment setup | No |
 | `DATABASE_URL` | PostgreSQL connection string (database needs PostGIS and pg_trgm) | **Required** | — | Local Docker: `postgresql://waylo:waylo_dev_password@localhost:54329/waylo`. Cloud: your managed database | **Yes** |

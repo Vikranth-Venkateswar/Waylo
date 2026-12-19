@@ -20,6 +20,7 @@ import { uid } from '../../utils/format';
 import { densify } from '../mock/activityBuilder';
 import { ROUTES, type RouteKey } from '../mock/geoData';
 import type { LiveSessionInfo } from '../../tracking/session';
+import type { TripDestination } from '../../tracking/types';
 
 export const CRUISE_KMH: Record<ActivityType, number> = {
   motorcycle: 68,
@@ -83,6 +84,8 @@ export interface RecordingSession {
   routeKey?: RouteKey;
   startName: string;
   destinationName?: string;
+  /** Live mode: where the rider said they are heading (no planned route is drawn). */
+  destinationCoord?: LatLng;
   hasDestination: boolean;
   visibility: Visibility;
   startedAtMs: number;
@@ -126,6 +129,8 @@ export interface StartOptions {
   routeKey?: RouteKey;
   visibility: Visibility;
   simRate: number;
+  /** Live mode only: the destination the rider entered. */
+  destination?: TripDestination | null;
 }
 
 export function createSession(opts: StartOptions): RecordingSession {

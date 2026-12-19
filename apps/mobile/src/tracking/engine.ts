@@ -17,7 +17,7 @@ import { getReadiness } from './permissions';
 import { profileFor } from './profiles';
 import { Recorder, type RecorderSnapshot, type StartInput } from './recorder';
 import { SyncQueue, type SyncStatus } from './sync';
-import type { LocalStop, LocationFix, TrackingStore } from './types';
+import type { LocalStop, LocationFix, TrackingStore, TripDestination } from './types';
 
 export const LOCATION_TASK = 'waylo-activity-location';
 
@@ -460,6 +460,11 @@ class TrackingEngine {
   }
   removeStop(stopId: string) {
     return this.recorder?.removeStop(stopId) ?? Promise.resolve();
+  }
+  /** Sets, changes or clears where the rider is heading; synced in the background. */
+  async setDestination(destination: TripDestination | null) {
+    await this.recorder?.setDestination(destination);
+    this.kickSync();
   }
 
   /**

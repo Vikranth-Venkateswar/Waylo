@@ -231,7 +231,17 @@ describe('Group rides (REST)', () => {
     expect(started.body.status).toBe('live');
     expect(started.body.startedAt).toBeTruthy();
     await post(organiser, `${g.id}/start`).expect(409);
-    await t.http.patch(`/api/v1/groups/${g.id}`).set('Authorization', organiser.bearer).send({ destinationCoord: MID }).expect(409);
+    // Once under way only the destination can change, and it needs a name.
+    const patchRide = (u: TestUser, body: Record<string, unknown>) => t.http.patch(`/api/v1/groups/${g.id}`).set('Authorization', u.bearer).send(body);
+    await patchRide(organiser, { startCoord: MID, startName: 'Elsewhere' }).expect(409);
+    await patchRide(organiser, { destinationCoord: MID, checkpoints: [] }).expect(409);
+    await patchRide(organiser, { destinationCoord: MID }).expect(400);
+    await patchRide(rider, { destinationCoord: MID, destinationName: 'Kovalam' }).expect(403);
+    const before = await notifications(rider, 'GROUP_UPDATE');
+    const moved = await patchRide(organiser, { destinationCoord: MID, destinationName: 'Kovalam' }).expect(200);
+    expect(moved.body).toMatchObject({ status: 'live', destinationName: 'Kovalam', destinationCoord: MID, startCoord: START });
+    expect(moved.body.route).toEqual([START, MID]);
+    expect(await notifications(rider, 'GROUP_UPDATE')).toBe(before + 1);
     await t.http.delete(`/api/v1/groups/${g.id}`).set('Authorization', organiser.bearer).expect(409);
     const live = await t.http.get('/api/v1/groups?scope=mine&status=live').set('Authorization', rider.bearer).expect(200);
     expect(live.body.items.map((x: any) => x.id)).toEqual([g.id]);

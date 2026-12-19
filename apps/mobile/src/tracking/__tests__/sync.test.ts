@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { MemoryTrackingStore } from '../memoryStore';
 import { Recorder, type RecorderDeps } from '../recorder';
 import { SyncQueue, type ActivitiesRemote, type RemoteError, type SyncStatus } from '../sync';
-import type { RawSample } from '../types';
+import type { RawSample, TripDestination } from '../types';
 import { T0, last, standing, straight } from './helpers';
 
 /** A stand-in for the API that behaves like the real one: idempotent create, seq de-duplication, ordered lifecycle. */
 class FakeServer implements ActivitiesRemote {
-  activities = new Map<string, { id: string; clientId: string; status: string; points: Map<number, RawSample>; stops: Map<string, Record<string, unknown>>; finishedAt?: number; title?: string }>();
+  activities = new Map<string, { id: string; clientId: string; status: string; points: Map<number, RawSample>; stops: Map<string, Record<string, unknown>>; finishedAt?: number; title?: string; destination?: TripDestination | null }>();
   calls: string[] = [];
   /** Throw this for every call while set. */
   failWith: RemoteError | null = null;
@@ -30,11 +30,11 @@ class FakeServer implements ActivitiesRemote {
     return a;
   }
 
-  async create(input: { clientId: string; type: string; title?: string }) {
+  async create(input: { clientId: string; type: string; title?: string; destination?: TripDestination }) {
     this.gate('create');
     const existing = this.activities.get(input.clientId);
     if (existing) return { id: existing.id, lastClientSeq: existing.points.size ? Math.max(...existing.points.keys()) : null };
-    const a = { id: `srv-${++this.n}`, clientId: input.clientId, status: 'ready', points: new Map<number, RawSample>(), stops: new Map<string, Record<string, unknown>>(), title: input.title };
+    const a = { id: `srv-${++this.n}`, clientId: input.clientId, status: 'ready', points: new Map<number, RawSample>(), stops: new Map<string, Record<string, unknown>>(), title: input.title, destination: input.destination ?? null };
     this.activities.set(input.clientId, a);
     return { id: a.id, lastClientSeq: null };
   }
@@ -80,6 +80,10 @@ class FakeServer implements ActivitiesRemote {
     this.gate('stopUpdate');
     const a = this.byId(id);
     a.stops.set(stopId, { ...a.stops.get(stopId), ...stop });
+  }
+  async setDestination(id: string, destination: TripDestination | null) {
+    this.gate('destination');
+    this.byId(id).destination = destination;
   }
   async removeStop(id: string, stopId: string) {
     this.gate('stopRemove');
@@ -128,6 +132,58 @@ function setup(store = new MemoryTrackingStore(), server = new FakeServer()) {
 
 const OFFLINE: RemoteError = { status: 0, code: 'network_error' };
 const begin = (deps: RecorderDeps) => Recorder.start(deps, { userId: 'u1', type: 'motorcycle', title: 'Ride', visibility: 'private' });
+
+describe('SyncQueue destinations', () => {
+  const NANDI: TripDestination = { name: 'Nandi Hills', latitude: 13.37, longitude: 77.68 };
+  const SKANDAGIRI: TripDestination = { name: 'Skandagiri', latitude: 13.42, longitude: 77.68 };
+
+  it('creates the activity with the destination chosen at the start', async () => {
+    const s = setup();
+    await Recorder.start(s.deps, { userId: 'u1', type: 'motorcycle', title: 'Ride', visibility: 'private', destination: NANDI });
+    await s.queue.kick();
+    expect([...s.server.activities.values()][0].destination).toEqual(NANDI);
+    expect(s.server.calls).not.toContain('destination');
+  });
+
+  it('sends a change made while offline once back online, and clearing it too', async () => {
+    const s = setup();
+    const rec = await begin(s.deps);
+    await s.queue.kick();
+    s.server.failWith = OFFLINE;
+    await rec.setDestination(NANDI);
+    await rec.setDestination(SKANDAGIRI);
+    await s.queue.kick();
+    s.server.failWith = null;
+    await s.fireTimer();
+    const srv = [...s.server.activities.values()][0];
+    expect(srv.destination).toEqual(SKANDAGIRI);
+    expect((await s.store.getActivity(rec.activity.clientId))?.destination).toEqual(SKANDAGIRI);
+    await rec.setDestination(null);
+    await s.queue.kick();
+    expect(srv.destination).toBeNull();
+    expect(await s.store.listOps(rec.activity.clientId)).toHaveLength(0);
+  });
+
+  it('does not let a rejected destination block the recording', async () => {
+    const s = setup();
+    const rec = await begin(s.deps);
+    await s.queue.kick();
+    await rec.setDestination(NANDI);
+    s.server.failNext = [{ status: 400, code: 'validation_failed' }];
+    await rec.ingest(straight(5, 100, { dt: 2 }));
+    await s.queue.kick();
+    expect(s.failed).toEqual([]);
+    expect([...s.server.activities.values()][0].points.size).toBeGreaterThan(0);
+  });
+
+  it('ignores a destination change once the recording has ended', async () => {
+    const s = setup();
+    const rec = await begin(s.deps);
+    await rec.finish();
+    await rec.setDestination(NANDI);
+    expect(rec.activity.destination ?? null).toBeNull();
+  });
+});
 
 describe('SyncQueue', () => {
   it('uploads a whole recording in order: create → start → points → finish', async () => {

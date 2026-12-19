@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 import React, { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { openAppSettings, requestForeground, startBlocker } from '../../tracking/permissions';
 import { describePlace, describeSearchResult, uniquePlaces, type Place } from '../../utils/places';
@@ -11,6 +11,19 @@ import { Text } from '../ui/Text';
 
 const MAX_RESULTS = 4;
 
+/**
+ * Android's geocoder (used by expo-location) refuses to run until the app has
+ * location permission; iOS does not need it. Asks once when the rider first
+ * searches, and says whether search can go ahead.
+ */
+async function canSearch(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  const current = await Location.getForegroundPermissionsAsync();
+  if (current.granted) return true;
+  if (!current.canAskAgain) return false;
+  return (await Location.requestForegroundPermissionsAsync()).granted;
+}
+
 async function nameFor(coord: Place['coord'], fallback: string, searched = false): Promise<Place> {
   const parts = await Location.reverseGeocodeAsync(coord).catch(() => []);
   return { ...(searched ? describeSearchResult(parts[0], fallback) : describePlace(parts[0], fallback)), coord };
@@ -20,8 +33,8 @@ async function nameFor(coord: Place['coord'], fallback: string, searched = false
  * Lets the rider choose a real place: type a name or address and pick a
  * result, or (for a start point) use the phone's current position. Lookups use
  * the phone's own geocoder (Apple / Google on the device), so they cost nothing
- * and need no API key. Location permission is asked only when the rider taps
- * "Use my location".
+ * and need no API key. Location permission is asked when the rider taps "Use my
+ * location", and on Android also at the first search (its geocoder needs it).
  */
 export function PlaceField({
   label,
@@ -54,6 +67,11 @@ export function PlaceField({
     setMessage(null);
     setResults([]);
     try {
+      if (!(await canSearch())) {
+        setMessage('On Android, place search needs location access. Allow it for this app in Settings, then search again.');
+        void openAppSettings();
+        return;
+      }
       const found = (await Location.geocodeAsync(q)).slice(0, MAX_RESULTS);
       const places = uniquePlaces(await Promise.all(found.map((f) => nameFor({ latitude: f.latitude, longitude: f.longitude }, q, true))));
       if (places.length === 0) setMessage('No place found. Try adding the town or city, e.g. "Nandi Hills, Karnataka".');
