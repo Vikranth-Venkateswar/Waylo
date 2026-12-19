@@ -127,7 +127,6 @@ const IMAGES = [
   { key: 'sponsor-ad', label: 'Trailhead Gear', from: '#0b0f14', to: '#c6ff3d', purpose: 'ad' },
   { key: 'sponsor-logo', label: 'TG', from: '#c6ff3d', to: '#84cc16', square: true, purpose: 'ad' },
   { key: 'challenge-cover', label: 'Monsoon 100', from: '#1e3a8a', to: '#22d3ee', purpose: 'ad' },
-  { key: 'group-cover', label: 'Group ride', from: '#312e81', to: '#f97316', owner: 'arjun', purpose: 'cover' },
   { key: 'avatar-arjun', label: 'AM', from: '#3b82f6', to: '#8b5cf6', square: true, owner: 'arjun', purpose: 'avatar' },
   { key: 'avatar-priya', label: 'PN', from: '#10b981', to: '#3b82f6', square: true, owner: 'priya', purpose: 'avatar' },
   { key: 'avatar-kabir', label: 'KS', from: '#0ea5e9', to: '#22d3ee', square: true, owner: 'kabir', purpose: 'avatar' },
@@ -317,51 +316,14 @@ async function seedPosts(withMedia: boolean): Promise<void> {
   }
 }
 
-/* ───────────── Community and a group ride ───────────── */
+/* ───────────── Community (no sample group rides: rides are made by real riders) ───────────── */
 
-async function seedCommunityAndGroup(withMedia: boolean): Promise<void> {
+async function seedCommunity(): Promise<void> {
   const communityId = id('community:chennai-tourers');
   const community = { name: 'Chennai Weekend Tourers', description: 'Sunday rides out of Chennai. All bikes welcome, ATGATT.', activityType: 'MOTORCYCLE', isPrivate: false, ownerId: uid('arjun') } as const;
   await prisma.community.upsert({ where: { id: communityId }, update: community, create: { id: communityId, slug: 'chennai-weekend-tourers', ...community } });
   for (const [user, role] of [['arjun', 'OWNER'], ['kabir', 'MEMBER'], ['priya', 'MEMBER']] as const) {
     await prisma.communityMember.upsert({ where: { communityId_userId: { communityId, userId: uid(user) } }, update: { role }, create: { communityId, userId: uid(user), role } });
-  }
-
-  const groupId = id('group:pondy-ride');
-  const route = pathThrough([[12.983, 80.259], [12.617, 80.199], [12.25, 79.98], [11.934, 79.83]]);
-  const group = {
-    organiserId: uid('arjun'),
-    name: 'Sunday ride to Pondicherry',
-    description: 'Breakfast at Mahabalipuram, coffee in White Town. Demo ride from the seed script.',
-    activityType: 'MOTORCYCLE',
-    visibility: 'PUBLIC',
-    status: 'UPCOMING',
-    startName: 'Thiruvanmiyur, Chennai',
-    startLat: 12.983,
-    startLng: 80.259,
-    destinationName: 'Promenade Beach, Pondicherry',
-    destinationLat: 11.934,
-    destinationLng: 79.83,
-    scheduledAt: ahead(4 * DAY),
-    participantLimit: 12,
-    routePolyline: encodePolyline(route),
-    distanceM: Math.round(lengthM(route)),
-    communityId,
-    coverMediaId: withMedia ? mid('group-cover') : null,
-  } as const;
-  await prisma.group.upsert({ where: { id: groupId }, update: group, create: { id: groupId, inviteCode: 'SEEDPONDY', ...group } });
-  await prisma.$executeRaw`UPDATE "groups" SET "route" = ST_GeomFromText(${toLineStringWkt(route)}, 4326) WHERE "id" = ${groupId}::uuid`;
-  for (const [user, role] of [['arjun', 'ORGANISER'], ['kabir', 'MEMBER'], ['meera', 'MEMBER']] as const) {
-    await prisma.groupMember.upsert({
-      where: { groupId_userId: { groupId, userId: uid(user) } },
-      update: { role, status: 'JOINED' },
-      // Location sharing stays off: it is something each rider turns on themselves.
-      create: { groupId, userId: uid(user), role, status: 'JOINED', joinedAt: new Date(), sharingLocation: false },
-    });
-  }
-  for (const [position, name, lat, lng, stop] of [[0, 'Mahabalipuram breakfast stop', 12.617, 80.199, 40], [1, 'Marakkanam fuel stop', 12.25, 79.98, 15]] as const) {
-    const data = { name, lat, lng, plannedStopMin: stop, distanceM: Math.round(lengthM(route.filter((p) => p.latitude >= lat))) };
-    await prisma.groupCheckpoint.upsert({ where: { groupId_position: { groupId, position } }, update: data, create: { groupId, position, ...data } });
   }
 }
 
@@ -465,7 +427,7 @@ async function main(): Promise<void> {
   if (withMedia) console.log(`  ✓ ${IMAGES.length} demo images`);
   await step(`${ACTIVITIES.length} simulated activities with routes`, seedActivities);
   await step(`${POSTS.length} posts, ${LIKES.length} likes, ${COMMENTS.length} comments`, () => seedPosts(withMedia));
-  await step('1 community, 1 upcoming group ride with 2 checkpoints', () => seedCommunityAndGroup(withMedia));
+  await step('1 community', () => seedCommunity());
   await step('1 sponsor, 2 campaigns, 3 ads (1 draft), 2 sponsored events', () => seedSponsorship(withMedia));
   await step('1 open report', seedReport);
   await step('counters', recount);
