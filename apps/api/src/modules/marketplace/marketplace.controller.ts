@@ -7,6 +7,8 @@ import { Roles } from '../../common/auth/roles.js';
 import { type PageQuery, pageQuerySchema } from '../../common/http/pagination.js';
 import { uuidSchema } from '../../common/http/schemas.js';
 import { AdminMarketplaceService } from './admin-marketplace.service.js';
+import { AnalyticsService } from './analytics.service.js';
+import type { AnalyticsRange } from './analytics.types.js';
 import { BookingsService } from './bookings.service.js';
 import { GearOrdersService } from './gear-orders.service.js';
 import {
@@ -47,6 +49,7 @@ import {
 import { PartnerService } from './partner.service.js';
 
 const id = { schema: uuidSchema };
+const analyticsQuerySchema = z.object({ range: z.enum(['7d', '30d', '90d', '12m']).default('30d') });
 const listQuerySchema = pageQuerySchema.extend({ q: z.string().trim().max(60).optional() });
 type ListQuery = z.infer<typeof listQuerySchema>;
 
@@ -64,7 +67,15 @@ export class PartnerController {
     private readonly partner: PartnerService,
     private readonly bookings: BookingsService,
     private readonly orders: GearOrdersService,
+    private readonly analytics: AnalyticsService,
   ) {}
+
+  /** Revenue, bookings, views and conversion for a period, with the previous period for comparison. */
+  @Get('analytics')
+  async report(@CurrentUser('id') userId: string, @Query({ schema: analyticsQuerySchema }) q: { range: AnalyticsRange }) {
+    await this.partner.requirePartner(userId);
+    return this.analytics.report(userId, q.range);
+  }
 
   @Get('me')
   me(@CurrentUser('id') userId: string) {

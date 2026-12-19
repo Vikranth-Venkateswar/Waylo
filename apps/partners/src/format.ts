@@ -59,3 +59,66 @@ export function addDays(date: string, days: number): string {
 export const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
+
+/** Short money for chart axes and tiles: ₹950, ₹12.5K, ₹3.2L, ₹1.4Cr (Indian units). */
+export function inrShort(minor: number | null | undefined): string {
+  const r = (minor ?? 0) / 100;
+  const a = Math.abs(r);
+  const sign = r < 0 ? '−' : '';
+  const trim = (n: number) => (n >= 100 ? Math.round(n).toString() : n.toFixed(1).replace(/\.0$/, ''));
+  if (a >= 1e7) return `${sign}₹${trim(a / 1e7)}Cr`;
+  if (a >= 1e5) return `${sign}₹${trim(a / 1e5)}L`;
+  if (a >= 1e3) return `${sign}₹${trim(a / 1e3)}K`;
+  return `${sign}₹${Math.round(a).toLocaleString('en-IN')}`;
+}
+
+/** 0..1 → "12.5%"; null → "—". */
+export function pct(rate: number | null | undefined, digits = 1): string {
+  if (rate === null || rate === undefined || Number.isNaN(rate)) return '—';
+  const v = rate * 100;
+  return `${v.toLocaleString('en-IN', { maximumFractionDigits: v !== 0 && Math.abs(v) < 10 ? digits : Math.min(digits, 1) })}%`;
+}
+
+/** 'YYYY-MM-DD' → "12 Jan" (or "Jan 2027" for month buckets). */
+export function dayShort(date: string, bucket: 'day' | 'week' | 'month' = 'day'): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return date;
+  if (bucket === 'month') return d.toLocaleDateString('en-IN', { timeZone: 'UTC', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+}
+
+/** Days from today (India) to a date; negative in the past. */
+export function daysFromToday(date: string): number {
+  return Math.round((new Date(`${date}T00:00:00Z`).getTime() - new Date(`${todayIst()}T00:00:00Z`).getTime()) / 86_400_000);
+}
+
+/** Relative time for notifications: "just now", "5 min ago", "3 h ago", else a date. */
+export function ago(iso: string): string {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 7 * 86_400) return `${Math.floor(s / 86_400)} d ago`;
+  return new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
+}
+
+/** Builds a CSV (RFC 4180 quoting, formula-injection safe) and hands it to the browser to save. */
+export function downloadCsv(filename: string, header: string[], rows: (string | number | null | undefined)[][]): void {
+  const cell = (v: string | number | null | undefined) => {
+    let t = v === null || v === undefined ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(t) && typeof v === 'string') t = `'${t}`;
+    return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const text = [header, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob(['﻿', text], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Paise → plain rupees for CSV cells ("2499.5"). */
+export const rupees = (minor: number | null | undefined) => (minor === null || minor === undefined ? '' : String(minor / 100));

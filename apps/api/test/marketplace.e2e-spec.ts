@@ -355,6 +355,46 @@ describe('Partner marketplace (e2e)', () => {
     });
   });
 
+  describe('analytics', () => {
+    it("counts guests' listing views but not the partner's own", async () => {
+      const stayId = (await api(partner).get('/partner/stays').expect(200)).body.items[0].id;
+      const count = async () => (await prisma.listingViewDaily.findMany({ where: { listingId: stayId } })).reduce((a: number, r: { views: number }) => a + r.views, 0);
+      const before = await count();
+      await api(guest).get(`/explore/stays/${stayId}`).expect(200);
+      await api(guest2).get(`/explore/stays/${stayId}`).expect(200);
+      await api(partner).get(`/explore/stays/${stayId}`).expect(200);
+      expect(await count()).toBe(before + 2);
+    });
+
+    it('reports revenue, earnings, bookings, orders, views, conversion and upcoming occupancy', async () => {
+      const stranger = await createUser(t);
+      expect((await api(stranger).get('/partner/analytics').expect(403)).body.code).toBe('partner_profile_required');
+      const r = (await api(partner).get('/partner/analytics?range=30d').expect(200)).body;
+      expect(r.range).toMatchObject({ key: '30d', bucket: 'day' });
+      expect(r.series).toHaveLength(30);
+      expect(r.totals.bookings).toBeGreaterThanOrEqual(5);
+      expect(r.totals.bookingRevenueMinor).toBe(r.series.reduce((a: number, p: { bookingRevenueMinor: number }) => a + p.bookingRevenueMinor, 0));
+      expect(r.totals.netEarningsMinor).toBeGreaterThan(0);
+      expect(r.totals.netEarningsMinor).toBeLessThan(r.totals.bookingRevenueMinor);
+      expect(r.totals.cancelledBookings).toBeGreaterThanOrEqual(2);
+      expect(r.totals.cancellationRate).toBeGreaterThan(0);
+      expect(r.totals.gearOrders).toBe(1); // one delivered; the other was cancelled
+      expect(r.totals.gearUnits).toBe(2);
+      const views = (await prisma.listingViewDaily.aggregate({ where: { ownerId: partner.id }, _sum: { views: true } }))._sum.views;
+      expect(r.totals.views).toBe(views);
+      expect(r.totals.conversionRate).toBeGreaterThan(0);
+      expect(r.previous.bookings).toBe(0);
+      expect(r.bookingsByWeekday).toHaveLength(7);
+      expect(r.topListings[0].revenueMinor).toBeGreaterThan(0);
+      expect(r.upcoming.stays).toHaveLength(1);
+      expect(r.upcoming.stays[0].roomNightsAvailable).toBe(60);
+      expect(r.upcoming.experiences[0]).toMatchObject({ seatsBooked: 2, slots: 2, seatsOffered: 6 });
+      const y = (await api(partner).get('/partner/analytics?range=12m').expect(200)).body;
+      expect(y.series).toHaveLength(12);
+      await api(partner).get('/partner/analytics?range=5y').expect(400);
+    });
+  });
+
   describe('dashboard and admin', () => {
     it('summarises listings, bookings, orders and earnings', async () => {
       const s = await api(partner).get('/partner/summary').expect(200);

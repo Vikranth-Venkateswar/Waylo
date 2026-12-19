@@ -64,6 +64,16 @@ Order statuses: `placed` → `confirmed` → `shipped` → `delivered`, or `canc
 
 Every route except `me` and `profile` answers `403 partner_profile_required` until the profile exists. Listing photos: create an upload with `POST /media/uploads { type: 'image', contentType, sizeBytes, purpose: 'listing' }`, then either PUT the bytes to the presigned URL and call `/media/:id/complete` (app), or `PUT /media/:id/file` with the raw bytes and `Content-Type` (website: no bucket CORS rule needed). Send `photos: [{ mediaId } | { url }]` in display order; `url` must already be on that listing. Deleting a listing with open bookings or orders is refused (`409`); unpublish it instead.
 
+## Partner analytics
+
+`GET /partner/analytics?range=7d|30d|90d|12m` (default `30d`) returns one report for the partner's dashboard. It needs a partner profile; otherwise the response is 403 `partner_profile_required`. The response shape is `AnalyticsDto` in `apps/api/src/modules/marketplace/analytics.types.ts`.
+
+- **Range and grouping.** Days are calendar days in India time (Asia/Kolkata). `7d` and `30d` are grouped by day, `90d` by week (weeks start Monday) and `12m` by month. `previous` holds the same totals for the period of equal length just before the range.
+- **Bookings and revenue.** A booking counts on the day it was confirmed. Revenue is the amount paid minus any refund. Cancellations count on the day they happened. `netEarningsMinor` comes from the ledger, so it is revenue after commission and refunds.
+- **Gear.** Orders count on the day they were placed, excluding cancelled ones. Gear is cash on delivery, so it is reported separately from earnings.
+- **Views and conversion.** Opening a listing's detail in the app (`GET /explore/{stays,gear,experiences}/:id`) adds one view to that day's total in `listing_views_daily`. The owner's own views are not counted. Totals are per day only; no viewer identity is stored. `conversionRate` is confirmed bookings and orders divided by views.
+- **Next 30 days (`upcoming`).** Covers published, visible listings only. For stays it shows room-nights booked out of room-nights available. For experiences it shows seats booked out of seats offered.
+
 ## Staff
 
 ```http

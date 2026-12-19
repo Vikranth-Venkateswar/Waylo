@@ -418,6 +418,7 @@ model User {
   bookingsReceived    Booking[]                   @relation("BookingPartner")
   gearOrdersMade      GearOrder[]                 @relation("GearOrderBuyer")
   gearOrdersReceived  GearOrder[]                 @relation("GearOrderSeller")
+  listingViewDailies  ListingViewDaily[]
 
   @@index([status])
   @@index([createdAt])
@@ -2342,4 +2343,21 @@ model GearOrder {
   @@index([sellerId, createdAt(sort: Desc)])
   @@index([productId])
   @@map("gear_orders")
+}
+
+/// Times guests opened a partner's listing in the app, per day (partner analytics).
+/// The owner's own views are not counted. `kind` is 'stays' | 'gear' | 'experiences'.
+model ListingViewDaily {
+  kind      String
+  listingId String   @db.Uuid
+  ownerId   String   @db.Uuid
+  /// Indian calendar day.
+  day       DateTime @db.Date
+  views     Int      @default(0)
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@id([kind, listingId, day])
+  @@index([ownerId, day])
+  @@map("listing_views_daily")
 }

@@ -1,14 +1,20 @@
 /**
  * The partner site's only link to the server. The site is served by the API
  * itself (https://<api host>/partners/), so every call goes to the same origin
- * under /api/v1. The access token lives in memory and the refresh token in
- * sessionStorage (gone when the tab closes), the same as the admin dashboard.
+ * under /api/v1. Both tokens live in sessionStorage (gone when the tab closes),
+ * so reloading a page or opening another tab reuses the short-lived access
+ * token instead of calling /auth/refresh, which the API rate-limits.
  */
 const BASE = '/api/v1';
 const REFRESH_KEY = 'waylo.partners.refresh';
+const ACCESS_KEY = 'waylo.partners.access';
+/** Stop using an access token this long before it expires. */
+const EXPIRY_MARGIN_MS = 30_000;
 
-let accessToken: string | null = null;
-let refreshing: Promise<boolean> | null = null;
+let accessToken: string | null = readAccess();
+/** ok: new tokens stored. rejected: the server refused the session. unavailable: rate limit, server or network error; the session may still be good. */
+type RefreshResult = 'ok' | 'rejected' | 'unavailable';
+let refreshing: Promise<RefreshResult> | null = null;
 let onSignedOut: () => void = () => undefined;
 
 export class ApiError extends Error {
@@ -40,17 +46,30 @@ function readRefresh(): string | null {
   }
 }
 
+function readAccess(): string | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(ACCESS_KEY) ?? 'null') as { token?: unknown; exp?: unknown } | null;
+    if (saved && typeof saved.token === 'string' && typeof saved.exp === 'number' && saved.exp - EXPIRY_MARGIN_MS > Date.now()) return saved.token;
+  } catch {
+    /* unreadable or blocked storage: refresh instead */
+  }
+  return null;
+}
+
 export const hasSession = () => readRefresh() !== null;
 
 interface Tokens {
   accessToken: string;
   refreshToken: string;
+  /** Seconds until the access token expires. */
+  expiresIn?: number;
 }
 
 function store(tokens: Tokens): void {
   accessToken = tokens.accessToken;
   try {
     sessionStorage.setItem(REFRESH_KEY, tokens.refreshToken);
+    if (tokens.expiresIn) sessionStorage.setItem(ACCESS_KEY, JSON.stringify({ token: tokens.accessToken, exp: Date.now() + tokens.expiresIn * 1000 }));
   } catch {
     /* private mode: the session lasts until the access token expires */
   }
@@ -60,6 +79,7 @@ function clear(): void {
   accessToken = null;
   try {
     sessionStorage.removeItem(REFRESH_KEY);
+    sessionStorage.removeItem(ACCESS_KEY);
   } catch {
     /* ignore */
   }
@@ -99,17 +119,18 @@ function toError(status: number, body: unknown): ApiError {
 
 const unreachable = () => new ApiError(0, 'Cannot reach the server. Check your connection and try again.');
 
-async function refresh(): Promise<boolean> {
+async function refresh(): Promise<RefreshResult> {
   const refreshToken = readRefresh();
-  if (!refreshToken) return false;
-  refreshing ??= (async () => {
+  if (!refreshToken) return 'rejected';
+  refreshing ??= (async (): Promise<RefreshResult> => {
     try {
       const res = await fetch(`${BASE}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken }) });
-      if (!res.ok) return false;
+      if (res.status === 400 || res.status === 401 || res.status === 403) return 'rejected';
+      if (!res.ok) return 'unavailable';
       store((await res.json()) as Tokens);
-      return true;
+      return 'ok';
     } catch {
-      return false;
+      return 'unavailable';
     } finally {
       refreshing = null;
     }
@@ -133,19 +154,38 @@ async function send(method: string, path: string, init: { body?: BodyInit; conte
       body: init.body,
     });
 
-  if (!accessToken && hasSession()) await refresh();
+  const signedOut = () => {
+    clear();
+    onSignedOut();
+    return new ApiError(401, 'Your session has ended. Sign in again.');
+  };
+  // A rate-limited or failed refresh keeps the session: the next request tries again.
+  const notNow = () => new ApiError(503, 'Could not renew your session just now. Wait a moment and try again.');
+
+  if (!accessToken && hasSession()) {
+    const r = await refresh();
+    if (r === 'rejected') throw signedOut();
+    if (r === 'unavailable') throw notNow();
+  }
   let res: Response;
   try {
     res = await go();
-    if (res.status === 401 && (await refresh())) res = await go();
   } catch {
     throw unreachable();
   }
   if (res.status === 401) {
-    clear();
-    onSignedOut();
-    throw new ApiError(401, 'Your session has ended. Sign in again.');
+    accessToken = null;
+    const r = await refresh();
+    if (r === 'unavailable') throw notNow();
+    if (r === 'ok') {
+      try {
+        res = await go();
+      } catch {
+        throw unreachable();
+      }
+    }
   }
+  if (res.status === 401) throw signedOut();
   const data = await parse(res);
   if (!res.ok) throw toError(res.status, data);
   return data;

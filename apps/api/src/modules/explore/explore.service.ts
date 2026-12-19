@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createdAtCursorOf, createdAtCursorWhere, type Page, toPage } from '../../common/http/pagination.js';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import type { ExperienceCategory, GearCategory, Prisma, StayType } from '../../generated/prisma/client.js';
@@ -16,7 +16,25 @@ const visible = { published: true, hiddenAt: null, OR: [{ ownerId: null }, { own
 /** Listings for Explore. Only visible rows are ever returned. */
 @Injectable()
 export class ExploreService {
+  private readonly logger = new Logger(ExploreService.name);
+
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Counts a guest opening a partner's listing (for partner analytics). The
+   * owner's own views and Waylo's samples are not counted. Never fails the read.
+   */
+  private async countView(kind: 'stays' | 'gear' | 'experiences', row: { id: string; ownerId: string | null }, viewerId?: string): Promise<void> {
+    if (!row.ownerId || !viewerId || row.ownerId === viewerId) return;
+    try {
+      await this.prisma.$executeRaw`
+        INSERT INTO "listing_views_daily" ("kind", "listingId", "ownerId", "day", "views")
+        VALUES (${kind}, ${row.id}::uuid, ${row.ownerId}::uuid, (now() AT TIME ZONE 'Asia/Kolkata')::date, 1)
+        ON CONFLICT ("kind", "listingId", "day") DO UPDATE SET "views" = "listing_views_daily"."views" + 1`;
+    } catch (e) {
+      this.logger.warn(`could not count a listing view: ${(e as Error).message}`);
+    }
+  }
 
   async stays(query: StayListQuery): Promise<Page<StayDto>> {
     const where: Prisma.StayWhereInput = {
@@ -28,9 +46,10 @@ export class ExploreService {
     return toPage(rows, query.limit, createdAtCursorOf, toStayDto);
   }
 
-  async stay(id: string): Promise<StayDto> {
+  async stay(id: string, viewerId?: string): Promise<StayDto> {
     const row = await this.prisma.stay.findFirst({ where: { id, ...visible } });
     if (!row) throw new NotFoundException('Stay not found');
+    await this.countView('stays', row, viewerId);
     return toStayDto(row);
   }
 
@@ -44,9 +63,10 @@ export class ExploreService {
     return toPage(rows, query.limit, createdAtCursorOf, toGearDto);
   }
 
-  async gearProduct(id: string): Promise<GearDto> {
+  async gearProduct(id: string, viewerId?: string): Promise<GearDto> {
     const row = await this.prisma.gearProduct.findFirst({ where: { id, ...visible } });
     if (!row) throw new NotFoundException('Product not found');
+    await this.countView('gear', row, viewerId);
     return toGearDto(row);
   }
 
@@ -60,9 +80,10 @@ export class ExploreService {
     return toPage(rows, query.limit, createdAtCursorOf, toExperienceDto);
   }
 
-  async experience(id: string): Promise<ExperienceDto> {
+  async experience(id: string, viewerId?: string): Promise<ExperienceDto> {
     const row = await this.prisma.experience.findFirst({ where: { id, ...visible } });
     if (!row) throw new NotFoundException('Experience not found');
+    await this.countView('experiences', row, viewerId);
     return toExperienceDto(row);
   }
 }

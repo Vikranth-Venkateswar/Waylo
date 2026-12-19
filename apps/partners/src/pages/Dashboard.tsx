@@ -1,101 +1,353 @@
 import { useQuery } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  Bed,
+  CalendarCheck,
+  ChartColumn,
+  CircleCheck,
+  Circle,
+  EyeOff,
+  ImagePlus,
+  IndianRupee,
+  type LucideIcon,
+  Package,
+  PackageOpen,
+  Percent,
+  Sparkles,
+  TriangleAlert,
+  Truck,
+  Wallet,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { change, useAnalytics } from '../analytics';
 import { get } from '../api';
-import { inr, num } from '../format';
-import type { PartnerProfile, Summary } from '../types';
-import { APP_NAME, Card, PageHeader, QueryState, Stat } from '../ui';
+import { BarList, Meter } from '../bars';
+import { NewListingMenu } from '../brand';
+import { daysFromToday, day, inr, num, pct, plural, todayIst } from '../format';
+import { TrendChart } from '../lazyCharts';
+import type { Booking, GearOrder, OwnExperience, OwnGear, OwnStay, PartnerProfile, Summary } from '../types';
+import { APP_NAME, Card, cx, EmptyState, ErrorBox, errorText, KpiTile, PageHeader, Skeleton, Thumb, useList } from '../ui';
+
+function greeting(): string {
+  const h = Number(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false }));
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+interface Todo {
+  key: string;
+  icon: LucideIcon;
+  tone: 'warn' | 'info' | 'bad';
+  title: ReactNode;
+  sub: ReactNode;
+  to: string;
+  cta: string;
+}
+
+function AttentionItem({ t }: { t: Todo }) {
+  const tone = { warn: 'bg-warn-soft text-warn', info: 'bg-brand-soft text-accent', bad: 'bg-bad-soft text-bad' }[t.tone];
+  return (
+    <li>
+      <Link to={t.to} className="group flex items-center gap-3 rounded-lg px-2 py-2.5 text-inherit no-underline hover:bg-surface-2">
+        <span className={cx('grid size-9 shrink-0 place-items-center rounded-lg', tone)}>
+          <t.icon className="size-4" aria-hidden />
+        </span>
+        <span className="grid min-w-0 flex-1">
+          <span className="truncate text-[13.5px] font-medium text-ink">{t.title}</span>
+          <span className="truncate text-xs text-ink-3">{t.sub}</span>
+        </span>
+        <span className="hidden shrink-0 items-center gap-1 text-xs font-medium text-accent sm:flex">
+          {t.cta} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </span>
+      </Link>
+    </li>
+  );
+}
 
 export function DashboardPage({ profile }: { profile: PartnerProfile }) {
-  const q = useQuery({ queryKey: ['/partner/summary'], queryFn: () => get<Summary>('/partner/summary') });
-  const s = q.data;
+  const summary = useQuery({ queryKey: ['/partner/summary'], queryFn: () => get<Summary>('/partner/summary') });
+  const a = useAnalytics('30d');
+  const placed = useList<GearOrder>('/partner/orders', { status: 'placed' }, 10);
+  const confirmed = useList<GearOrder>('/partner/orders', { status: 'confirmed' }, 10);
+  const upcoming = useList<Booking>('/partner/bookings', { when: 'upcoming', status: 'confirmed' }, 20);
+  const stays = useList<OwnStay>('/partner/stays', {}, 50);
+  const gear = useList<OwnGear>('/partner/gear', {}, 50);
+  const exps = useList<OwnExperience>('/partner/experiences', {}, 50);
+
+  const s = summary.data;
+  const t = a.data?.totals;
+  const p = a.data?.previous;
   const totalListings = s ? s.listings.stays + s.listings.gear + s.listings.experiences : 0;
+
+  /* Needs your attention */
+  const today = todayIst();
+  const soon = upcoming.items.filter((b) => daysFromToday(b.startDate) <= 7);
+  const lowStock = gear.items.filter((g) => g.stock <= 2);
+  const hidden = [...stays.items.map((l) => ['stays', l] as const), ...gear.items.map((l) => ['gear', l] as const), ...exps.items.map((l) => ['experiences', l] as const)].filter(([, l]) => l.hidden);
+  const todos: Todo[] = [
+    ...placed.items.map((o): Todo => ({ key: `o${o.id}`, icon: Package, tone: 'warn', title: `Confirm order ${o.code}`, sub: `${o.quantity} × ${o.product.name} · ${o.delivery.city}`, to: `/orders/${o.id}`, cta: 'Confirm' })),
+    ...confirmed.items.map((o): Todo => ({ key: `c${o.id}`, icon: Truck, tone: 'info', title: `Ship order ${o.code}`, sub: `${o.quantity} × ${o.product.name} · ${inr(o.amountMinor)} on delivery`, to: `/orders/${o.id}`, cta: 'Ship' })),
+    ...soon.map((b): Todo => {
+      const d = daysFromToday(b.startDate);
+      return { key: `b${b.id}`, icon: CalendarCheck, tone: 'info', title: `${b.contactName} · ${b.listing.name}`, sub: `${d <= 0 ? 'Today' : d === 1 ? 'Tomorrow' : `In ${d} days`} · ${day(b.startDate)}${b.startTime ? `, ${b.startTime}` : ''} · ${plural(b.guests, 'guest')}`, to: `/bookings/${b.id}`, cta: 'View' };
+    }),
+    ...lowStock.map((g): Todo => ({ key: `g${g.id}`, icon: PackageOpen, tone: g.stock === 0 ? 'bad' : 'warn', title: `${g.name}: ${g.stock === 0 ? 'out of stock' : `only ${g.stock} left`}`, sub: 'Restock so buyers can keep ordering', to: `/listings/gear/${g.id}`, cta: 'Restock' })),
+    ...hidden.map(([k, l]): Todo => ({ key: `h${l.id}`, icon: EyeOff, tone: 'bad', title: `${l.name} is hidden by ${APP_NAME}`, sub: l.hiddenReason || 'No reason given', to: `/listings/${k}/${l.id}`, cta: 'Review' })),
+  ];
+  const todosLoading = placed.isLoading || confirmed.isLoading || upcoming.isLoading || gear.isLoading;
+
+  /* Getting started */
+  const all = [...stays.items, ...gear.items, ...exps.items];
+  const listsReady = !stays.isLoading && !gear.isLoading && !exps.isLoading;
+  const steps: { done: boolean; label: string; sub: string; to: string }[] = [
+    { done: Boolean(profile.businessName && profile.phone && profile.about.trim()), label: 'Complete your business profile', sub: 'Add a short “about” so guests know who they are booking with.', to: '/profile' },
+    { done: totalListings > 0, label: 'Create your first listing', sub: 'A stay, gear product or experience.', to: '/listings/stays/new' },
+    { done: all.length > 0 && all.every((l) => l.images.length > 0), label: 'Add photos to every listing', sub: 'Listings with photos get far more bookings.', to: '/listings' },
+    { done: exps.items.some((e) => e.schedule.some((d) => d.date >= today)), label: 'Schedule experience dates', sub: 'Guests can only book the dates and times you add.', to: exps.items[0] ? `/listings/experiences/${exps.items[0].id}` : '/listings/experiences/new' },
+  ];
+  // Only show the schedule step to partners who run (or have not decided on) experiences.
+  const visibleSteps = exps.items.length === 0 && totalListings > 0 ? steps.slice(0, 3) : steps;
+  const doneCount = visibleSteps.filter((x) => x.done).length;
+  const showChecklist = listsReady && s && doneCount < visibleSteps.length;
+
+  const up = a.data?.upcoming;
 
   return (
     <>
-      <PageHeader title={`Hello, ${profile.businessName}`} hint="What needs your attention today." />
-      <QueryState q={q} />
-      {s && (
-        <>
-          {totalListings === 0 && (
-            <Card title="Get started">
-              <p className="muted">You have no listings yet. Add your first one and it appears on Explore straight away.</p>
-              <div className="row" style={{ marginTop: 12 }}>
-                <Link className="btn btn-primary" to="/listings/stays/new">
-                  Add a stay
+      <PageHeader
+        title={
+          <>
+            {greeting()}, {profile.businessName}
+          </>
+        }
+        hint={
+          <>
+            Here's how your business is doing over the last 30 days.{' '}
+            <span className="text-ink-3">{new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+          </>
+        }
+      >
+        <Link to="/analytics" className="btn">
+          <ChartColumn className="size-4" aria-hidden /> View analytics
+        </Link>
+      </PageHeader>
+
+      {showChecklist && (
+        <Card
+          className="overflow-hidden border-[color-mix(in_srgb,var(--brand)_30%,var(--line))]"
+          title={
+            <span className="flex items-center gap-2">
+              <Sparkles className="size-4 text-accent" aria-hidden /> Get set up to take bookings
+            </span>
+          }
+          description={`${doneCount} of ${visibleSteps.length} done`}
+          actions={<Meter fraction={doneCount / visibleSteps.length} label="Setup progress" className="w-32" />}
+        >
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {visibleSteps.map((st) => (
+              <li key={st.label}>
+                <Link to={st.to} className={cx('flex items-start gap-3 rounded-lg border border-line p-3 text-inherit no-underline hover:bg-surface-2', st.done && 'opacity-70')}>
+                  {st.done ? <CircleCheck className="mt-0.5 size-5 shrink-0 text-good" aria-label="Done" /> : <Circle className="mt-0.5 size-5 shrink-0 text-ink-3" aria-label="To do" />}
+                  <span className="grid">
+                    <span className={cx('text-[13.5px] font-medium', st.done ? 'text-ink-2 line-through' : 'text-ink')}>{st.label}</span>
+                    <span className="text-xs text-ink-3">{st.sub}</span>
+                  </span>
                 </Link>
-                <Link className="btn" to="/listings/gear/new">
-                  Add gear
-                </Link>
-                <Link className="btn" to="/listings/experiences/new">
-                  Add an experience
-                </Link>
-              </div>
-            </Card>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
+
+      {/* KPIs */}
+      {a.error && !a.data ? (
+        <ErrorBox onRetry={() => void a.refetch()}>Analytics are not available right now ({errorText(a.error)}). Your bookings, orders and earnings below are up to date.</ErrorBox>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <KpiTile label="Booking revenue" icon={IndianRupee} loading={a.isLoading} value={inr(t?.bookingRevenueMinor)} delta={change(t?.bookingRevenueMinor, p?.bookingRevenueMinor)} to="/analytics" />
+          <KpiTile label="Net earnings" icon={Wallet} loading={a.isLoading} value={inr(t?.netEarningsMinor)} delta={change(t?.netEarningsMinor, p?.netEarningsMinor)} to="/earnings" />
+          <KpiTile label="Bookings" icon={CalendarCheck} loading={a.isLoading} value={num(t?.bookings)} delta={change(t?.bookings, p?.bookings)} to="/bookings" />
+          <KpiTile label="Conversion" icon={Percent} loading={a.isLoading} value={pct(t?.conversionRate)} delta={change(t?.conversionRate, p?.conversionRate)} to="/analytics" />
+        </div>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card
+          title="Revenue"
+          description="Last 30 days · stays and experiences paid online, gear sold cash on delivery"
+          actions={
+            <Link to="/analytics" className="text-[13px] font-medium no-underline hover:underline">
+              Full report
+            </Link>
+          }
+        >
+          {a.isLoading ? (
+            <Skeleton className="h-[260px]" />
+          ) : a.data && a.data.series.some((x) => x.bookingRevenueMinor || x.gearRevenueMinor) ? (
+            <TrendChart
+              label="Revenue over the last 30 days"
+              data={a.data.series as unknown as Record<string, number | string>[]}
+              bucket={a.data.range.bucket}
+              series={[
+                { key: 'bookingRevenueMinor', name: 'Bookings', color: 's1' },
+                { key: 'gearRevenueMinor', name: 'Gear', color: 's2' },
+              ]}
+            />
+          ) : (
+            <EmptyState compact icon={ChartColumn} title="No revenue in the last 30 days yet" body="When guests pay for bookings or buy your gear, daily revenue will be charted here." />
           )}
-          <div className="stats">
-            <Link className="stat-link" to="/bookings?when=upcoming&status=confirmed">
-              <Stat label="Upcoming bookings" value={num(s.upcomingBookings)} sub="Confirmed, from today" />
-            </Link>
-            <Link className="stat-link" to="/bookings">
-              <Stat label="Bookings, last 30 days" value={num(s.bookingsLast30Days)} sub="Confirmed or completed" />
-            </Link>
-            <Link className="stat-link" to="/orders">
-              <Stat label="Open gear orders" value={num(s.openOrders)} sub="Placed or confirmed, not yet shipped" tone={s.openOrders > 0 ? 'warn' : undefined} />
-            </Link>
-            <Link className="stat-link" to="/listings/gear">
-              <Stat label="Low stock" value={num(s.lowStockProducts)} sub="Products with 2 or fewer left" tone={s.lowStockProducts > 0 ? 'warn' : undefined} />
-            </Link>
-          </div>
-          <div className="grid cols-2">
-            <Card title="Earnings" actions={<Link to="/earnings">View all</Link>}>
-              <div className="stats compact">
-                <Stat label="Pending" value={inr(s.earnings.pendingMinor)} sub="Held for 7 days after payment" />
-                <Stat label="Available" value={inr(s.earnings.availableMinor)} sub="Ready for payout" />
-              </div>
-              <p className="muted small" style={{ marginTop: 10 }}>
-                Total earned from bookings: {inr(s.earnings.marketplaceTotalMinor)}, after the 10% {APP_NAME} commission. Payouts are coming soon.
-              </p>
-            </Card>
-            <Card title="Your listings" actions={<Link to="/listings">Manage</Link>}>
-              <ul className="listing-counts">
-                <li>
-                  <Link to="/listings/stays">Stays</Link>
-                  <span>{num(s.listings.stays)}</span>
-                </li>
-                <li>
-                  <Link to="/listings/gear">Gear</Link>
-                  <span>{num(s.listings.gear)}</span>
-                </li>
-                <li>
-                  <Link to="/listings/experiences">Experiences</Link>
-                  <span>{num(s.listings.experiences)}</span>
-                </li>
-              </ul>
-            </Card>
-          </div>
-          <Card title="Quick links">
-            <div className="row">
-              <Link className="btn" to="/listings/stays/new">
-                New stay
-              </Link>
-              <Link className="btn" to="/listings/gear/new">
-                New gear product
-              </Link>
-              <Link className="btn" to="/listings/experiences/new">
-                New experience
-              </Link>
-              <Link className="btn" to="/bookings">
-                Bookings
-              </Link>
-              <Link className="btn" to="/orders">
-                Gear orders
-              </Link>
-              <Link className="btn" to="/profile">
-                Business profile
-              </Link>
+        </Card>
+
+        <Card title="Needs your attention" description={todosLoading ? 'Checking…' : todos.length ? plural(todos.length, 'thing') + ' to look at' : 'Nothing waiting on you'} bodyClass="px-3 pb-3 pt-2">
+          {todosLoading ? (
+            <div className="grid gap-2 p-2">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-11" />
+              ))}
             </div>
-          </Card>
-        </>
+          ) : todos.length === 0 ? (
+            <EmptyState compact icon={CircleCheck} title="All clear" body="No orders to confirm or ship, no bookings in the next 7 days, and stock looks healthy." />
+          ) : (
+            <ul className="grid max-h-[340px] gap-0.5 overflow-y-auto">
+              {todos.slice(0, 12).map((x) => (
+                <AttentionItem key={x.key} t={x} />
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card title="Next 30 days" description="Confirmed bookings ahead">
+          {a.isLoading ? (
+            <Skeleton className="h-40" />
+          ) : up ? (
+            <div className="grid gap-5">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <div className="text-xs text-ink-3">Confirmed bookings</div>
+                  <div className="text-xl font-semibold">{num(up.confirmedBookings)}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-ink-3">Expected revenue</div>
+                  <div className="text-xl font-semibold">{inr(up.expectedRevenueMinor)}</div>
+                </div>
+              </div>
+              <div className="grid gap-1.5">
+                <div className="flex justify-between text-[13px]">
+                  <span className="flex items-center gap-1.5 text-ink-2">
+                    <Bed className="size-3.5" aria-hidden /> Stay occupancy
+                  </span>
+                  <span className="font-semibold">{pct(up.stayOccupancy)}</span>
+                </div>
+                <Meter fraction={up.stayOccupancy} label="Stay occupancy, next 30 days" />
+              </div>
+              <div className="grid gap-1.5">
+                <div className="flex justify-between text-[13px]">
+                  <span className="flex items-center gap-1.5 text-ink-2">
+                    <CalendarCheck className="size-3.5" aria-hidden /> Experience seats filled
+                  </span>
+                  <span className="font-semibold">{pct(up.seatFill)}</span>
+                </div>
+                <Meter fraction={up.seatFill} label="Experience seats filled, next 30 days" />
+              </div>
+            </div>
+          ) : (
+            <p className="text-[13px] text-ink-3">Occupancy appears once analytics are available.</p>
+          )}
+        </Card>
+
+        <Card title="Occupancy by stay" description="Room-nights booked, next 30 days">
+          {a.isLoading ? (
+            <Skeleton className="h-40" />
+          ) : up && up.stays.length ? (
+            <BarList
+              ariaLabel="Occupancy by stay"
+              rows={up.stays.slice(0, 5).map((x) => ({ key: x.id, label: x.name, fraction: x.occupancy, display: pct(x.occupancy), hint: `${num(x.roomNightsBooked)} of ${num(x.roomNightsAvailable)} room-nights` }))}
+            />
+          ) : (
+            <EmptyState compact icon={Bed} title="No published stays" body="Publish a stay to see how full it is over the next month." />
+          )}
+        </Card>
+
+        <Card
+          title="Earnings"
+          description={`After the 10% ${APP_NAME} commission`}
+          actions={
+            <Link to="/earnings" className="text-[13px] font-medium no-underline hover:underline">
+              View all
+            </Link>
+          }
+        >
+          {summary.isLoading ? (
+            <Skeleton className="h-40" />
+          ) : s ? (
+            <div className="grid gap-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-lg bg-surface-2 p-3">
+                  <div className="text-xs text-ink-3">Pending</div>
+                  <div className="text-lg font-semibold">{inr(s.earnings.pendingMinor)}</div>
+                  <div className="text-[11px] text-ink-3">7-day hold</div>
+                </div>
+                <div className="rounded-lg bg-good-soft p-3">
+                  <div className="text-xs text-ink-3">Available</div>
+                  <div className="text-lg font-semibold">{inr(s.earnings.availableMinor)}</div>
+                  <div className="text-[11px] text-ink-3">Ready for payout</div>
+                </div>
+              </div>
+              <div className="text-[13px] text-ink-2">
+                Total earned from bookings: <strong className="text-ink">{inr(s.earnings.marketplaceTotalMinor)}</strong>
+              </div>
+              <ul className="grid gap-1 border-t border-line pt-3 text-[13px]">
+                {(
+                  [
+                    ['Stays', s.listings.stays, '/listings/stays'],
+                    ['Gear', s.listings.gear, '/listings/gear'],
+                    ['Experiences', s.listings.experiences, '/listings/experiences'],
+                  ] as const
+                ).map(([label, n, to]) => (
+                  <li key={label} className="flex justify-between">
+                    <Link to={to} className="no-underline hover:underline">
+                      {label}
+                    </Link>
+                    <span className="text-ink-2 tabular">{plural(n, 'listing')}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <ErrorBox>{errorText(summary.error, 'Could not load your summary.')}</ErrorBox>
+          )}
+        </Card>
+      </div>
+
+      {soon.length === 0 && upcoming.items.length > 0 && (
+        <Card title="Coming up later" description="Your next confirmed bookings" bodyClass="px-3 pb-3 pt-2">
+          <ul className="grid gap-0.5">
+            {upcoming.items.slice(0, 4).map((b) => (
+              <li key={b.id}>
+                <Link to={`/bookings/${b.id}`} className="flex items-center gap-3 rounded-lg px-2 py-2 text-inherit no-underline hover:bg-surface-2">
+                  <Thumb src={b.listing.image} size="sm" />
+                  <span className="min-w-0 flex-1 truncate text-[13.5px]">
+                    <strong className="font-medium">{b.contactName}</strong> · {b.listing.name}
+                  </span>
+                  <span className="text-xs text-ink-3">{day(b.startDate)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {totalListings === 0 && s && !showChecklist && (
+        <Card>
+          <EmptyState icon={ImagePlus} title="Add your first listing" body="It appears on Explore straight away." action={<NewListingMenu />} />
+        </Card>
+      )}
+      {s && s.lowStockProducts > 0 && lowStock.length === 0 && (
+        <p className="flex items-center gap-2 text-[13px] text-ink-3">
+          <TriangleAlert className="size-4 text-warn" aria-hidden /> {plural(s.lowStockProducts, 'product')} low on stock.
+        </p>
       )}
     </>
   );

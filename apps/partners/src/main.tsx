@@ -5,9 +5,12 @@ import { BrowserRouter } from 'react-router-dom';
 import { ApiError } from './api';
 import { App } from './App';
 import { APP_NAME } from './ui';
+import '@fontsource-variable/inter';
 import './styles.css';
+import { initTheme } from './theme';
 
 document.title = `${APP_NAME} Partners`;
+initTheme();
 
 /** Any route answering "set up your business profile first" sends the partner back to onboarding. */
 const onError = (e: unknown) => {

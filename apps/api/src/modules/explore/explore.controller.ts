@@ -1,4 +1,5 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
+import { CurrentUser } from '@nestjs/authentication';
 import { ApiTags } from '@nestjs/swagger';
 import { uuidSchema } from '../../common/http/schemas.js';
 import {
@@ -23,8 +24,8 @@ export class ExploreController {
   }
 
   @Get('stays/:id')
-  stay(@Param('id', { schema: uuidSchema }) id: string) {
-    return this.explore.stay(id);
+  stay(@CurrentUser('id') viewerId: string, @Param('id', { schema: uuidSchema }) id: string) {
+    return this.explore.stay(id, viewerId);
   }
 
   @Get('gear')
@@ -33,8 +34,8 @@ export class ExploreController {
   }
 
   @Get('gear/:id')
-  gearProduct(@Param('id', { schema: uuidSchema }) id: string) {
-    return this.explore.gearProduct(id);
+  gearProduct(@CurrentUser('id') viewerId: string, @Param('id', { schema: uuidSchema }) id: string) {
+    return this.explore.gearProduct(id, viewerId);
   }
 
   @Get('experiences')
@@ -43,7 +44,7 @@ export class ExploreController {
   }
 
   @Get('experiences/:id')
-  experience(@Param('id', { schema: uuidSchema }) id: string) {
-    return this.explore.experience(id);
+  experience(@CurrentUser('id') viewerId: string, @Param('id', { schema: uuidSchema }) id: string) {
+    return this.explore.experience(id, viewerId);
   }
 }

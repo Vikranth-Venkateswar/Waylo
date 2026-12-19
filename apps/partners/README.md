@@ -50,10 +50,17 @@ The output goes to `apps/api/public/partners/` (`index.html` + `assets/`), which
 src/
   api.ts          fetch wrapper: session, token refresh, photo upload
   types.ts        response shapes and enum values from the API
-  format.ts       money (₹, Indian grouping), dates, durations
-  ui.tsx          shared components and list/mutation hooks
-  App.tsx         sign-in gate, onboarding gate, navigation, routes
-  pages/          Auth, Profile (onboarding + edit), Dashboard, Listings, ListingEdit,
-                  Photos, Schedule, Bookings, Orders, Earnings
-  styles.css      the whole stylesheet (navy + electric blue, light and dark)
+  analytics.ts    GET /partner/analytics types (mirrors the API) and hook
+  format.ts       money (₹, Indian grouping), dates, durations, CSV export
+  theme.ts        light / dark / system theme (stored in localStorage)
+  ui.tsx          shared components (buttons, cards, pills, KPI tiles, menus, dialogs, toasts, skeletons)
+  brand.tsx       logo, test-mode banner, "New listing" menu
+  bars.tsx        small HTML bar charts (occupancy, funnel, weekday, status mix)
+  charts.tsx      Recharts time-series charts, loaded lazily via lazyCharts.tsx
+  App.tsx         sign-in gate, onboarding gate, sidebar + top bar shell, notifications, routes
+  pages/          Auth, Profile (onboarding + edit), Dashboard (overview), Analytics, Listings,
+                  ListingEdit, Photos, Schedule, Bookings, Orders, Earnings
+  styles.css      Tailwind CSS v4 plus design tokens (navy + electric blue, light and dark)
 ```
+
+Styling is Tailwind CSS v4 (`@tailwindcss/vite`) on top of CSS variables in `styles.css`; icons are `lucide-react`; the Inter font is bundled from `@fontsource-variable/inter`. The Analytics page, the listing editor and the charts (Recharts) are split into separate chunks that load on demand.
