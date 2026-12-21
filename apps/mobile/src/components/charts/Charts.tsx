@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Animated, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useTheme } from '../../theme';
@@ -28,7 +28,7 @@ interface BarChartProps {
 export function BarChart({ data, height = 150, color, secondaryColor, selected, onSelect, formatValue, style }: BarChartProps) {
   const t = useTheme();
   const max = Math.max(1, ...data.map((d) => d.value + (d.secondary ?? 0)));
-  const grow = useRef(new Animated.Value(0)).current;
+  const grow = useState(() => new Animated.Value(0))[0];
   const key = data.map((d) => d.value).join(',');
   useEffect(() => {
     grow.setValue(0);
@@ -117,7 +117,7 @@ export function AreaChart({ values, height = 120, color, cursor, marks, minLabel
   const [w, setW] = useState(0);
   const stroke = color ?? t.colors.accent;
   const plotH = height - (startLabel || endLabel ? 18 : 0);
-  const id = useRef(`ac${Math.random().toString(36).slice(2, 8)}`).current;
+  const [id] = useState(() => `ac${Math.random().toString(36).slice(2, 8)}`);
 
   const geo = useMemo(() => {
     if (w === 0 || values.length < 2) return null;

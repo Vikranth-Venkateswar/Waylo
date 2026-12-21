@@ -1,5 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, DefaultTheme, NavigationContainer, type Theme as NavTheme } from '@react-navigation/native';
+import { flushPendingPushTap } from '../services/push';
+import { navigationRef } from './notificationTarget';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
 import { liveStreamingEnabled } from '../config/runtime';
@@ -127,7 +129,7 @@ export function RootNavigator() {
   }, [t]);
 
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer ref={navigationRef} theme={navTheme} onReady={flushPendingPushTap}>
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.bg }, animation: 'slide_from_right' }}>
         {!isAuthenticated ? (
           <Stack.Group screenOptions={{ animation: 'fade' }}>

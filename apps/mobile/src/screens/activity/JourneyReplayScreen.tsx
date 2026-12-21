@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -85,9 +85,12 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
   const [selectedStop, setSelectedStop] = useState<string | null>(null);
   const [trackW, setTrackW] = useState(1);
   const trackWRef = useRef(1);
-  trackWRef.current = trackW;
   const progressRef = useRef(0);
-  progressRef.current = progress;
+  // Latest values for the playback timer and the scrubber gesture.
+  useLayoutEffect(() => {
+    trackWRef.current = trackW;
+    progressRef.current = progress;
+  }, [trackW, progress]);
 
   // Playback loop.
   useEffect(() => {
@@ -106,6 +109,8 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
 
   const scrub = useMemo(
     () =>
+      // The handlers read refs only when a gesture event fires, never during render.
+      // eslint-disable-next-line react-hooks/refs
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,

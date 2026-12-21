@@ -43,7 +43,7 @@ export function StoryViewerScreen({ route, navigation }: ScreenProps<'StoryViewe
   const [held, setHeld] = useState(false);
   const [typing, setTyping] = useState(false);
   const [reply, setReply] = useState('');
-  const progress = useRef(new Animated.Value(0)).current;
+  const progress = useState(() => new Animated.Value(0))[0];
   const value = useRef(0);
   const holding = held || typing;
   // Story videos: the timer waits until the video is actually playing, so a slow download does not cut its end off.

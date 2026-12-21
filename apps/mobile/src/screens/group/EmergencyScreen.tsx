@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Linking, Pressable, View } from 'react-native';
 import {
   Avatar,
@@ -46,7 +46,7 @@ const HOLD_MS = 1500;
 /** Press-and-hold confirm so an alert is never raised by an accidental tap. */
 function HoldButton({ label, onComplete }: { label: string; onComplete: () => void }) {
   const t = useTheme();
-  const progress = useRef(new Animated.Value(0)).current;
+  const progress = useState(() => new Animated.Value(0))[0];
   const [holding, setHolding] = useState(false);
 
   const start = () => {
@@ -83,7 +83,7 @@ function HoldButton({ label, onComplete }: { label: string; onComplete: () => vo
 }
 
 function Pulse({ color, children }: { color: string; children: React.ReactNode }) {
-  const a = useRef(new Animated.Value(0)).current;
+  const a = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1500, easing: Easing.out(Easing.quad), useNativeDriver: true }));
     loop.start();
@@ -130,6 +130,8 @@ export function EmergencyScreen({ route, navigation }: ScreenProps<'Emergency'>)
   }, [groupId]);
   const hasActive = !!active;
   useEffect(() => {
+    // Only on the change to "an alert is active" (a render-time update would stop the rider going back to choose).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isLiveMode && hasActive) setStep((s) => (s === 'choose' || s === 'confirm' ? 'active' : s));
   }, [hasActive]);
 

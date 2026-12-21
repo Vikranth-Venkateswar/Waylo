@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { isLiveMode } from '../../config/runtime';
 import { View } from 'react-native';
 import {
@@ -83,9 +83,12 @@ export function AnalyticsScreen() {
   const filtered = useMemo(() => (type === 'all' ? activities : activities.filter((a) => a.type === type)), [activities, type]);
 
   // Default to the most recent bucket whenever the view changes.
-  useEffect(() => {
+  const viewKey = `${period}|${type}|${summary.buckets.length}`;
+  const [selectedFor, setSelectedFor] = useState<string | null>(null);
+  if (selectedFor !== viewKey) {
+    setSelectedFor(viewKey);
     setSelected(summary.buckets.length - 1);
-  }, [period, type, summary.buckets.length]);
+  }
 
   const bucket = selected !== undefined ? summary.buckets[selected] : undefined;
   const mainColor = type === 'all' ? undefined : t.activityColors[type];

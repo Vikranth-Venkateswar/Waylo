@@ -46,6 +46,19 @@ export async function registerDevice(): Promise<boolean> {
   }
 }
 
+/** The push provider handed this phone a new token (it rotates them): replace the old one. */
+export async function registerPushToken(t: PushToken): Promise<void> {
+  if (registered === t.token) return;
+  const old = registered;
+  try {
+    await devicesApi.register(t);
+    registered = t.token;
+    if (old) await devicesApi.remove(old).catch(() => undefined);
+  } catch {
+    // push is optional; the next sign-in registers again
+  }
+}
+
 /** Before sign-out, while the access token is still valid. */
 export async function unregisterDevice(): Promise<void> {
   const token = registered;

@@ -11,6 +11,7 @@ import type { AppNotification } from '../../types/models';
 import { registerDevice, unregisterDevice } from '../http/devices';
 import { groupsApi } from '../http/groups';
 import { mapNotification, type NotificationDto } from '../http/notifications';
+import { flushPendingPushTap } from '../push';
 import { queryClient } from '../queryClient';
 import { realtime } from './index';
 import { stopLocationFeed } from './locationFeed';
@@ -51,9 +52,12 @@ export function useLiveSession() {
     wireOnce();
     realtime.start();
     void registerDevice();
+    // A push tapped while signed out opens once the signed-in screens are mounted.
+    const pushTap = setTimeout(flushPendingPushTap, 400);
     const timer = setInterval(() => void realtime.syncToken(), TOKEN_SYNC_MS);
     return () => {
       clearInterval(timer);
+      clearTimeout(pushTap);
       realtime.stop();
       stopLocationFeed();
       // The next person to sign in on this phone must not see this account's rides, chats or notifications.

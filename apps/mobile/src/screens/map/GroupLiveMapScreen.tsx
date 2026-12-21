@@ -83,12 +83,13 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
   const [regroupSheet, setRegroupSheet] = useState(false);
   const [eventsSheet, setEventsSheet] = useState(false);
   const [showRegrouped, setShowRegrouped] = useState(false);
-  const maxGap = useRef(0);
+  // The widest gap seen during the current separation (the progress bar fills as it closes).
+  const [maxGap, setMaxGap] = useState(0);
 
   const separatedId = live?.separatedId ?? null;
   const separated = group?.participants.find((p) => p.id === separatedId);
   const separatedLive = separatedId ? findLive(live, separatedId) : undefined;
-  if (separatedLive && separatedLive.gapKm > maxGap.current) maxGap.current = separatedLive.gapKm;
+  if (separatedLive && separatedLive.gapKm > maxGap) setMaxGap(separatedLive.gapKm);
 
   // Celebrate the regroup for a few seconds once the separation clears.
   const wasDone = useRef(live?.separationDone ?? false);
@@ -97,7 +98,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
     if (done && !wasDone.current) {
       setShowRegrouped(true);
       setFollowing(false);
-      maxGap.current = 0;
+      setMaxGap(0);
       const timer = setTimeout(() => setShowRegrouped(false), 7000);
       wasDone.current = done;
       return () => clearTimeout(timer);
@@ -106,8 +107,8 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
   }, [live?.separationDone]);
 
   // Alert entrance + pulse.
-  const alertIn = useRef(new Animated.Value(0)).current;
-  const pulse = useRef(new Animated.Value(0)).current;
+  const alertIn = useState(() => new Animated.Value(0))[0];
+  const pulse = useState(() => new Animated.Value(0))[0];
   const alertVisible = !!separatedId && !live?.separationDismissed;
   useEffect(() => {
     Animated.timing(alertIn, { toValue: alertVisible ? 1 : 0, duration: 320, easing: Easing.out(Easing.back(1.2)), useNativeDriver: true }).start();
@@ -283,7 +284,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
                 </View>
                 <Button label="Details" size="sm" variant="secondary" onPress={() => setRegroupSheet(true)} />
               </View>
-              <ProgressBar progress={maxGap.current > 0 ? 1 - separatedLive.gapKm / maxGap.current : 0} color={t.colors.warning} style={{ marginTop: 10 }} />
+              <ProgressBar progress={maxGap > 0 ? 1 - separatedLive.gapKm / maxGap : 0} color={t.colors.warning} style={{ marginTop: 10 }} />
             </View>
           ) : (
             <Animated.View
@@ -511,7 +512,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
                   <Text variant="label" color="warning">
                     {live?.waiting ? 'Group is holding position' : isLiveMode ? 'Hold request sent to the ride chat' : 'Hold requested — the group is slowing down'}
                   </Text>
-                  <ProgressBar progress={maxGap.current > 0 ? 1 - separatedLive.gapKm / maxGap.current : 0} color={t.colors.warning} style={{ marginTop: 8 }} />
+                  <ProgressBar progress={maxGap > 0 ? 1 - separatedLive.gapKm / maxGap : 0} color={t.colors.warning} style={{ marginTop: 8 }} />
                   <Text variant="caption" color="textSecondary" style={{ marginTop: 6 }}>
                     Gap closing: {formatDistance(separatedLive.gapKm, 1)} km to go
                   </Text>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import {
   ActionSheet,
@@ -87,15 +87,16 @@ export function StopEditorSheet({
   const [category, setCategory] = useState<StopCategory>(initial?.category ?? 'rest');
   const [note, setNote] = useState(initial?.note ?? '');
 
-  useEffect(() => {
+  // Reset the fields each time the sheet opens.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) {
       setName(initial?.name ?? '');
       setCategory(initial?.category ?? 'rest');
       setNote(initial?.note ?? '');
     }
-    // Reset only when the sheet opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+  }
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title} subtitle={subtitle} scroll>

@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastHost } from './src/components';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { initPush } from './src/services/push';
 import { queryClient } from './src/services/queryClient';
 import { useLiveSession } from './src/services/realtime/liveSession';
 import { SplashOverlay } from './src/screens/auth/SplashOverlay';
@@ -16,6 +17,7 @@ import { useAuthStore } from './src/stores/authStore';
 import { ThemeProvider, useTheme } from './src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+initPush(); // live mode + Firebase builds only; before the first render so a launch tap is caught
 
 
 function Shell() {

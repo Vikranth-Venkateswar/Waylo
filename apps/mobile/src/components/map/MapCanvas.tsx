@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path, Polygon, Polyline, Rect } from 'react-native-svg';
 import { canUseGoogleMaps, isLiveMode } from '../../config/runtime';
@@ -130,7 +130,9 @@ function VectorMapCanvas({
   const [camera, setCamera] = useState<Camera | null>(null);
   const [userMoved, setUserMoved] = useState(false);
   const cameraRef = useRef<Camera | null>(null);
-  cameraRef.current = camera;
+  useLayoutEffect(() => {
+    cameraRef.current = camera;
+  }, [camera]);
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -138,6 +140,7 @@ function VectorMapCanvas({
   }, []);
 
   /** Camera that frames the requested coordinates. */
+  const frameKey = fitKey(fitTo, routes, markers);
   const fitted = useMemo<Camera | null>(() => {
     if (size.w === 0 || size.h === 0) return null;
     const pts = fitTo && fitTo.length > 0 ? fitTo : [...routes.flatMap((r) => r.coords), ...markers.map((m) => m.coord)];
@@ -156,10 +159,12 @@ function VectorMapCanvas({
     return { lat: lat - shiftPx / scale, lng, scale };
     // Refit only when the framed geometry changes size, not on every coordinate tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size.w, size.h, padding, bottomInset, topInset, fitKey(fitTo, routes, markers)]);
+  }, [size.w, size.h, padding, bottomInset, topInset, frameKey]);
 
   // Initial fit and refits (unless the user has taken control).
+  // Camera moves follow outside inputs (fit changes, follow position); kept as effects on purpose.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (fitted && !userMoved && !follow) setCamera(fitted);
   }, [fitted, userMoved, follow]);
 
@@ -168,12 +173,15 @@ function VectorMapCanvas({
     if (!follow || userMoved || !fitted) return;
     const scale = Math.min(MAX_SCALE, fitted.scale * followZoom);
     const shiftPx = (bottomInset - topInset) / 2;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCamera({ lat: follow.latitude - shiftPx / scale, lng: follow.longitude, scale });
   }, [follow?.latitude, follow?.longitude, followZoom, userMoved, fitted, bottomInset, topInset, follow]);
 
   const start = useRef<Camera | null>(null);
   const pan = useMemo(
     () =>
+      // The handlers read refs only when a gesture event fires, never during render.
+      // eslint-disable-next-line react-hooks/refs
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => interactive && (Math.abs(g.dx) > 6 || Math.abs(g.dy) > 6),
         onPanResponderGrant: () => {

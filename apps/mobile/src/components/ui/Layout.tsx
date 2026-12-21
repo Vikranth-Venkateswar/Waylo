@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Animated,
   KeyboardAvoidingView,
@@ -319,7 +319,7 @@ export function EmptyState({
 /** Pulsing placeholder block for loading states. */
 export function Skeleton({ width, height = 16, radius = 8, style }: { width?: ViewStyle['width']; height?: number; radius?: number; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
-  const opacity = useRef(new Animated.Value(0.5)).current;
+  const opacity = useState(() => new Animated.Value(0.5))[0];
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([

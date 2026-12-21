@@ -126,7 +126,7 @@ export function InboxScreen() {
           <View style={{ flex: 1 }}>
             <Text variant="title">Message requests</Text>
             <Text variant="bodySm" color="textSecondary" numberOfLines={1}>
-              {requests.length} from people you don't follow
+              {requests.length} from people you don’t follow
             </Text>
           </View>
           {requestUnread > 0 ? (

@@ -76,7 +76,7 @@ export function LocationInfoScreen({ navigation }: ScreenProps<'LocationInfo'>) 
             <Badge label="Not requested" tone="warning" />
           </View>
           <Text variant="bodySm" color="textSecondary" style={{ marginTop: 8 }}>
-            This build does not request location permission and never reads your device's GPS. {SIMULATED_GPS_NOTE}
+            This build does not request location permission and never reads your device’s GPS. {SIMULATED_GPS_NOTE}
           </Text>
         </Card>
       )}

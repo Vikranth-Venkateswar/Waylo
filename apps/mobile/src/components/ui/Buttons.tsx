@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import React, { useRef } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -32,7 +32,7 @@ interface PressableScaleProps extends Omit<PressableProps, 'style'> {
 
 /** Pressable with a subtle spring scale — the base for every tappable surface. */
 export function PressableScale({ style, scaleTo = 0.97, haptic, onPress, children, disabled, ...rest }: PressableScaleProps) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useState(() => new Animated.Value(1))[0];
   const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: true, speed: 40, bounciness: 4 }).start();
   const handlePress = (e: GestureResponderEvent) => {
     if (haptic) tapFeedback();

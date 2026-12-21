@@ -596,7 +596,12 @@ export class ConversationsService implements OnModuleInit {
         {
           title: row.kind === 'DIRECT' ? (sender?.name ?? 'Waylo') : (row.title ?? 'Waylo'),
           body: r.isRequest ? `${sender?.name ?? 'Someone'} sent you a message request` : row.kind === 'DIRECT' ? 'New message' : `${sender?.name ?? 'Someone'} sent a message`,
-          data: { type: 'message', targetKind: r.isRequest ? 'messageRequests' : 'chat', targetId: row.id },
+          data: {
+            type: 'message',
+            targetKind: r.isRequest ? 'messageRequests' : 'chat',
+            targetId: row.id,
+            target: JSON.stringify(r.isRequest ? { kind: 'messageRequests' } : { kind: 'chat', conversationId: row.id }),
+          },
         },
         { type: 'MESSAGE' },
       );

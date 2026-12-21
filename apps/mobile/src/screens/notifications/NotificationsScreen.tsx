@@ -19,6 +19,7 @@ import {
 } from '../../components';
 import { isLiveMode } from '../../config/runtime';
 import { useGroup, useNotifications } from '../../hooks/queries';
+import { openNotificationTarget } from '../../navigation/notificationTarget';
 import type { ScreenProps } from '../../navigation/types';
 import { myRoleIn, useGroupStore } from '../../stores/groupStore';
 import { useNotificationStore } from '../../stores/notificationStore';
@@ -164,29 +165,7 @@ export function NotificationsScreen({ navigation }: ScreenProps<'Notifications'>
 
   const open = (n: AppNotification) => {
     markRead(n.id);
-    const target = n.target;
-    switch (target.kind) {
-      case 'post':
-        return navigation.navigate('PostDetail', { postId: target.postId });
-      case 'user':
-        return navigation.navigate('UserProfile', { userId: target.userId });
-      case 'group':
-        return navigation.navigate('GroupDashboard', { groupId: target.groupId });
-      case 'groupMap':
-        return navigation.navigate('GroupLiveMap', { groupId: target.groupId });
-      case 'activity':
-        return navigation.navigate('ActivityDetail', { activityId: target.activityId });
-      case 'chat':
-        return navigation.navigate('Chat', { conversationId: target.conversationId });
-      case 'messageRequests':
-        return navigation.navigate('MessageRequests');
-      case 'booking':
-        return navigation.navigate('BookingDetail', { bookingId: target.bookingId });
-      case 'gearOrder':
-        return navigation.navigate('GearOrderDetail', { orderId: target.orderId });
-      case 'myBookings':
-        return navigation.navigate('MyBookings', { tab: target.tab });
-    }
+    openNotificationTarget(navigation, n.target);
   };
 
   return (

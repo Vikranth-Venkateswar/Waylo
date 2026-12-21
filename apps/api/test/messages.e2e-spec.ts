@@ -117,6 +117,7 @@ describe('Messaging', () => {
     expect(n.unreadCount).toBe(1);
     expect(pushes).toHaveLength(1);
     expect(pushes[0]).toMatchObject({ tokens: ['ExponentPushToken[bob-phone]'], message: { title: 'Alice Rider', body: 'New message', data: { type: 'message', targetKind: 'chat', targetId: c.id } } });
+    expect(JSON.parse(pushes[0].message.data.target)).toEqual({ kind: 'chat', conversationId: c.id });
     expect(JSON.stringify(pushes[0])).not.toContain('Sunday');
 
     const inbox = (await api(bob).get('/conversations').expect(200)).body.items;

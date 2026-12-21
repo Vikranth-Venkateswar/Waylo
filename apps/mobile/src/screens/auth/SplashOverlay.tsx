@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import { LogoMark, Text } from '../../components';
 import { BRAND } from '../../constants/brand';
@@ -7,8 +7,8 @@ import { useTheme } from '../../theme';
 /** Branded launch animation shown over the app while the first screen settles. */
 export function SplashOverlay({ onDone }: { onDone: () => void }) {
   const t = useTheme();
-  const enter = useRef(new Animated.Value(0)).current;
-  const exit = useRef(new Animated.Value(1)).current;
+  const enter = useState(() => new Animated.Value(0))[0];
+  const exit = useState(() => new Animated.Value(1))[0];
 
   useEffect(() => {
     Animated.sequence([

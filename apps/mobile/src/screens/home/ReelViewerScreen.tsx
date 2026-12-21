@@ -48,12 +48,12 @@ const ReelPage = memo(function ReelPage({ post, active, width, height, muted, on
   const [expanded, setExpanded] = useState(false);
 
   const durationMs = (post.media[0]?.durationSec ?? 20) * 1000;
-  const bar = useRef(new Animated.Value(0)).current;
+  const bar = useState(() => new Animated.Value(0))[0];
   const barValue = useRef(0);
-  const drift = useRef(new Animated.Value(0)).current;
+  const drift = useState(() => new Animated.Value(0))[0];
   const driftValue = useRef(0);
   const driftDir = useRef(1);
-  const flash = useRef(new Animated.Value(0)).current;
+  const flash = useState(() => new Animated.Value(0))[0];
   const playing = active && !paused && !share;
   // A real video file plays; an illustrated poster (demo content) gets the slow Ken-Burns drift instead.
   const realVideo = post.media[0]?.type === 'video' && !!post.media[0]?.uri;
@@ -73,11 +73,11 @@ const ReelPage = memo(function ReelPage({ post, active, width, height, muted, on
   }, [active, post.id]);
 
   // Rewind when the reel scrolls out of view.
+  if (!active && paused) setPaused(false);
   useEffect(() => {
     if (!active) {
       bar.setValue(0);
       barValue.current = 0;
-      setPaused(false);
     }
   }, [active, bar]);
 

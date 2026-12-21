@@ -164,6 +164,7 @@ describe('Notifications, devices and push', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ provider: 'EXPO', tokens: ['ExponentPushToken[me-1]'], message: { title: 'Waylo', body: 'Asha Actor commented on your post', badge: 1 } });
     expect(sent[0]!.message.data).toMatchObject({ type: 'comment', targetKind: 'post', targetId: id(40) });
+    expect(JSON.parse(sent[0]!.message.data.target!)).toEqual({ kind: 'post', postId: id(40) });
   });
 
   it('honours paused push and per-type preferences, but always delivers safety alerts', async () => {

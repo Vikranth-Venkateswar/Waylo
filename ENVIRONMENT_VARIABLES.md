@@ -175,6 +175,20 @@ The seed script also reads `DATABASE_URL` and the `S3_*` block from the same `.e
 | `IOS_BUNDLE_ID` | iOS bundle identifier | Optional | `com.waylo.app` | You choose; must match the Apple Developer app id | No |
 | `GOOGLE_MAPS_ANDROID_API_KEY` | Maps SDK for Android key. Written into the native Android project at build time; not bundled into JavaScript. Without it the app draws its built-in map | Optional | unset | Google Cloud Console. Restrict to "Android apps" (package name + SHA-1 of the signing certificate) and to Maps SDK for Android | Restricted key; keep out of the repository |
 | `GOOGLE_MAPS_IOS_API_KEY` | Maps SDK for iOS key | Optional | unset | Google Cloud Console. Restrict to "iOS apps" (bundle id) and to Maps SDK for iOS | Restricted key; keep out of the repository |
+| `GOOGLE_SERVICES_JSON` | Path to the Firebase `google-services.json` for Android push. Present = the build can receive pushes and asks for notification permission after sign-in; absent = no push, no prompt | Optional | `./google-services.json` (in `apps/mobile`) | Firebase console → Project settings → Your apps → Android app `com.waylo.app` → download | No (it identifies the app; the server's service-account key is the secret) |
+
+
+### Android release signing (build machine, not the repo)
+
+Set in the build machine's user-level `~/.gradle/gradle.properties`. Without them release builds are signed with the public debug key, which is fine for local testing and never for Google Play.
+
+| Name | Purpose |
+|---|---|
+| `WAYLO_UPLOAD_STORE_FILE` | Path to the upload keystore (`.jks`) |
+| `WAYLO_UPLOAD_PASSWORD_FILE` | Path to a file holding the keystore / key password |
+| `WAYLO_UPLOAD_KEY_ALIAS` | Key alias (`waylo-upload`) |
+
+The current upload key (created 2026-12-21) has SHA-1 `FF:CF:E0:30:57:A5:CD:59:E4:DF:2F:07:09:5D:A6:AD:2F:B1:E9:D2`. Add it to the Maps Android key's app restrictions if you restrict by certificate. After the first Play upload, also add the Play App Signing SHA-1 shown in Play Console → App integrity.
 
 Google map tiles appear only in an installed build (APK, development build, TestFlight), not in Expo Go. GPS recording works the same with or without a key.
 

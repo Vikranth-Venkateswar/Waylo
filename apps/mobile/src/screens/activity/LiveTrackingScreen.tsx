@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -151,8 +151,8 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
   const [editing, setEditing] = useState<SessionStop | null>(null);
 
   const prompt = !!session?.pendingStop?.prompt;
-  const promptAnim = useRef(new Animated.Value(0)).current;
-  const pulse = useRef(new Animated.Value(1)).current;
+  const promptAnim = useState(() => new Animated.Value(0))[0];
+  const pulse = useState(() => new Animated.Value(1))[0];
 
   useEffect(() => {
     if (prompt) impactFeedback();

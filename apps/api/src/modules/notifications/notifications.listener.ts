@@ -37,7 +37,8 @@ export class NotificationsListener {
       {
         title: 'Waylo',
         body: actor ? `${actor.name} ${event.text}` : event.text,
-        data: { notificationId: event.id, type: dto.type, targetKind: event.targetKind, targetId: event.targetId ?? '' },
+        // target: the same shape the notifications list returns, so a tapped push opens what tapping the list item opens.
+        data: { notificationId: event.id, type: dto.type, targetKind: event.targetKind, targetId: event.targetId ?? '', target: JSON.stringify(dto.target) },
         badge: unreadCount,
       },
       { type: event.type, force: SAFETY_TYPES.has(event.type) },

@@ -89,7 +89,7 @@ export function AboutScreen() {
 
       <View>
         <Text variant="micro" color="textMuted" style={{ marginBottom: 8, marginLeft: 4 }}>
-          What's in this build
+          What’s in this build
         </Text>
         <Card style={{ gap: 14 }}>
           {INCLUDED.map((it) => (

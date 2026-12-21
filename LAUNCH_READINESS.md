@@ -1,108 +1,77 @@
 # Waylo — Launch Readiness
 
-Date: 2026-12-09.
+Date: 2026-12-21 (replaces the 2026-12-09 version).
 
-**Verdict: ready for the owner's own testing on an Android phone over home Wi-Fi. Not ready for a closed beta, and not ready for public launch.** The reasons are listed below; none of them is hidden behind a "done".
+**Verdict: ready for the owner and a few trusted testers on Android, against the hosted test backend. Not ready for a public launch, and not ready to take real money.** Each gap is listed below; nothing is marked done without having been run.
 
-**Creator monetisation (added 2026-12-09) is not ready to take real money.** It runs only against a test payment provider that moves no money. See the section "Creator monetisation" below.
+## Deadline first
+
+| What | When | Why it matters |
+|---|---|---|
+| Render **free database** expires | About **2027-01-09** (created 2026-12-10; Render deletes free databases after their trial; check the exact date in the Render dashboard) | Every account, ride, post, booking and order on the test backend is deleted with it. Take a backup, then upgrade to a paid plan (`basic-256mb`) or move to another Postgres host. Paid: owner's decision |
 
 ## What exists today
 
 | Piece | Where | State |
 |---|---|---|
-| Android test build, live mode | `Waylo-live.apk` in the project root | Rebuilt 2026-12-09 late evening after Super Chat, gifts and brand collaborations were removed (owner's request). Contains subscriptions, live (no video), the creator wallet and the Explore cleanup. The earlier build, which still has the removed features, is kept as `Waylo-live-previous.apk`. Talks to the backend at `http://192.168.29.3:3000` (this PC). Signed with the Android debug key (sideloading only). Contains arm64 (phones) and x86_64 (emulator). No Google Maps key inside. |
-| Android demo build | `Waylo-preview.apk` | The earlier prototype with bundled demo data. Unchanged. |
-| iPhone | Expo Go, `exp://192.168.29.3:8081` | Demo mode only (no server address). The demonstration is over; the monetisation screens show "connect to a server" empty states in demo mode. |
-| Backend | `apps/api`, running on this PC (port 3000) with Docker services | Rebuilt and restarted with the monetisation features on 2026-12-09. 74 unit + 349 end-to-end tests passed in a full run. Payments and payouts use the test provider (`mock`). |
-| Admin dashboard | `apps/admin` | Builds; not deployed anywhere. Run locally with `npm run dev`. |
+| Backend (API) | https://waylo-api.onrender.com/api/v1 (Render, Singapore, blueprint `render.yaml`) | HTTPS. Deploys on every push to `main`. **Free plan: sleeps after ~15 min idle**, first request then takes about a minute and live-map connections drop. Payments, payouts: test provider (`mock`). Email: written to the server log, not sent. Push: no Firebase credentials yet |
+| Database / cache | Render Postgres 16 (free) and Redis (free, not persisted) | See the deadline above. No backups on the free plan. Not reachable from outside Render (`ipAllowList: []`) |
+| Photos | Cloudflare R2 bucket `waylo-media` | Working |
+| Android app | `Waylo-beta.apk` on the Desktop | Live mode against Render. Contains Google Maps. Since 2026-12-21: signed with the private upload key (see "Signing" below), code shrinking on, push support built in but switched off until a Firebase file is added |
+| iPhone | Expo Go only | No iOS build exists. Push does not work in Expo Go |
+| Partner website | https://waylo-api.onrender.com/partners/ | Stays, gear and experiences listings, bookings, gear orders (cash on delivery), analytics. Partners see earnings but cannot withdraw yet |
+| Admin dashboard | `apps/admin` | Runs on this PC only |
 
-## What was observed on a device
+## What has been checked
 
-All of this is the Android **emulator** (Pixel 6 image), with `Waylo-live.apk`, against the backend on this PC:
+- **Automated tests**: API 97 unit + 355 end-to-end (last full run 2026-12-19; the notification and message suites re-run 2026-12-21 after the push change, 23 passed). Mobile 204 unit tests and type check pass. Mobile lint: **0 errors** (was about 130; fixed 2026-12-21).
+- **Android emulator** against Render: sign-in, feed, Explore, stay detail, My bookings, Live Map with Google tiles, trip set-up, notifications, messages, partner booking flow, analytics counting a view.
+- **Partner website** end to end on this PC and smoke-tested on Render.
 
-- The app starts and shows onboarding.
-- Sign-up from the app created a real account on the backend (confirmed on the server side).
-- The home feed loaded seeded posts, suggested users and images from the local media store.
-- The Activity, Live Map, Messages and Profile tabs open and show real empty states for the new account. The Live Map shows the built-in canvas with the label "Demo basemap · not a real map", as intended without a Google key.
+**Not yet run on a physical phone**: recording a trip with real GPS, background recording and battery use, two-phone group rides, live location sharing, SOS, chat between two people, push delivery. These are the most important tests still missing.
 
-Not observed on any device: recording a trip, location permission prompts, background tracking, creating a post with a photo, group rides with two phones, chat between two accounts, SOS. These paths were exercised only by automated tests and scripts against the backend, not by hand on a device.
+## Signing (since 2026-12-21)
 
-**Nothing has been run on a physical Android phone yet.** Whether the phone can reach this PC depends on Windows Firewall, which I have not changed.
+- Release APKs are signed with a private **upload key** kept outside the repo in `C:\Users\Vikranth\waylo-keys\` (key store + password file + README). Back both files up somewhere private. Google Play App Signing can reset a lost upload key, but it takes days.
+- The build finds the key through `~/.gradle/gradle.properties`; other machines fall back to the debug key. See `ENVIRONMENT_VARIABLES.md`, "Android release signing".
+- **Anyone who installed an older Waylo APK must uninstall it once** before installing a build signed with the new key (Android refuses an update from a different key). They will need to sign in again.
 
-## How to test on your Android phone
+## Turning push notifications on (free)
 
-1. Keep this PC on, with Docker running and the backend started. Phone on the same Wi-Fi.
-2. Copy `Waylo-live.apk` to the phone and install it (allow "install unknown apps" when asked). If the older Waylo app is installed, the new one replaces it.
-3. Create an account in the app. Any email works; nothing is sent.
-4. If sign-up says it cannot connect: on the PC, allow Node.js through Windows Firewall for **private** networks (ports 3000 for the API and 9100 for photos), then try again.
-5. Seeded demo accounts exist on the backend (`@waylo.local`); the seed script prints their password when run.
+The server and the app are ready; two files are missing.
 
-If the PC's Wi-Fi address changes from `192.168.29.3`, the APK must be rebuilt and `S3_ENDPOINT` in `apps/api/.env` updated. A fixed address for the PC in the router settings avoids this.
+1. Create a Firebase project (free) and add an Android app with package `com.waylo.app`.
+2. Download `google-services.json` and put it in `apps/mobile/`. Rebuild the APK: the app then asks for notification permission after sign-in and registers the phone.
+3. In Firebase → Project settings → Service accounts, generate a private key. Base64-encode it and set it as `FCM_SERVICE_ACCOUNT_BASE64` in the **Render dashboard** (never in the repo or in chat).
+4. Test: a like, comment, booking update or chat message to a phone whose app is closed should show a notification; tapping it opens the right screen.
 
-## Known issues in this build
+## Gaps by stage
 
-| Issue | Effect | Fix |
-|---|---|---|
-| The onboarding, Settings and About screens of `Waylo-live.apk` (the build described above) show the line "Frontend prototype · local demo data" | Wrong in live mode; cosmetic | Fixed in the source on 2026-12-09; it disappears in the next APK build |
-| Code shrinking is off in this APK | Larger file (about 68 MB). With shrinking on, the app crashed at start because a background-work class was stripped | Add a keep rule and re-enable before a store build |
-| Building on this PC needs a short native build directory (`C:\b`) because Windows long paths are disabled | Build-machine detail only | Enable Windows long paths (administrator), or keep the workaround |
-| One seeded post has no image and shows an empty frame | Seed data only | Re-run the seed now that storage is configured |
-| Signed with the public Android debug key | Fine for sideloading; cannot go to Play; a Google Maps key restricted to this fingerprint is weakly protected | Create a private upload keystore before any wider distribution |
-| Lint fails (about 130 errors) in the approved prototype screens | No runtime effect seen | Needs a decision, since fixing means touching frozen UI code |
-
-For the Google Android key form (checklist A2): package `com.waylo.app`, SHA-1 of this build's signing certificate `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` (the standard public Android debug certificate).
-
-## Creator monetisation (added 2026-12-09)
-
-The owner's feature-expansion brief of 2026-12-09 added creator subscriptions and exclusive content, live sessions, a founding-creator programme, and a creator wallet with KYC and payouts. This reversed the earlier rule of no payments. The same brief's Super Chat, live gifts and brand collaborations (contracts and partnership badges) were built and then removed later on 2026-12-09 at the owner's request. How it works: `docs/MONETISATION.md`.
-
-**What is verified**
-
-- Backend: automated tests (part of the 349 / 74 totals above) cover payment confirmation only by signed webhook, duplicate webhooks, amount mismatch, the 70 % / 80 % creator shares, refunds and chargebacks, the append-only ledger, subscription lifecycle and locked posts, live sessions over real socket connections, KYC encryption, and the payout lifecycle.
-- One live check against the backend running on this PC: a demo creator enabled a ₹99 plan, another user subscribed and completed a **test** payment, the subscription became active, and the creator's wallet showed ₹69.30 pending (70 %, the regular rate).
-
-**What is not verified or not built**
-
-| Item | State |
-|---|---|
-| Real payments (Razorpay) | Adapter written; never run against Razorpay. No account or keys |
-| Real payouts (RazorpayX) | Adapter written; never run |
-| Live video | No streaming service configured; no video SDK in the app. Sessions run with chat and viewers but no video, and say so |
-| Recording of live sessions | Not built |
-| App-store billing (Google Play Billing, Apple In-App Purchase) | Not built. The stores generally require it for subscriptions to exclusive content; verify on the official policy pages. **This feature must not be submitted to the stores as they are** |
-| Automatic PAN / bank verification | Not built; manual admin review |
-| Private storage rule for exclusive media | Not applied or tested (needs the real bucket) |
-| Exclusive video | Not tested (no ffmpeg on this PC) |
-| GST and TDS | Rates are 0 until an accountant decides |
-| Legal terms for creators and subscribers | Not written |
-| Any of this on a physical phone | Not run |
-| Mobile screens and admin dashboard pages for these features | See `TESTING_REPORT.md` for their current state |
-
-Assumption to confirm: subscriptions use 20 % founding, 30 % regular commission, because the brief did not give a rate.
-
-## Gaps by launch stage
-
-**Before a closed beta**
-- A hosted backend with HTTPS (nothing is deployed; plain HTTP is allowed in this build only because the address is `http://`).
-- Real-phone GPS testing, including background recording and battery behaviour.
-- Google Maps keys supplied and the map and lookups actually exercised.
-- Push notifications: credentials, device-token registration in the app, and a delivery test.
-- Email delivery through a real provider.
-- A private signing key; shrinking re-enabled; the stale "prototype" label removed.
-- Two-device tests of group rides, live location, SOS and chat.
+**Before inviting testers (closed beta)**
+- Database backup and the paid-plan decision (deadline above); web service on a paid plan so it does not sleep.
+- Push turned on (above) and tested on a real phone.
+- Email through a real provider, so password reset and verification reach people.
+- Real-phone tests of GPS recording, background tracking, group rides, SOS and chat (two Android phones).
+- Server-side Google Maps key confirmed on Render (`GOOGLE_MAPS_SERVER_KEY`; place names and route lines need it).
+- Monitoring: link NestJS Observe (`npx @nestjs/observe link` in `apps/api`).
+- Demo partner data and seeded test people removed from Render.
 
 **Before public launch**
-- Privacy policy, terms, store listings, data-safety answers.
-- iOS build, signing and TestFlight (needs an Apple Developer account; nothing has been built for iOS).
-- Security review, load test, backup-restore drill, monitoring and alarms in the hosted environment.
-- Decisions on the features that have a backend but no screen (communities, sponsored events, story creation, video upload).
+- Own domain and HTTPS address for the API.
+- Google Play: developer account ($25 once), store listing, data-safety form, privacy policy URL, first upload (internal testing track).
+- iOS: Apple Developer account ($99 a year), build service, TestFlight. Nothing has been built for iOS.
+- Security review, load test, backup-restore drill, alerts.
+- Decisions on features with a backend but no screen (communities, sponsored events).
 
-**Before any real money moves (creator monetisation)**
-- Razorpay and RazorpayX accounts, and the sandbox checklist in `docs/MONETISATION.md` passed.
-- Tax treatment decided with a chartered accountant; legal terms written.
-- Encryption key for KYC set; exclusive-media storage rule applied and checked on the hosted backend.
-- App-store billing position decided; store builds must not include the paid digital features until it is.
-- A streaming service and a video SDK build, if live video is wanted.
-- The Docker image rebuilt and the Terraform updated for the new settings (neither has been done since the expansion).
+**Before real money moves**
+- Razorpay account with KYC, live keys, sandbox run of `docs/MONETISATION.md`'s checklist. Partner and creator payouts (RazorpayX) are written but untested.
+- GST / TDS treatment decided with a chartered accountant (rates are 0 now).
+- Written terms for partners (commission, cancellations, refunds, liability) and for creators and subscribers; lawyer review.
+- App-store billing position for creator subscriptions: the stores generally require their own billing for paid digital content. **Keep subscriptions out of store builds until this is decided.**
+- Live video needs a streaming service and SDK; it is switched off.
 
-See `OWNER_ACTION_CHECKLIST.md` for what each of these needs from the owner, and `TESTING_REPORT.md` for exactly what was run.
+## Creator monetisation (status unchanged since 2026-12-09)
+
+Subscriptions, exclusive posts, live sessions without video, the creator wallet with KYC and payouts. Super Chat, gifts and brand partnerships were removed on 2026-12-09 and must not come back. Everything runs on the test payment provider; nothing has touched Razorpay. Details: `docs/MONETISATION.md`. Assumed commission: 20 % founding, 30 % regular creators (to confirm).
+
+See `OWNER_ACTION_CHECKLIST.md` for what each item needs from the owner.

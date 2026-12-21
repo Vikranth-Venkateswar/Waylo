@@ -100,6 +100,8 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
     if (presetApplied || !presetId) return;
     const found = activities.find((a) => a.id === presetId);
     if (!found) return;
+    // Waits for the activity list to load; attach() also updates other fields.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPresetApplied(true);
     attach(found);
     // eslint-disable-next-line react-hooks/exhaustive-deps

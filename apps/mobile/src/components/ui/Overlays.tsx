@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Animated,
   Dimensions,
@@ -36,12 +36,12 @@ export function BottomSheet({ visible, onClose, title, subtitle, children, scrol
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
-  const anim = useRef(new Animated.Value(0)).current;
+  const anim = useState(() => new Animated.Value(0))[0];
   const screenH = Dimensions.get('window').height;
 
+  if (visible && !mounted) setMounted(true);
   useEffect(() => {
     if (visible) {
-      setMounted(true);
       Animated.timing(anim, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     } else if (mounted) {
       Animated.timing(anim, { toValue: 0, duration: 200, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
@@ -214,7 +214,7 @@ export function ToastHost() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { message, tone, key, hide } = useToastStore();
-  const anim = useRef(new Animated.Value(0)).current;
+  const anim = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     if (!message) return;

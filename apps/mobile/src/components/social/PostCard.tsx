@@ -50,7 +50,7 @@ export function PostMedia({ post, width, onPress, onDoubleTap }: { post: Post; w
   const [index, setIndex] = useState(0);
   const lastTap = useRef(0);
   const single = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const heart = useRef(new Animated.Value(0)).current;
+  const heart = useState(() => new Animated.Value(0))[0];
   const aspect = mediaAspect(post.media[0]);
   const height = width / aspect;
   const isVideo = post.media[0]?.type === 'video';
@@ -126,7 +126,7 @@ export function PostActions({ post, onComment, style }: { post: Post; onComment:
   const toggleLike = useSocialStore((s) => s.toggleLike);
   const toggleSave = useSocialStore((s) => s.toggleSave);
   const [share, setShare] = useState(false);
-  const bounce = useRef(new Animated.Value(1)).current;
+  const bounce = useState(() => new Animated.Value(1))[0];
 
   const like = () => {
     if (post.locked) return lockedActionToast();
