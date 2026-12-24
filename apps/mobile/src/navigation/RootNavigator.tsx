@@ -96,6 +96,7 @@ import { AppearanceScreen } from '../screens/settings/AppearanceScreen';
 import { BlockedUsersScreen } from '../screens/settings/BlockedUsersScreen';
 import { HelpScreen } from '../screens/settings/HelpScreen';
 import { LocationInfoScreen } from '../screens/settings/LocationInfoScreen';
+import { OfflineMapsScreen } from '../screens/settings/OfflineMapsScreen';
 import { PrivacySettingsScreen } from '../screens/settings/PrivacySettingsScreen';
 import { SecurityScreen } from '../screens/settings/SecurityScreen';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
@@ -202,6 +203,7 @@ export function RootNavigator() {
             <Stack.Screen name="PrivacySettings" component={PrivacySettingsScreen} />
             <Stack.Screen name="Appearance" component={AppearanceScreen} />
             <Stack.Screen name="LocationInfo" component={LocationInfoScreen} />
+            <Stack.Screen name="OfflineMaps" component={OfflineMapsScreen} />
             <Stack.Screen name="BlockedUsers" component={BlockedUsersScreen} />
             <Stack.Screen name="Security" component={SecurityScreen} />
             <Stack.Screen name="Help" component={HelpScreen} />

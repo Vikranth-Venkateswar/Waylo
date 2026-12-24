@@ -101,6 +101,7 @@ export type RootStackParamList = {
   PrivacySettings: undefined;
   Appearance: undefined;
   LocationInfo: undefined;
+  OfflineMaps: undefined;
   BlockedUsers: undefined;
   Security: undefined;
   Help: undefined;

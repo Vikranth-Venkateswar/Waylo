@@ -6,12 +6,15 @@
  *  - only readings the device actually reported are sent; nothing is estimated
  *  - over the socket when it is up, otherwise POST /groups/:id/location
  *  - foreground only: this watcher stops delivering when the app is in the
- *    background (the activity recorder's background task is separate)
+ *    background. While an activity is recording, backgroundShare.ts forwards
+ *    the recorder's background fixes instead, so the marker stays live.
  */
 import * as Location from 'expo-location';
 import { groupsApi, type LocationPayload, type ParticipantLiveDto } from '../http/groups';
+import { toPayload } from './locationPayload';
 import { isHttpError } from '../http';
 import { realtime, RealtimeError } from './index';
+import { setBackgroundShareGroup } from './backgroundShare';
 
 const MIN_GAP_MS = 3000;
 /** Server codes that mean "you are no longer sharing": stop instead of retrying. */
@@ -33,15 +36,7 @@ export interface FeedCallbacks {
   onEnded(code: string): void;
 }
 
-export function toPayload(l: Location.LocationObject): LocationPayload {
-  const c = l.coords;
-  const p: LocationPayload = { latitude: c.latitude, longitude: c.longitude, recordedAt: new Date(l.timestamp).toISOString() };
-  // Android reports 0 / iOS reports -1 when a value is unknown: those are left out.
-  if (typeof c.speed === 'number' && c.speed >= 0 && c.speed <= 150) p.speedMps = c.speed;
-  if (typeof c.heading === 'number' && c.heading >= 0 && c.heading <= 360) p.headingDeg = c.heading;
-  if (typeof c.accuracy === 'number' && c.accuracy >= 0 && c.accuracy <= 10000) p.accuracyM = c.accuracy;
-  return p;
-}
+export { toPayload } from './locationPayload';
 
 async function send(f: Feed, fix: LocationPayload, cb: FeedCallbacks) {
   if (f.stopped || f.sending) return;
@@ -88,6 +83,7 @@ export async function startLocationFeed(groupId: string, cb: FeedCallbacks): Pro
       return false;
     }
     f.sub = sub;
+    void setBackgroundShareGroup(groupId);
     return true;
   } catch {
     if (feed === f) feed = null;
@@ -98,6 +94,7 @@ export async function startLocationFeed(groupId: string, cb: FeedCallbacks): Pro
 export function stopLocationFeed() {
   const f = feed;
   feed = null;
+  void setBackgroundShareGroup(null);
   if (!f) return;
   f.stopped = true;
   f.sub?.remove();

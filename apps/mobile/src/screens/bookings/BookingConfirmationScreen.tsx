@@ -6,6 +6,7 @@ import { useBooking } from '../../hooks/bookings';
 import type { ScreenProps } from '../../navigation/types';
 import type { BookingDto } from '../../services/http/marketplace';
 import { useTheme, type ThemeColors } from '../../theme';
+import { errorMessage } from '../../stores/socialStore';
 import { holdMinutesLeft } from '../../utils/booking';
 import { BookingFacts, HostContact } from './shared';
 
@@ -35,7 +36,13 @@ export function BookingConfirmationScreen({ route, navigation }: ScreenProps<'Bo
     return (
       <Screen>
         <Header title="Booking" />
-        {q.isLoading ? <LoadingState /> : <EmptyState icon="cloud-offline-outline" title="Couldn't load this booking" action="Retry" onAction={() => void q.refetch()} />}
+        {!isLiveMode ? (
+          <EmptyState icon="calendar-outline" title="Bookings need the live app" message="Stays, experiences and gear orders are available only when the app is connected to the server." />
+        ) : q.isLoading ? (
+          <LoadingState />
+        ) : (
+          <EmptyState icon="cloud-offline-outline" title="Couldn't load this booking" message={errorMessage(q.error, 'Check your connection and try again.')} action="Retry" onAction={() => void q.refetch()} />
+        )}
       </Screen>
     );
   }
@@ -59,12 +66,12 @@ export function BookingConfirmationScreen({ route, navigation }: ScreenProps<'Bo
         <Text variant="h2" align="center" style={{ marginTop: t.spacing.md }}>
           {o.title}
         </Text>
-        <Text variant="body" color="textSecondary" align="center" style={{ marginTop: 6 }}>
+        <Text variant="body" color="textSecondary" align="center" style={{ marginTop: t.spacing.sm, paddingHorizontal: t.spacing.sm }}>
           {o.text}
         </Text>
       </View>
 
-      <Text variant="title" style={{ marginBottom: 8 }}>
+      <Text variant="title" numberOfLines={2} style={{ marginBottom: t.spacing.sm }}>
         {b.listing.name}
       </Text>
       <BookingFacts b={b} />

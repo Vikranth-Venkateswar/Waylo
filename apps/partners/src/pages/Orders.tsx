@@ -95,7 +95,7 @@ function QuickAction({ o }: { o: GearOrder }) {
 
 function BoardCard({ o }: { o: GearOrder }) {
   return (
-    <li className="card grid gap-2.5 p-3">
+    <li className="card grid gap-2.5 p-3.5">
       <div className="flex items-start gap-2.5">
         <Thumb src={o.product.image} size="sm" />
         <div className="grid min-w-0 flex-1">
@@ -125,12 +125,12 @@ function BoardCard({ o }: { o: GearOrder }) {
 function Column({ status, title, hint, icon: Icon, dot, q }: (typeof COLUMNS)[number] & { q: string }) {
   const list = useList<GearOrder>('/partner/orders', { status, q }, 20);
   return (
-    <section className="flex min-w-[216px] flex-1 flex-col rounded-xl bg-surface-2/70 p-2.5" aria-label={`${title} orders`}>
+    <section className="flex min-w-[232px] flex-1 flex-col rounded-[22px] border border-line bg-surface-2/70 p-2.5" aria-label={`${title} orders`}>
       <header className="flex items-center justify-between gap-2 px-1.5 pt-1 pb-2.5">
         <div className="flex items-center gap-2">
           <span className={cx('size-2 rounded-full', dot)} aria-hidden />
-          <h2 className="text-[13.5px] font-semibold">{title}</h2>
-          <span className="rounded-full bg-surface px-1.5 text-xs font-medium text-ink-2 tabular">
+          <h2 className="text-[14.5px] font-bold">{title}</h2>
+          <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-ink-2 tabular shadow-[var(--shadow-sm)]">
             {list.items.length}
             {list.hasNextPage ? '+' : ''}
           </span>
@@ -139,11 +139,11 @@ function Column({ status, title, hint, icon: Icon, dot, q }: (typeof COLUMNS)[nu
       </header>
       {list.isLoading ? (
         <div className="grid gap-2">
-          <Skeleton className="h-28 rounded-xl" />
-          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-card" />
+          <Skeleton className="h-28 rounded-card" />
         </div>
       ) : list.items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-xs text-ink-3">{q ? 'No matches' : hint}</p>
+        <p className="rounded-2xl border border-dashed border-line-strong px-3 py-7 text-center text-xs text-ink-3">{q ? 'No matches' : hint}</p>
       ) : (
         <ul className="grid gap-2">
           {list.items.map((o) => (
@@ -165,7 +165,7 @@ function CancelledLane({ q }: { q: string }) {
   const list = useList<GearOrder>('/partner/orders', { status: 'cancelled', q }, 20, open);
   return (
     <div className="card">
-      <button type="button" className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="flex min-h-12 w-full items-center justify-between gap-2 rounded-card px-5 py-3 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span className="flex items-center gap-2 text-[13.5px] font-semibold">
           <ChevronRight className={cx('size-4 transition-transform', open && 'rotate-90')} aria-hidden />
           <Ban className="size-4 text-ink-3" aria-hidden /> Cancelled orders
@@ -223,7 +223,7 @@ function OrdersTable({ status, q }: { status: GearOrderStatus | ''; q: string })
         </button>
       </div>
       {items.length > 0 && (
-        <div className="card scroll-x">
+        <div className="card scroll-x hidden lg:block">
           <table className="data-table">
             <thead>
               <tr>
@@ -269,6 +269,32 @@ function OrdersTable({ status, q }: { status: GearOrderStatus | ''; q: string })
             </tbody>
           </table>
         </div>
+      )}
+      {items.length > 0 && (
+        <ul className="grid gap-2.5 sm:grid-cols-2 lg:hidden">
+          {items.map((o) => (
+            <li key={o.id} className="card card-hover relative p-4">
+              <div className="flex items-start gap-3">
+                <Thumb src={o.product.image} />
+                <div className="grid min-w-0 flex-1 gap-0.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link to={`/orders/${o.id}`} className="truncate font-semibold text-ink no-underline after:absolute after:inset-0 after:rounded-card after:content-['']">
+                      {o.quantity} × {o.product.name}
+                    </Link>
+                    <Badge value={o.status} />
+                  </div>
+                  <div className="truncate text-xs text-ink-3">
+                    {o.delivery.name} · {o.delivery.city}, {o.delivery.state}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-[13px]">
+                    <span className="font-mono text-[12.5px] font-semibold text-accent">{o.code}</span>
+                    <span className="font-semibold tabular">{inr(o.amountMinor)}</span>
+                  </div>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
       <ListState q={list} count={items.length} empty={<EmptyState icon={Package} title={status || q ? 'No orders match' : 'No gear orders yet'} body={status || q ? 'Try another status or search.' : 'When a rider orders one of your gear products it shows up here.'} />} />
     </>
@@ -389,8 +415,8 @@ export function OrderDetailPage() {
           q={q}
           skeleton={
             <div className="grid gap-6 lg:grid-cols-2">
-              <Skeleton className="h-56 rounded-xl" />
-              <Skeleton className="h-56 rounded-xl" />
+              <Skeleton className="h-56 rounded-card" />
+              <Skeleton className="h-56 rounded-card" />
             </div>
           }
         />
@@ -472,7 +498,7 @@ export function OrderDetailPage() {
             </span>
             <div className="grid">
               <span className="text-xs font-medium text-ink-2">{o.status === 'cancelled' ? 'Nothing to collect' : o.status === 'delivered' ? 'Collected on delivery' : 'Collect on delivery'}</span>
-              <span className="text-2xl font-semibold tabular">{inr(o.amountMinor)}</span>
+              <span className="figure text-[28px] leading-tight">{inr(o.amountMinor)}</span>
               <span className="text-xs text-ink-3">Cash on delivery. No money for gear passes through {APP_NAME}.</span>
             </div>
           </div>

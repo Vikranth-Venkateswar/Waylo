@@ -193,7 +193,7 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
   const renderAttachment = (a: MessageAttachment, mine: boolean) => {
     if (a.kind === 'image') {
       const w = Math.min(bubbleMax, 240);
-      return <MediaView media={a.media} radius={16} style={{ width: w, height: w / mediaAspect(a.media, 0.75, 1.6) }} />;
+      return <MediaView media={a.media} radius={t.radius.md} style={{ width: w, height: w / mediaAspect(a.media, 0.75, 1.6) }} />;
     }
     if (a.kind === 'post') {
       return (
@@ -201,7 +201,7 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
           onPress={() => navigation.navigate('PostDetail', { postId: a.postId })}
           scaleTo={0.98}
           accessibilityLabel={`Open post by ${a.author.name}`}
-          style={{ width: Math.min(bubbleMax, 250), borderRadius: 16, overflow: 'hidden', backgroundColor: t.colors.surfaceAlt, borderWidth: 1, borderColor: t.colors.border }}
+          style={{ width: Math.min(bubbleMax, 250), borderRadius: t.radius.md, overflow: 'hidden', backgroundColor: t.colors.surfaceAlt, borderWidth: 1, borderColor: t.colors.border }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10 }}>
             <Avatar user={a.author} size={24} />
@@ -218,7 +218,7 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
     }
     if (a.kind === 'unavailable') {
       return (
-        <View style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: t.colors.surfaceAlt, borderWidth: 1, borderColor: t.colors.border }}>
+        <View style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, borderWidth: 1, borderColor: t.colors.border }}>
           <Text variant="bodySm" color="textMuted">
             This item is no longer available
           </Text>
@@ -240,7 +240,7 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
 
     const day = showDay ? (
       <View style={{ alignItems: 'center', marginVertical: 12 }}>
-        <View style={{ paddingHorizontal: 12, height: 24, borderRadius: 12, backgroundColor: t.colors.surfaceAlt, justifyContent: 'center' }}>
+        <View style={{ paddingHorizontal: 12, height: 24, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceAlt, justifyContent: 'center' }}>
           <Text variant="caption" color="textSecondary">
             {dayLabel(m.createdAt)}
           </Text>
@@ -279,9 +279,9 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                   marginTop: m.attachment ? 4 : 0,
                   paddingHorizontal: 14,
                   paddingVertical: 9,
-                  borderRadius: 20,
-                  borderBottomRightRadius: mine && lastOfRun ? 6 : 20,
-                  borderBottomLeftRadius: !mine && lastOfRun ? 6 : 20,
+                  borderRadius: t.radius.lg,
+                  borderBottomRightRadius: mine && lastOfRun ? 6 : t.radius.lg,
+                  borderBottomLeftRadius: !mine && lastOfRun ? 6 : t.radius.lg,
                   backgroundColor: mine ? t.colors.primary : t.colors.surfaceAlt,
                 }}
               >
@@ -292,18 +292,24 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
             ) : null}
             {lastOfRun ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3, marginHorizontal: 6 }}>
-                <Text style={{ fontFamily: t.fonts.body, fontSize: 10.5, color: t.colors.textMuted }}>{formatTime(m.createdAt)}</Text>
+                <Text variant="caption" color="textMuted">
+                  {formatTime(m.createdAt)}
+                </Text>
                 {mine && m.failed ? (
                   <PressableScale onPress={() => m.clientId && useMessageStore.getState().retry(m.clientId)} hitSlop={8} accessibilityLabel="Message not sent. Tap to try again" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     <Icon name="alert-circle" size={13} color="danger" />
-                    <Text style={{ fontFamily: t.fonts.body, fontSize: 10.5, color: t.colors.danger }}>Not sent · Tap to retry</Text>
+                    <Text variant="caption" color="danger">
+                      Not sent · Tap to retry
+                    </Text>
                   </PressableScale>
                 ) : mine && m.pending ? (
-                  <Text style={{ fontFamily: t.fonts.body, fontSize: 10.5, color: t.colors.textMuted }}>Sending…</Text>
+                  <Text variant="caption" color="textMuted">
+                    Sending…
+                  </Text>
                 ) : mine && m.id === lastOwnId ? (
                   <>
                     <Icon name={m.status === 'sent' ? 'checkmark' : 'checkmark-done'} size={13} color={m.status === 'read' ? 'info' : 'textMuted'} />
-                    <Text style={{ fontFamily: t.fonts.body, fontSize: 10.5, color: t.colors.textMuted }}>
+                    <Text variant="caption" color="textMuted">
                       {m.status === 'read' ? 'Seen' : m.status === 'delivered' ? 'Delivered' : 'Sent'}
                     </Text>
                   </>
@@ -320,7 +326,7 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
   const typingRow = (isLiveMode ? !!typingUser : typing) && typingUser ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, marginTop: 10 }}>
       <Avatar user={typingUser} size={24} />
-      <View style={{ paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: t.colors.surfaceAlt, justifyContent: 'center' }}>
+      <View style={{ paddingHorizontal: 14, height: 34, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceAlt, justifyContent: 'center' }}>
         <Text variant="bodySm" color="textSecondary">
           typing…
         </Text>
@@ -419,7 +425,7 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, paddingHorizontal: 8, paddingTop: 8, paddingBottom: 10, borderTopWidth: 1, borderTopColor: t.colors.border }}>
           <IconButton icon="add" filled onPress={() => setAttachOpen(true)} accessibilityLabel="Attach" size={42} />
-          <View style={{ flex: 1, minHeight: 42, maxHeight: 120, borderRadius: 21, backgroundColor: t.colors.surfaceAlt, paddingHorizontal: 16, justifyContent: 'center' }}>
+          <View style={{ flex: 1, minHeight: 42, maxHeight: 120, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceAlt, paddingHorizontal: 16, justifyContent: 'center' }}>
             <TextInput
               value={text}
               onChangeText={(v) => {
@@ -431,7 +437,7 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
               selectionColor={t.colors.accent}
               multiline
               accessibilityLabel="Message"
-              style={{ color: t.colors.text, fontFamily: t.fonts.body, fontSize: 15, paddingVertical: 9 }}
+              style={{ color: t.colors.text, fontFamily: t.typography.body.fontFamily, fontSize: t.typography.body.fontSize, paddingVertical: 9 }}
             />
           </View>
           <IconButton
@@ -455,6 +461,7 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
           <PressableScale
             key={a.id}
             scaleTo={0.99}
+            accessibilityLabel={`Share activity ${a.title}`}
             onPress={() => {
               setPicker(null);
               submit({ attachment: { kind: 'activity', activity: toPreview(a) } });
@@ -476,17 +483,19 @@ export function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       </BottomSheet>
 
       <BottomSheet visible={picker === 'post'} onClose={() => setPicker(null)} title="Share a post" subtitle="Pick a post from your feed" scroll>
+        {posts.length === 0 ? <EmptyState icon="grid-outline" title="No posts yet" message="Posts from your feed appear here to share." /> : null}
         {posts.slice(0, 15).map((p) => (
           <PressableScale
             key={p.id}
             scaleTo={0.99}
+            accessibilityLabel={`Share post by ${p.author.username}`}
             onPress={() => {
               setPicker(null);
               submit({ attachment: { kind: 'post', postId: p.id, author: p.author, caption: p.caption, media: p.media[0] } });
             }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: t.spacing.lg, paddingVertical: 8 }}
           >
-            <MediaView media={p.media[0]} radius={10} showVideoBadge={false} style={{ width: 52, height: 52 }} />
+            <MediaView media={p.media[0]} radius={t.radius.sm} showVideoBadge={false} style={{ width: 52, height: 52 }} />
             <View style={{ flex: 1 }}>
               <Text variant="label" numberOfLines={1}>
                 {p.author.username}

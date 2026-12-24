@@ -19,7 +19,7 @@ export function BlockedUsersScreen() {
   const results = useBlockCandidates(query);
 
   const row = (u: User, action: 'block' | 'unblock') => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: t.spacing.lg, paddingVertical: 10 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm + 2 }}>
       <Avatar user={u} size={42} />
       <View style={{ flex: 1 }}>
         <UserName user={u} variant="title" />
@@ -27,7 +27,9 @@ export function BlockedUsersScreen() {
           @{u.username}
         </Text>
       </View>
-      <Button label={action === 'block' ? 'Block' : 'Unblock'} size="sm" variant={action === 'block' ? 'dangerSoft' : 'secondary'} onPress={() => setConfirm({ user: u, action })} />
+      <Button label={action === 'block' ? 'Block' : 'Unblock'} size="sm" variant={action === 'block' ? 'dangerSoft' : 'secondary'} onPress={() => setConfirm({ user: u, action })}
+        accessibilityLabel={`${action === 'block' ? 'Block' : 'Unblock'} ${u.name}`}
+      />
     </View>
   );
 
@@ -40,12 +42,12 @@ export function BlockedUsersScreen() {
       />
 
       <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 8, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           Blocked
         </Text>
         {blocked.length === 0 ? (
           <Card>
-            <EmptyState icon="happy-outline" title="Nobody is blocked" message="People you block will be listed here." style={{ paddingVertical: 20 }} />
+            <EmptyState icon="happy-outline" title="Nobody is blocked" message="People you block will be listed here." style={{ paddingVertical: t.spacing.xl }} />
           </Card>
         ) : (
           <Card padded={false}>
@@ -60,13 +62,13 @@ export function BlockedUsersScreen() {
       </View>
 
       <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 8, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           Block someone
         </Text>
         <SearchBar value={query} onChangeText={setQuery} placeholder="Search by name or username" />
         {query.trim() ? (
           results.length > 0 ? (
-            <Card padded={false} style={{ marginTop: 10 }}>
+            <Card padded={false} style={{ marginTop: t.spacing.sm }}>
               {results.map((u, i) => (
                 <View key={u.id}>
                   {i > 0 ? <Divider inset={70} /> : null}
@@ -75,7 +77,7 @@ export function BlockedUsersScreen() {
               ))}
             </Card>
           ) : (
-            <Text variant="bodySm" color="textMuted" align="center" style={{ marginTop: 16 }}>
+            <Text variant="bodySm" color="textMuted" align="center" style={{ marginTop: t.spacing.lg }}>
               No matching people.
             </Text>
           )

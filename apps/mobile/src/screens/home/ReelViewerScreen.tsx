@@ -29,13 +29,15 @@ function RailButton({ icon, label, onPress, color = '#FFFFFF', a11y }: { icon: R
 interface ReelPageProps {
   post: Post;
   active: boolean;
+  /** The reel just below the visible one: its player is created paused so swiping to it starts at once. */
+  upNext: boolean;
   width: number;
   height: number;
   muted: boolean;
   onToggleMute: () => void;
 }
 
-const ReelPage = memo(function ReelPage({ post, active, width, height, muted, onToggleMute }: ReelPageProps) {
+const ReelPage = memo(function ReelPage({ post, active, upNext, width, height, muted, onToggleMute }: ReelPageProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const nav = useAppNavigation();
@@ -147,7 +149,7 @@ const ReelPage = memo(function ReelPage({ post, active, width, height, muted, on
           ],
         }}
       >
-        <MediaView media={post.media[0]} style={{ width, height }} showVideoBadge={false} play={realVideo ? playing : undefined} muted={muted} />
+        <MediaView media={post.media[0]} style={{ width, height }} showVideoBadge={false} play={realVideo && (active || upNext) ? playing : undefined} muted={muted} />
       </Animated.View>
 
       <Pressable onPress={togglePause} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityLabel={paused ? 'Play reel' : 'Pause reel'} />
@@ -275,7 +277,7 @@ export function ReelViewerScreen({ route, navigation }: ScreenProps<'ReelViewer'
         key={`${width}x${height}`}
         data={height > 0 ? list : []}
         keyExtractor={(p) => p.id}
-        renderItem={({ item, index: i }) => <ReelPage post={item} active={i === index} width={width} height={height} muted={muted} onToggleMute={() => setMuted((m) => !m)} />}
+        renderItem={({ item, index: i }) => <ReelPage post={item} active={i === index} upNext={i === index + 1} width={width} height={height} muted={muted} onToggleMute={() => setMuted((m) => !m)} />}
         pagingEnabled
         showsVerticalScrollIndicator={false}
         onMomentumScrollEnd={onScroll}

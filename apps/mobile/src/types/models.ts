@@ -38,6 +38,8 @@ export interface Media {
   seed?: number;
   /** Device / remote file: the photo, or for a video the playable video file. */
   uri?: string;
+  /** Server videos: a smaller 480p file, played on mobile data (see components/media/videoSource.ts). */
+  uriLow?: string;
   /** Videos: a still frame to show when the video is not playing. */
   posterUri?: string;
   durationSec?: number;

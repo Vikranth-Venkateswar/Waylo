@@ -17,6 +17,13 @@ export interface NotificationDto {
   data?: Record<string, unknown>;
 }
 
+/** The server sends text meant to follow the actor's name ("liked your post"); the app shows one full sentence. */
+export function withActorName(dto: Pick<NotificationDto, 'actor' | 'text'>): string {
+  const name = dto.actor?.name?.trim();
+  if (!name || dto.text.startsWith(name)) return dto.text;
+  return `${name} ${dto.text}`;
+}
+
 const KNOWN: NotificationType[] = ['follow', 'followRequest', 'like', 'comment', 'mention', 'message', 'groupInvite', 'joinRequest', 'groupUpdate', 'separation', 'emergency', 'activityComplete', 'system', 'booking', 'order'];
 
 const idOf = (raw: Record<string, unknown>, ...keys: string[]): string | null => {
@@ -99,7 +106,7 @@ export function mapNotification(dto: NotificationDto): AppNotification {
     id: dto.id,
     type: (KNOWN as string[]).includes(dto.type) ? (dto.type as NotificationType) : 'system',
     actor: dto.actor ? mapUserSummary(dto.actor) : undefined,
-    text: dto.text,
+    text: withActorName(dto),
     createdAt: dto.createdAt,
     read: dto.read,
     target: mapNotificationTarget(dto.type, dto.target),

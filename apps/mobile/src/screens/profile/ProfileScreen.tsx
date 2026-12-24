@@ -1,6 +1,7 @@
 import { useRoute } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
-import { FlatList, ScrollView, Share, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { FlatList, Linking, ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ACTIVITY_ICONS,
@@ -11,6 +12,7 @@ import {
   Avatar,
   Banner,
   Button,
+  Card,
   EmptyState,
   FollowButton,
   Icon,
@@ -74,6 +76,12 @@ const VISIBILITY_HINTS: Record<Visibility, string> = {
   private: 'Hidden from your profile and feed',
 };
 
+/** Opens a profile website in the browser; bare domains get https. */
+function openWebsite(raw: string) {
+  const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  Linking.openURL(url).catch(() => toast('Could not open this link', 'danger'));
+}
+
 function Count({ value, label, onPress }: { value: string; label: string; onPress?: () => void }) {
   const body = (
     <>
@@ -94,10 +102,11 @@ function Count({ value, label, onPress }: { value: string; label: string; onPres
   );
 }
 
-function IdentityTile({ total }: { total: ActivityTotal }) {
+function IdentityTile({ total, wide }: { total: ActivityTotal; wide?: number }) {
   const t = useTheme();
   return (
-    <View style={{ width: 138, padding: 14, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}>
+    <View style={[{ width: wide ?? 142, padding: 14, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.dark ? t.colors.border : t.colors.cardBorder, overflow: 'hidden' }, t.dark ? null : t.shadow.card]}>
+      <View style={{ position: 'absolute', right: -28, top: -28, width: 90, height: 90, borderRadius: 45, backgroundColor: t.activityColors[total.type], opacity: t.dark ? 0.16 : 0.12 }} />
       <ActivityBadge type={total.type} size={36} />
       <Text variant="stat" tabular style={{ marginTop: 10 }}>
         {formatNumber(total.distanceKm)}
@@ -107,7 +116,8 @@ function IdentityTile({ total }: { total: ActivityTotal }) {
         </Text>
       </Text>
       <Text variant="caption" color="textSecondary" numberOfLines={1}>
-        {total.count} {activityLabels[total.type].toLowerCase()} {total.count === 1 ? 'activity' : 'activities'}
+        {wide ? `${activityLabels[total.type]} · ` : ''}
+        {total.count} {total.count === 1 ? 'activity' : 'activities'}
       </Text>
     </View>
   );
@@ -132,20 +142,30 @@ function Timeline({ activities }: { activities: Activity[] }) {
     <View style={{ paddingHorizontal: t.spacing.lg }}>
       {groups.map((g) => (
         <View key={g.label} style={{ marginBottom: t.spacing.lg }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-            <Text variant="h3">{g.label}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
+            <Text variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {g.label}
+            </Text>
             <Text variant="caption" color="textMuted">
               {g.items.length} · {formatDistance(g.items.reduce((s, a) => s + a.stats.distanceKm, 0), 0)} km
             </Text>
           </View>
+          <Card padded={false} style={{ paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs }}>
           {g.items.map((a, i) => (
-            <PressableScale key={a.id} scaleTo={0.99} onPress={() => nav.push('ActivityDetail', { activityId: a.id })} style={{ flexDirection: 'row', gap: 12 }}>
+            <PressableScale
+              key={a.id}
+              scaleTo={0.99}
+              onPress={() => nav.push('ActivityDetail', { activityId: a.id })}
+              accessibilityRole="button"
+              accessibilityLabel={`${a.title}, ${formatDayDate(a.startedAt)}, ${visibilityLabels[a.visibility]}`}
+              style={{ flexDirection: 'row', gap: t.spacing.md }}
+            >
               <View style={{ alignItems: 'center', width: 16 }}>
                 <View style={{ width: 2, height: 14, backgroundColor: i === 0 ? 'transparent' : t.colors.border }} />
-                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: t.activityColors[a.type], borderWidth: 2.5, borderColor: t.colors.bg }} />
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: t.activityColors[a.type], borderWidth: 2.5, borderColor: t.colors.surface }} />
                 <View style={{ width: 2, flex: 1, backgroundColor: i === g.items.length - 1 ? 'transparent' : t.colors.border }} />
               </View>
-              <View style={{ flex: 1, paddingVertical: 8 }}>
+              <View style={{ flex: 1, paddingVertical: t.spacing.sm }}>
                 <Text variant="caption" color="textMuted">
                   {formatDayDate(a.startedAt)}
                 </Text>
@@ -157,7 +177,7 @@ function Timeline({ activities }: { activities: Activity[] }) {
                     {routeLabel(a.startName, a.endName)}
                   </Text>
                 ) : null}
-                <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+                <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ marginTop: 2 }}>
                   {formatDistance(a.stats.distanceKm)} km · {formatDuration(a.stats.movingSec)} moving
                   {a.stats.stopCount > 0 ? ` · ${a.stats.stopCount} stop${a.stats.stopCount === 1 ? '' : 's'}` : ''}
                 </Text>
@@ -167,6 +187,7 @@ function Timeline({ activities }: { activities: Activity[] }) {
               </View>
             </PressableScale>
           ))}
+          </Card>
         </View>
       ))}
     </View>
@@ -270,7 +291,10 @@ export function ProfileScreen() {
         {user.cover ? (
           <MediaView media={user.cover} style={{ width, height: coverH + insets.top * 0.5 }} />
         ) : (
-          <View style={{ width, height: coverH + insets.top * 0.5, backgroundColor: t.colors.surfaceAlt }} />
+          <LinearGradient colors={t.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width, height: coverH + insets.top * 0.5, overflow: 'hidden' }}>
+            <View style={{ position: 'absolute', right: -40, top: -30, width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,255,255,0.10)' }} />
+            <View style={{ position: 'absolute', left: -60, bottom: -90, width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.07)' }} />
+          </LinearGradient>
         )}
         <View style={{ position: 'absolute', top: insets.top + 6, left: 8, right: 8, flexDirection: 'row', alignItems: 'center' }}>
           {isStack ? <IconButton icon="chevron-back" onPress={() => nav.goBack()} accessibilityLabel="Go back" background="rgba(0,0,0,0.45)" color="#FFFFFF" /> : null}
@@ -288,7 +312,7 @@ export function ProfileScreen() {
 
       <View style={{ paddingHorizontal: t.spacing.lg }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: -42 }}>
-          <View style={{ borderRadius: 52, borderWidth: 4, borderColor: t.colors.bg, backgroundColor: t.colors.bg }}>
+          <View style={{ borderRadius: (92 + 8) / 2, borderWidth: 4, borderColor: t.colors.bg, backgroundColor: t.colors.bg }}>
             <Avatar user={user} size={92} ring={isLive ? 'live' : undefined} />
           </View>
           <View style={{ flexDirection: 'row', flex: 1, justifyContent: 'space-evenly', marginLeft: 8, paddingBottom: 4 }}>
@@ -298,16 +322,17 @@ export function ProfileScreen() {
           </View>
         </View>
 
-        <View style={{ marginTop: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ marginTop: t.spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
             <UserName user={user} variant="h2" />
             {isPrivateShown ? <Icon name="lock-closed" size={14} color="textMuted" /> : null}
           </View>
           <Text variant="bodySm" color="textSecondary">
             @{user.username}
             {user.isCreator ? ' · Creator' : ''}
-          </Text>          {user.bio ? <Text style={{ marginTop: 8 }}>{user.bio}</Text> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginTop: 8 }}>
+          </Text>
+          {user.bio ? <Text style={{ marginTop: t.spacing.sm }}>{user.bio}</Text> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: t.spacing.xs, marginTop: t.spacing.sm }}>
             {user.location ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Icon name="location-outline" size={13} color="textMuted" />
@@ -325,9 +350,9 @@ export function ProfileScreen() {
               </View>
             ) : null}
             {user.website ? (
-              <PressableScale onPress={() => toast('Links open in the browser in the full release', 'info')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <PressableScale onPress={() => openWebsite(user.website!)} accessibilityRole="link" hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
                 <Icon name="link-outline" size={13} color="info" />
-                <Text variant="bodySm" color="info">
+                <Text variant="bodySm" color="info" numberOfLines={1} style={{ flexShrink: 1 }}>
                   {user.website}
                 </Text>
               </PressableScale>
@@ -339,7 +364,7 @@ export function ProfileScreen() {
           <PressableScale
             onPress={() => nav.navigate(isOwn ? 'LiveHost' : 'LiveViewer', { sessionId: liveSession.id })}
             accessibilityLabel={isOwn ? 'You are live. Open your broadcast' : `${user.name} is live. Watch now`}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: t.spacing.md, padding: 10, borderRadius: t.radius.md, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, marginTop: t.spacing.md, padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}
           >
             <LiveBadge size="sm" />
             <Text variant="bodySm" numberOfLines={1} style={{ flex: 1 }}>
@@ -351,7 +376,7 @@ export function ProfileScreen() {
           </PressableScale>
         ) : null}
 
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: t.spacing.lg }}>
+        <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.lg }}>
           {isOwn ? (
             <>
               <Button label="Edit profile" variant="secondary" icon="create-outline" onPress={() => nav.navigate('EditProfile')} style={{ flex: 1 }} />
@@ -369,14 +394,14 @@ export function ProfileScreen() {
           )}
         </View>
         {isOwn && isLiveMode ? (
-          <Button label="My bookings" variant="outline" icon="calendar-outline" full onPress={() => nav.navigate('MyBookings')} style={{ marginTop: 10 }} />
-        ) : null}
-        {isOwn && isLiveMode && user.isCreator ? (
-          <Button label="Creator hub" variant="outline" icon="wallet-outline" full onPress={() => nav.navigate('CreatorHub')} style={{ marginTop: 10 }} />
+          <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.sm }}>
+            <Button label="My bookings" variant="outline" icon="calendar-outline" onPress={() => nav.navigate('MyBookings')} style={{ flex: 1 }} />
+            {user.isCreator ? <Button label="Creator hub" variant="outline" icon="wallet-outline" onPress={() => nav.navigate('CreatorHub')} style={{ flex: 1 }} /> : null}
+          </View>
         ) : null}
         {!isOwn && !blocked ? (
           <>
-            <SubscribeButton userId={userId} userName={user.name} full style={{ marginTop: 10 }} />
+            <SubscribeButton userId={userId} userName={user.name} full style={{ marginTop: t.spacing.sm }} />
             <SubscriptionStatus userId={userId} style={{ marginTop: 8 }} />
           </>
         ) : null}
@@ -384,10 +409,10 @@ export function ProfileScreen() {
 
       {!locked && !blocked ? (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: t.spacing.lg, marginTop: t.spacing.xxl, marginBottom: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: t.spacing.lg, marginTop: t.spacing.xxl, marginBottom: t.spacing.md }}>
             <Text variant="h3">Activity stats</Text>
             {isOwn ? (
-              <PressableScale onPress={() => nav.navigate('PrivacySettings')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <PressableScale onPress={() => nav.navigate('PrivacySettings')} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Activity stats ${showStats ? 'visible on profile' : 'hidden from others'}. Open privacy settings`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Icon name={showStats ? 'earth' : 'eye-off-outline'} size={13} color="textMuted" />
                 <Text variant="caption" color="textSecondary">
                   {showStats ? 'Visible on profile' : 'Hidden from others'}
@@ -396,9 +421,9 @@ export function ProfileScreen() {
             ) : null}
           </View>
           {totals.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: 10 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: t.spacing.sm }}>
               {totals.map((tt) => (
-                <IdentityTile key={tt.type} total={tt} />
+                <IdentityTile key={tt.type} total={tt} wide={totals.length === 1 ? width - t.spacing.lg * 2 : undefined} />
               ))}
             </ScrollView>
           ) : (
@@ -413,7 +438,7 @@ export function ProfileScreen() {
               text="Only you can see these totals. Other people will not see activity statistics on your profile."
               action="Change in privacy settings"
               onAction={() => nav.navigate('PrivacySettings')}
-              style={{ marginHorizontal: t.spacing.lg, marginTop: 12 }}
+              style={{ marginHorizontal: t.spacing.lg, marginTop: t.spacing.md }}
             />
           ) : null}
 
@@ -439,12 +464,12 @@ export function ProfileScreen() {
                   { value: 'timeline', label: 'Timeline', icon: 'git-commit-outline' },
                 ]}
               />
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
-                <Text variant="caption" color="textSecondary">
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md, marginTop: t.spacing.md }}>
+                <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
                   {isOwn ? `${activities.length} activities · tap a visibility pill to change who can see it` : `${activities.length} public journeys`}
                 </Text>
                 {isOwn ? (
-                  <PressableScale onPress={() => nav.push('ActivityHistory', undefined)} hitSlop={8}>
+                  <PressableScale onPress={() => nav.push('ActivityHistory', undefined)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Activity history">
                     <Text variant="label" color="accent">
                       History
                     </Text>
@@ -512,13 +537,13 @@ export function ProfileScreen() {
                 activity={item.activity}
                 showVisibility={isOwn}
                 onVisibilityPress={isOwn ? () => setVisibilityFor(item.activity) : undefined}
-                style={{ marginHorizontal: t.spacing.lg, marginTop: 12 }}
+                style={{ marginHorizontal: t.spacing.lg, marginTop: t.spacing.md }}
               />
             );
           }
           if (view === 'map') {
             return (
-              <View style={{ paddingHorizontal: t.spacing.lg, paddingTop: 12 }}>
+              <View style={{ paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.md }}>
                 <MapCanvas
                   routes={mapData.routes}
                   markers={mapData.markers}
@@ -526,7 +551,7 @@ export function ProfileScreen() {
                   style={{ height: 420, borderWidth: 1, borderColor: t.colors.border }}
                   onMarkerPress={(m) => nav.push('ActivityDetail', { activityId: m.id })}
                 />
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6, marginTop: 12 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6, marginTop: t.spacing.md }}>
                   {totals.map((tt) => (
                     <View key={tt.type} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <View style={{ width: 14, height: 4, borderRadius: 2, backgroundColor: t.activityColors[tt.type] }} />
@@ -536,7 +561,7 @@ export function ProfileScreen() {
                     </View>
                   ))}
                 </View>
-                <Text variant="caption" color="textMuted" style={{ marginTop: 8 }}>
+                <Text variant="caption" color="textMuted" style={{ marginTop: t.spacing.sm }}>
                   Showing {mapData.count} public route{mapData.count === 1 ? '' : 's'}. Tap a marker to open the journey.
                   {isOwn ? ' Followers-only and private activities are never drawn here.' : ''}
                 </Text>
@@ -544,7 +569,7 @@ export function ProfileScreen() {
             );
           }
           return (
-            <View style={{ paddingTop: 16 }}>
+            <View style={{ paddingTop: t.spacing.lg }}>
               <Timeline activities={activities} />
             </View>
           );

@@ -230,7 +230,7 @@ export function GroupSummaryScreen({ route, navigation }: ScreenProps<'GroupSumm
             <Card>
               {group.checkpoints.map((c, i) => (
                 <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: t.colors.infoSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 28, height: 28, borderRadius: t.radius.xs, backgroundColor: t.colors.infoSoft, alignItems: 'center', justifyContent: 'center' }}>
                     <Text variant="label" color="info">
                       {i + 1}
                     </Text>

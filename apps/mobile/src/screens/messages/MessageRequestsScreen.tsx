@@ -1,6 +1,6 @@
 import React from 'react';
 import { FlatList, View } from 'react-native';
-import { Avatar, Banner, Button, EmptyState, Header, PressableScale, Screen, Text, UserName } from '../../components';
+import { Avatar, Banner, Button, EmptyState, Header, LoadingState, PressableScale, Screen, Text, UserName } from '../../components';
 import { useConversations } from '../../hooks/queries';
 import type { ScreenProps } from '../../navigation/types';
 import { useMessageStore } from '../../stores/messageStore';
@@ -32,7 +32,7 @@ export function MessageRequestsScreen({ navigation }: ScreenProps<'MessageReques
             style={{ marginHorizontal: t.spacing.lg, marginBottom: 8, marginTop: 4 }}
           />
         }
-        ListEmptyComponent={isLoading ? undefined : <EmptyState icon="mail-open-outline" title="No message requests" message="New requests from people you don't follow will appear here." />}
+        ListEmptyComponent={isLoading ? <LoadingState /> : <EmptyState icon="mail-open-outline" title="No message requests" message="New requests from people you don't follow will appear here." />}
         renderItem={({ item: c }) => {
           const other = otherParticipant(c);
           return (

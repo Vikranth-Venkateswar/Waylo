@@ -41,7 +41,7 @@ function MaskedRow({ label, value }: { label: string; value?: string }) {
       <Text variant="body" color="textSecondary" style={{ flex: 1 }}>
         {label}
       </Text>
-      <Text variant="label" tabular>
+      <Text variant="label" tabular style={{ flexShrink: 1, maxWidth: '60%', textAlign: 'right' }}>
         {value ?? '—'}
       </Text>
     </View>

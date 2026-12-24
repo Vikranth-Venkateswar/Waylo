@@ -67,10 +67,10 @@ export function SecurityScreen() {
   return (
     <SettingsPage title="Security" keyboard>
       <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 8, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           Change password
         </Text>
-        <Card style={{ gap: 14 }}>
+        <Card style={{ gap: t.spacing.md }}>
           <Controller
             control={control}
             name="current"
@@ -127,22 +127,25 @@ export function SecurityScreen() {
 
       {isLiveMode ? (
         <SettingsGroup title="Sessions" footer="Signs you out everywhere, including this device. You will need to sign in again.">
-          <Button
-            label="Sign out of all devices"
-            variant="secondary"
-            full
-            loading={signingOutAll}
-            onPress={async () => {
-              setSigningOutAll(true);
-              try {
-                await authApi.logoutAll();
-                signOut();
-              } catch (e) {
-                toast(authFormError(e).message, 'danger');
-                setSigningOutAll(false);
-              }
-            }}
-          />
+          <View style={{ padding: t.spacing.lg }}>
+            <Button
+              label="Sign out of all devices"
+              variant="secondary"
+              icon="log-out-outline"
+              full
+              loading={signingOutAll}
+              onPress={async () => {
+                setSigningOutAll(true);
+                try {
+                  await authApi.logoutAll();
+                  signOut();
+                } catch (e) {
+                  toast(authFormError(e).message, 'danger');
+                  setSigningOutAll(false);
+                }
+              }}
+            />
+          </View>
         </SettingsGroup>
       ) : (
         <>
@@ -161,11 +164,11 @@ export function SecurityScreen() {
       </SettingsGroup>
 
       <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 8, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           Active sessions
         </Text>
         <Card padded={false}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: t.spacing.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, padding: t.spacing.lg }}>
             <Icon name="phone-portrait-outline" size={22} />
             <View style={{ flex: 1 }}>
               <Text variant="bodyMedium">This device</Text>
@@ -178,7 +181,7 @@ export function SecurityScreen() {
           {otherSession ? (
             <>
               <Divider inset={50} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: t.spacing.lg }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, padding: t.spacing.lg }}>
                 <Icon name="tablet-landscape-outline" size={22} />
                 <View style={{ flex: 1 }}>
                   <Text variant="bodyMedium">Tablet · Chennai</Text>
@@ -196,7 +199,7 @@ export function SecurityScreen() {
           variant="secondary"
           full
           disabled={!otherSession}
-          style={{ marginTop: 12 }}
+          style={{ marginTop: t.spacing.md }}
           onPress={() => {
             setOtherSession(false);
             toast('Demo: the sample session was removed from this list.', 'info');

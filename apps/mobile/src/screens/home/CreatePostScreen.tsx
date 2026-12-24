@@ -9,6 +9,7 @@ import {
   Banner,
   BottomSheet,
   Button,
+  Card,
   Chip,
   ChipRow,
   EmptyState,
@@ -273,13 +274,13 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
             onPress={pickFromDevice}
             scaleTo={0.985}
             accessibilityLabel={mode === 'reel' ? 'Choose a video from your device' : 'Choose photos or videos from your device'}
-            style={{ height: 168, borderRadius: t.radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.colors.borderStrong, backgroundColor: t.colors.surface, alignItems: 'center', justifyContent: 'center', gap: 8 }}
+            style={{ height: 168, borderRadius: t.radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.colors.borderStrong, backgroundColor: t.colors.heroWash, alignItems: 'center', justifyContent: 'center', gap: t.spacing.sm, paddingHorizontal: t.spacing.lg }}
           >
             <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={mode === 'reel' ? 'film-outline' : 'images-outline'} size={24} color="accent" />
             </View>
             <Text variant="title">{mode === 'reel' ? 'Add a video' : mode === 'story' ? 'Add a photo or video' : 'Add photos or videos'}</Text>
-            <Text variant="bodySm" color="textSecondary">
+            <Text variant="bodySm" color="textSecondary" align="center">
               {mode === 'post' && !isLiveMode ? 'From your library, or pick a sample scene below' : `From your library · videos up to ${MAX_VIDEO_SECONDS} seconds`}
             </Text>
           </PressableScale>
@@ -289,8 +290,8 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
             {media.map((m, i) => (
               <View key={m.id}>
                 <MediaView media={m} style={{ width: thumb, height: thumb * 1.25 }} radius={t.radius.md} showVideoBadge={false} />
-                <View style={{ position: 'absolute', left: 6, bottom: 6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, color: '#FFFFFF' }}>
+                <View style={{ position: 'absolute', left: 6, bottom: 6, minWidth: 20, height: 20, borderRadius: t.radius.pill, paddingHorizontal: 6, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text variant="caption" color="#FFFFFF" style={{ fontFamily: t.fonts.bodySemi }}>
                     {m.type === 'video' ? `${media.length > 1 ? `${i + 1} · ` : ''}▶ ${m.durationSec ? formatClock(m.durationSec) : 'Video'}` : i + 1}
                   </Text>
                 </View>
@@ -336,9 +337,9 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
             const on = order >= 0;
             return (
               <PressableScale key={s.scene} onPress={() => toggleScene(s.scene, s.seed)} scaleTo={0.94} accessibilityLabel={`${on ? 'Remove' : 'Add'} ${s.label} scene`} accessibilityState={{ selected: on }}>
-                <SceneImage scene={s.scene} seed={s.seed} style={{ width: sceneSize, height: sceneSize }} radius={12} />
+                <SceneImage scene={s.scene} seed={s.seed} style={{ width: sceneSize, height: sceneSize }} radius={t.radius.sm} />
                 {on ? (
-                  <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 12, borderWidth: 2.5, borderColor: t.colors.primary, backgroundColor: 'rgba(0,0,0,0.25)', alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: t.radius.sm, borderWidth: 2.5, borderColor: t.colors.primary, backgroundColor: 'rgba(0,0,0,0.25)', alignItems: 'center', justifyContent: 'center' }}>
                     <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                       <Icon name="checkmark" size={14} color={t.colors.onPrimary} />
                     </View>
@@ -407,7 +408,7 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
           <View style={{ marginTop: 24 }}>
             <SectionHeader title="Who can see this" />
             {canOfferExclusive ? (
-              <View style={{ borderRadius: t.radius.md, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, overflow: 'hidden' }}>
+              <Card padded={false}>
                 <OptionRow title="Public" subtitle="Everyone can view" icon="earth-outline" selected={!exclusive} onPress={() => setAudience('public')} />
                 <OptionRow
                   title="Subscribers only"
@@ -416,7 +417,7 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
                   selected={exclusive}
                   onPress={() => (activity ? toast('A shared activity cannot be subscribers-only. Remove the activity to post exclusively.', 'info') : setAudience('subscribers'))}
                 />
-              </View>
+              </Card>
             ) : (
               <Banner
                 tone="info"
@@ -457,9 +458,9 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
             onPress={() => setPicker(true)}
             scaleTo={0.985}
             accessibilityLabel="Choose an activity to attach"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: t.radius.md, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, padding: 14, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.dark ? t.colors.border : t.colors.cardBorder, ...(t.dark ? null : t.shadow.card) }}
           >
-            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 40, height: 40, borderRadius: t.radius.sm, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="navigate-outline" size={20} color="accent" />
             </View>
             <View style={{ flex: 1 }}>
@@ -490,8 +491,10 @@ export function CreatePostScreen({ route, navigation }: ScreenProps<'CreatePost'
                   attach(a);
                   setPicker(false);
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Attach ${a.title}`}
                 accessibilityState={{ selected: on }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: t.spacing.lg, paddingVertical: 10 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, paddingHorizontal: t.spacing.lg, paddingVertical: 10 }}
               >
                 <ActivityBadge type={a.type} size={42} />
                 <View style={{ flex: 1 }}>

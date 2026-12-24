@@ -6,8 +6,8 @@ import {
   Chip,
   ChipRow,
   EmptyState,
+  Header,
   Icon,
-  IconButton,
   PressableScale,
   SearchBar,
   Skeleton,
@@ -117,7 +117,8 @@ export function InboxScreen() {
             borderRadius: t.radius.md,
             backgroundColor: t.colors.surface,
             borderWidth: 1,
-            borderColor: t.colors.border,
+            borderColor: t.dark ? t.colors.border : t.colors.cardBorder,
+            ...(t.dark ? null : t.shadow.card),
           }}
         >
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.colors.infoSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -130,8 +131,10 @@ export function InboxScreen() {
             </Text>
           </View>
           {requestUnread > 0 ? (
-            <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: t.colors.info, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, color: '#FFFFFF' }}>{requestUnread}</Text>
+            <View style={{ minWidth: 22, height: 22, borderRadius: t.radius.pill, paddingHorizontal: 6, backgroundColor: t.colors.info, alignItems: 'center', justifyContent: 'center' }}>
+              <Text variant="caption" color="onPrimary" tabular style={{ fontFamily: t.fonts.bodyBold }}>
+                {requestUnread}
+              </Text>
             </View>
           ) : null}
           <Icon name="chevron-forward" size={16} color="textMuted" />
@@ -142,14 +145,8 @@ export function InboxScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg, paddingTop: insets.top }}>
-      <View style={{ height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.spacing.xs }}>
-        <IconButton icon="chevron-back" onPress={() => nav.goBack()} accessibilityLabel="Back" size={44} />
-        <Text variant="h2" style={{ flex: 1 }}>
-          Messages
-        </Text>
-        <IconButton icon="create-outline" onPress={() => nav.navigate('NewMessage')} accessibilityLabel="New message" size={44} />
-      </View>
+    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+      <Header title="Messages" actions={[{ icon: 'create-outline', label: 'New message', onPress: () => nav.navigate('NewMessage') }]} />
 
       {isLoading ? (
         <View style={{ padding: t.spacing.lg, gap: 18 }}>
@@ -170,7 +167,7 @@ export function InboxScreen() {
           ListHeaderComponent={header}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
           ListEmptyComponent={
             <EmptyState
               icon="chatbubbles-outline"
@@ -212,14 +209,16 @@ export function InboxScreen() {
                         style={{
                           minWidth: 20,
                           height: 20,
-                          borderRadius: 10,
+                          borderRadius: t.radius.pill,
                           paddingHorizontal: 6,
                           backgroundColor: c.muted ? t.colors.borderStrong : t.colors.primary,
                           alignItems: 'center',
                           justifyContent: 'center',
                         }}
                       >
-                        <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, lineHeight: 14, color: c.muted ? t.colors.text : t.colors.onPrimary }}>{c.unreadCount}</Text>
+                        <Text variant="caption" tabular color={c.muted ? 'text' : 'onPrimary'} style={{ fontFamily: t.fonts.bodyBold, fontSize: t.typography.micro.fontSize, lineHeight: 14 }}>
+                          {c.unreadCount}
+                        </Text>
                       </View>
                     ) : null}
                   </View>

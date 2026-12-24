@@ -29,6 +29,8 @@ export interface MediaDto {
   id: string;
   type: 'image' | 'video';
   uri: string;
+  /** Smaller 480p rendition of a video, for mobile data. Absent for images and older videos. */
+  uriLow?: string;
   thumbnailUri?: string;
   durationSec?: number;
   /** width / height */
@@ -44,6 +46,7 @@ export function toMediaDto(m: MediaRow): MediaDto {
     id: m.id,
     type: m.type === 'IMAGE' ? 'image' : 'video',
     uri: mediaUrl(best ?? m.storageKey),
+    uriLow: m.type === 'VIDEO' && variants.video480 ? mediaUrl(variants.video480) : undefined,
     thumbnailUri: m.thumbnailKey ? mediaUrl(m.thumbnailKey) : variants.sm ? mediaUrl(variants.sm) : undefined,
     durationSec: m.durationSec ?? undefined,
     aspect: m.width && m.height ? m.width / m.height : undefined,

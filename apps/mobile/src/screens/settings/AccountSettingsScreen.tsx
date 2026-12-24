@@ -13,12 +13,14 @@ import { useMessageStore } from '../../stores/messageStore';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { useSocialStore } from '../../stores/socialStore';
 import { toast } from '../../stores/toastStore';
+import { useTheme } from '../../theme';
 import { SettingsGroup, SettingsPage } from './SettingsPage';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[0-9 ]{8,16}$/;
 
 export function AccountSettingsScreen({ navigation }: ScreenProps<'AccountSettings'>) {
+  const t = useTheme();
   const me = useAuthStore((s) => s.me);
   const signOut = useAuthStore((s) => s.signOut);
   // Contact details are demo-only: kept in screen state, never sent anywhere.
@@ -104,7 +106,7 @@ export function AccountSettingsScreen({ navigation }: ScreenProps<'AccountSettin
 
   return (
     <SettingsPage title="Account" keyboard>
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: t.spacing.md }}>
         <Input
           label="Email"
           value={email}
@@ -232,7 +234,7 @@ export function AccountSettingsScreen({ navigation }: ScreenProps<'AccountSettin
             : 'Your profile and content are hidden until you sign in again.'
         }
       >
-        <View style={{ gap: 14, paddingBottom: 8 }}>
+        <View style={{ gap: t.spacing.md, paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.sm, paddingBottom: t.spacing.sm }}>
           <Input
             label="Password"
             icon="lock-closed-outline"

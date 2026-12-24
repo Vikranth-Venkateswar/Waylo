@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FlatList, RefreshControl, View, useWindowDimensions } from 'react-native';
 import { Banner, Chip, ChipRow, EmptyState, Header, ListingCard, Screen, Skeleton } from '../../components';
+import { BRAND } from '../../constants/brand';
 import {
   EXPERIENCE_CATEGORIES,
   GEAR_CATEGORIES,
@@ -17,7 +18,7 @@ import type { ExperienceCategory, GearCategory, StayType } from '../../services/
 import { useTheme } from '../../theme';
 import { formatMoney } from '../../utils/money';
 
-const TITLES = { stays: 'Stays', gear: 'WAYLO Gear', experiences: 'Experiences' } as const;
+const TITLES = { stays: 'Stays', gear: `${BRAND.name} Gear`, experiences: 'Experiences' } as const;
 const SUBTITLES = {
   stays: 'Hotels, resorts, homestays and camps',
   gear: 'Riding and travel kit',
@@ -75,7 +76,7 @@ export function ListingsScreen({ navigation, route }: ScreenProps<'Listings'>) {
             price: formatMoney(g.priceMinor, { currency: g.currency }),
             rating: g.rating,
             reviewCount: g.reviewCount,
-            tag: g.isWayloBrand ? 'WAYLO' : undefined,
+            tag: g.isWayloBrand ? BRAND.name.toUpperCase() : undefined,
             sample: g.isSample,
             open: () => navigation.push('GearDetail', { id: g.id }),
           }))

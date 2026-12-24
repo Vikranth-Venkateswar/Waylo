@@ -26,7 +26,9 @@ export function BookingDetailScreen({ route, navigation }: ScreenProps<'BookingD
     return (
       <Screen>
         <Header title="Booking" />
-        {q.isLoading ? <LoadingState /> : <EmptyState icon="cloud-offline-outline" title="Couldn't load this booking" message={errorMessage(q.error, "It may have been removed, or you're offline.")} action="Retry" onAction={() => void q.refetch()} />}
+        {!isLiveMode ? (
+          <EmptyState icon="calendar-outline" title="Bookings need the live app" message="Stays, experiences and gear orders are available only when the app is connected to the server." />
+        ) : q.isLoading ? <LoadingState /> : <EmptyState icon="cloud-offline-outline" title="Couldn't load this booking" message={errorMessage(q.error, "It may have been removed, or you're offline.")} action="Retry" onAction={() => void q.refetch()} />}
       </Screen>
     );
   }
@@ -62,7 +64,7 @@ export function BookingDetailScreen({ route, navigation }: ScreenProps<'BookingD
     <Screen scroll padded onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
       <Header title={`Booking ${b.code}`} subtitle={b.kind === 'stay' ? 'Stay' : 'Experience'} />
 
-      <PressableScale onPress={openListing} disabled={!b.listing.id} scaleTo={0.985} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginTop: t.spacing.md }}>
+      <PressableScale onPress={openListing} disabled={!b.listing.id} scaleTo={0.985} accessibilityLabel={`Open ${b.listing.name}`} style={{ flexDirection: 'row', gap: t.spacing.md, alignItems: 'center', marginTop: t.spacing.md }}>
         <ListingImage uri={b.listing.image ?? undefined} width={72} height={72} radius={t.radius.sm} icon={b.kind === 'stay' ? 'bed-outline' : 'trail-sign-outline'} />
         <View style={{ flex: 1 }}>
           <Text variant="title" numberOfLines={2}>
@@ -73,7 +75,7 @@ export function BookingDetailScreen({ route, navigation }: ScreenProps<'BookingD
               {[b.listing.locationName, b.listing.city].filter(Boolean).join(', ')}
             </Text>
           ) : null}
-          <Badge label={status.label} tone={status.tone} style={{ marginTop: 6, alignSelf: 'flex-start' }} />
+          <Badge label={status.label} tone={status.tone} style={{ marginTop: t.spacing.sm, alignSelf: 'flex-start' }} />
         </View>
       </PressableScale>
 
@@ -112,7 +114,7 @@ export function BookingDetailScreen({ route, navigation }: ScreenProps<'BookingD
         <Section title="Host">
           <HostContact name={b.partner.name} phone={b.partner.phone} email={b.partner.email} />
           {b.status === 'pendingPayment' ? (
-            <Text variant="caption" color="textMuted" style={{ marginTop: 6 }}>
+            <Text variant="caption" color="textMuted" style={{ marginTop: t.spacing.sm }}>
               The host&apos;s phone and email are shown once the booking is confirmed.
             </Text>
           ) : null}

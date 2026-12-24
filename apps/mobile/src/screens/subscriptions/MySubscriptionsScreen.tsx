@@ -33,7 +33,7 @@ function PaymentRow({ payment }: { payment: PaymentOrderDto }) {
         <Text variant="bodyMedium" style={{ flex: 1 }} numberOfLines={1}>
           {payment.creator ? `Subscription to ${payment.creator.name}` : 'Subscription'}
         </Text>
-        <Text variant="label" tabular>
+        <Text variant="statSm" tabular>
           {rupees(payment.amountMinor, payment.currency)}
         </Text>
       </View>
@@ -103,7 +103,7 @@ export function MySubscriptionsScreen({ navigation }: ScreenProps<'MySubscriptio
                 {...listProps}
                 data={subs.subscriptions}
                 keyExtractor={(s) => s.id}
-                refreshControl={<RefreshControl refreshing={subs.isRefetching} onRefresh={() => void subs.refetch()} tintColor={t.colors.textMuted} />}
+                refreshControl={<RefreshControl refreshing={subs.isRefetching} onRefresh={() => void subs.refetch()} tintColor={t.colors.accent} />}
                 onEndReached={subs.hasMore ? subs.loadMore : undefined}
                 ListEmptyComponent={
                   subs.error ? (
@@ -149,7 +149,7 @@ export function MySubscriptionsScreen({ navigation }: ScreenProps<'MySubscriptio
               data={pays.payments}
               keyExtractor={(p) => p.id}
               renderItem={({ item }) => <PaymentRow payment={item} />}
-              refreshControl={<RefreshControl refreshing={pays.isRefetching} onRefresh={() => void pays.refetch()} tintColor={t.colors.textMuted} />}
+              refreshControl={<RefreshControl refreshing={pays.isRefetching} onRefresh={() => void pays.refetch()} tintColor={t.colors.accent} />}
               onEndReached={pays.hasMore ? pays.loadMore : undefined}
               ListEmptyComponent={
                 pays.error ? (

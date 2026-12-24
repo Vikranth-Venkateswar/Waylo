@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Share, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,16 +34,16 @@ export function HashtagScreen({ navigation, route }: ScreenProps<'Hashtag'>) {
   const header = (
     <View style={{ paddingBottom: t.spacing.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: t.spacing.lg, paddingTop: 8 }}>
-        <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Text variant="display" color="accent">
+        <LinearGradient colors={t.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', ...t.shadow.glow }}>
+          <Text variant="display" color="onPrimary">
             #
           </Text>
-        </View>
+        </LinearGradient>
         <View style={{ flex: 1 }}>
           <Text variant="h2" numberOfLines={1}>
             #{tag}
           </Text>
-          <Text variant="bodySm" color="textSecondary">
+          <Text variant="bodySm" color="textSecondary" tabular>
             {formatCount(count)} post{count === 1 ? '' : 's'}
           </Text>
           <Button

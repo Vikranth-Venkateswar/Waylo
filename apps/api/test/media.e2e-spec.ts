@@ -214,6 +214,26 @@ describe('Media uploads (e2e)', () => {
     expect(await prisma.media.count({ where: { id: fresh.body.media.id } })).toBe(1);
   });
 
+  it('frees the files of old failed uploads, except ones still in use', async () => {
+    const corrupt = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(300, 7)]);
+    const fail = async () => {
+      const ticket = await startUpload(bob, { type: 'image', contentType: 'image/jpeg', sizeBytes: corrupt.length }).expect(201);
+      await put(ticket.body.upload.url, ticket.body.upload.headers, corrupt);
+      await t.http.post(`/api/v1/media/${ticket.body.media.id}/complete`).set('Authorization', bob.bearer).expect(200);
+      return ticket.body.media.id as string;
+    };
+    const [old, attached, recent] = [await fail(), await fail(), await fail()];
+    await prisma.user.update({ where: { id: bob.id }, data: { avatarMediaId: attached } });
+    await prisma.media.updateMany({ where: { id: { in: [old, attached] } }, data: { updatedAt: new Date(Date.now() - 25 * 3600 * 1000) } });
+
+    expect(await media.cleanupFailed()).toBe(1);
+    expect((await prisma.media.findUniqueOrThrow({ where: { id: old } })).status).toBe('DELETED');
+    expect(await storage.head(`u/${bob.id}/${old}/original.jpg`)).toBeNull();
+    expect((await prisma.media.findUniqueOrThrow({ where: { id: attached } })).status).toBe('FAILED');
+    expect((await prisma.media.findUniqueOrThrow({ where: { id: recent } })).status).toBe('FAILED');
+    await prisma.user.update({ where: { id: bob.id }, data: { avatarMediaId: null } });
+  });
+
   it("erases every stored file when the owner's account is purged", async () => {
     const carol = await createUser(t);
     const file = await photoWithGps();

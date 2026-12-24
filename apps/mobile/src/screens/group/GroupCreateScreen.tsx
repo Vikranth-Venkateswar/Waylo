@@ -19,7 +19,6 @@ import {
   PlaceField,
   Screen,
   SectionHeader,
-  SegmentedControl,
   Text,
 } from '../../components';
 import { isLiveMode } from '../../config/runtime';
@@ -231,7 +230,7 @@ export function GroupCreateScreen({ navigation }: ScreenProps<'GroupCreate'>) {
             label={activityLabels[type]}
             selected={values.activityType === type}
             color={t.activityColors[type]}
-            leading={<ActivityIcon type={type} size={16} color={values.activityType === type ? '#FFFFFF' : undefined} />}
+            leading={<ActivityIcon type={type} size={16} color={values.activityType === type ? t.colors.onPrimary : undefined} />}
             onPress={() => setValue('activityType', type)}
           />
         ))}
@@ -297,9 +296,9 @@ export function GroupCreateScreen({ navigation }: ScreenProps<'GroupCreate'>) {
           <View style={{ padding: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ alignItems: 'center', gap: 3 }}>
-                <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: t.colors.success }} />
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.colors.success }} />
                 <View style={{ width: 2, height: 16, backgroundColor: t.colors.borderStrong }} />
-                <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: t.colors.danger }} />
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.colors.danger }} />
               </View>
               <View style={{ flex: 1, gap: 8 }}>
                 <Text variant="bodyMedium" numberOfLines={1}>
@@ -374,16 +373,6 @@ export function GroupCreateScreen({ navigation }: ScreenProps<'GroupCreate'>) {
       </ChipRow>
 
       <SectionHeader title="Who can join" style={{ paddingHorizontal: t.spacing.lg, marginTop: 22 }} />
-      <View style={{ paddingHorizontal: t.spacing.lg }}>
-        <SegmentedControl
-          value={values.visibility}
-          onChange={(v) => setValue('visibility', v)}
-          options={[
-            { value: 'public', label: 'Public', icon: 'earth' },
-            { value: 'private', label: 'Private', icon: 'lock-closed' },
-          ]}
-        />
-      </View>
       <OptionRow
         title="Public group"
         subtitle="Listed in Discover. Anyone can join until the limit is reached."

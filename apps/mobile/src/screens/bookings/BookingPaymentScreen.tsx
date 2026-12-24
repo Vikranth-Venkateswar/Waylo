@@ -39,7 +39,7 @@ export function BookingPaymentScreen({ route, navigation }: ScreenProps<'Booking
     return (
       <Screen>
         <Header title="Payment" />
-        <EmptyState icon="card-outline" title="Payments need the live app" />
+        <EmptyState icon="card-outline" title="Payments need the live app" message="Bookings and payments are available only when the app is connected to the server." />
       </Screen>
     );
   }
@@ -47,7 +47,7 @@ export function BookingPaymentScreen({ route, navigation }: ScreenProps<'Booking
     return (
       <Screen>
         <Header title="Payment" />
-        {q.isError ? <EmptyState icon="cloud-offline-outline" title="Couldn't load this booking" action="Retry" onAction={() => void q.refetch()} /> : <LoadingState />}
+        {q.isError ? <EmptyState icon="cloud-offline-outline" title="Couldn't load this booking" message={errorMessage(q.error, 'Check your connection and try again.')} action="Retry" onAction={() => void q.refetch()} /> : <LoadingState />}
       </Screen>
     );
   }
@@ -74,11 +74,13 @@ export function BookingPaymentScreen({ route, navigation }: ScreenProps<'Booking
       <Header title="Payment" subtitle={`Booking ${b.code}`} />
 
       <Card style={{ marginTop: t.spacing.md }}>
-        <Text variant="title">{b.listing.name}</Text>
+        <Text variant="title" numberOfLines={2}>
+          {b.listing.name}
+        </Text>
         <Text variant="bodySm" color="textSecondary" style={{ marginTop: 2 }}>
           {b.kind === 'stay' ? `${formatDateRange(b.startDate, b.endDate)} · ${nightsLabel(b.nights)}` : `${formatDateRange(b.startDate, null)}${b.startTime ? `, ${b.startTime}` : ''}`}
         </Text>
-        <View style={{ marginTop: 10 }}>
+        <View style={{ marginTop: t.spacing.md }}>
           {b.kind === 'stay' ? (
             <SummaryRow label={`${formatMoney(b.unitPriceMinor, { currency: b.currency })} × ${b.rooms} room${b.rooms === 1 ? '' : 's'} × ${nightsLabel(b.nights)}`} value={amount} />
           ) : (

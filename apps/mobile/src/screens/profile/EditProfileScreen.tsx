@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { BackHandler, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -188,33 +189,38 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
     navigation.goBack();
   });
 
-
   return (
     <Screen keyboard>
-      <Header title="Edit profile" close onBack={tryLeave} right={<Button label="Save" size="sm" onPress={save} disabled={!dirty} loading={isSubmitting} style={{ marginRight: 12 }} />} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
+      <Header title="Edit profile" close onBack={tryLeave} right={<Button label="Save" size="sm" onPress={save} disabled={!dirty} loading={isSubmitting} style={{ marginRight: t.spacing.md }} />} />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: t.spacing.huge }}>
         <View>
           <PressableScale onPress={() => (coverUri ? setCoverSheet(true) : void pickCover())} scaleTo={0.99} accessibilityLabel={coverUri ? 'Change cover photo' : 'Add cover photo'}>
             {coverMedia ? (
               <MediaView media={coverMedia} style={{ width, height: Math.round(width * 0.4) }} />
             ) : (
-              <View style={{ width, height: Math.round(width * 0.4), backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', gap: 6, paddingBottom: 24 }}>
-                <Icon name="image-outline" size={26} color="textMuted" />
-                <Text variant="label" color="textSecondary">
+              <LinearGradient
+                colors={t.gradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{ width, height: Math.round(width * 0.4), alignItems: 'center', justifyContent: 'center', gap: t.spacing.xs, paddingBottom: t.spacing.xxl, overflow: 'hidden' }}
+              >
+                <View pointerEvents="none" style={{ position: 'absolute', right: -40, top: -30, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(255,255,255,0.10)' }} />
+                <Icon name="image-outline" size={26} color="#FFFFFF" />
+                <Text variant="label" style={{ color: '#FFFFFF' }}>
                   Add cover photo
                 </Text>
-              </View>
+              </LinearGradient>
             )}
-            <View style={{ position: 'absolute', top: 10, right: 12, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.55)' }}>
+            <View style={{ position: 'absolute', top: t.spacing.md, right: t.spacing.md, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: t.spacing.md, height: 32, borderRadius: t.radius.pill, backgroundColor: 'rgba(0,0,0,0.55)' }}>
               <Icon name="camera" size={14} color="#FFFFFF" />
-              <Text variant="caption" style={{ color: '#FFFFFF', fontFamily: t.fonts.bodySemi }}>
+              <Text variant="label" style={{ color: '#FFFFFF', fontSize: 12, lineHeight: 16 }}>
                 {coverUri ? 'Change cover' : 'Add cover'}
               </Text>
             </View>
           </PressableScale>
-          <View style={{ paddingHorizontal: t.spacing.lg, marginTop: -40, flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
+          <View style={{ paddingHorizontal: t.spacing.lg, marginTop: -40, flexDirection: 'row', alignItems: 'flex-end', gap: t.spacing.md }}>
             <PressableScale onPress={() => setAvatarSheet(true)} scaleTo={0.95} accessibilityLabel="Change profile picture">
-              <View style={{ borderRadius: 50, borderWidth: 4, borderColor: t.colors.bg, backgroundColor: t.colors.bg }}>
+              <View style={{ borderRadius: (88 + 8) / 2, borderWidth: 4, borderColor: t.colors.bg, backgroundColor: t.colors.bg }}>
                 <Avatar user={{ name: name || me.name, avatarSeed: me.avatarSeed, avatarUri }} size={88} />
               </View>
               <View style={{ position: 'absolute', right: 0, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.primary, borderWidth: 3, borderColor: t.colors.bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -254,7 +260,7 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
             render={({ field }) => (
               <View>
                 <Input label="Bio" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.bio?.message} multiline maxLength={BIO_MAX + 20} placeholder="Tell people what moves you" />
-                <Text variant="caption" color={bio.length > BIO_MAX ? 'danger' : 'textMuted'} align="right" style={{ marginTop: 4 }}>
+                <Text variant="caption" color={bio.length > BIO_MAX ? 'danger' : 'textMuted'} align="right" style={{ marginTop: t.spacing.xs }}>
                   {bio.length}/{BIO_MAX}
                 </Text>
               </View>

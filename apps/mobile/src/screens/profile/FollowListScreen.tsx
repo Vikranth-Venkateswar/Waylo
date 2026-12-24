@@ -44,13 +44,13 @@ export function FollowListScreen({ route }: ScreenProps<'FollowList'>) {
           { value: 'following', label: 'Following', count: following.isLoading ? undefined : following.users.length },
         ]}
       />
-      <SearchBar value={query} onChangeText={setQuery} placeholder={`Search ${tab}`} style={{ marginHorizontal: t.spacing.lg, marginTop: 12, marginBottom: 6 }} />
+      <SearchBar value={query} onChangeText={setQuery} placeholder={`Search ${tab}`} style={{ marginHorizontal: t.spacing.lg, marginTop: t.spacing.md, marginBottom: t.spacing.xs }} />
       {source.isLoading ? (
-        <View style={{ padding: t.spacing.lg, gap: 16 }}>
+        <View style={{ padding: t.spacing.lg, gap: t.spacing.lg }}>
           {[0, 1, 2, 3, 4].map((i) => (
-            <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <View key={i} style={{ flexDirection: 'row', gap: t.spacing.md, alignItems: 'center' }}>
               <Skeleton width={46} height={46} radius={23} />
-              <View style={{ flex: 1, gap: 8 }}>
+              <View style={{ flex: 1, gap: t.spacing.sm }}>
                 <Skeleton width="45%" />
                 <Skeleton width="65%" height={12} />
               </View>
@@ -68,7 +68,7 @@ export function FollowListScreen({ route }: ScreenProps<'FollowList'>) {
             <UserRow
               user={item}
               right={
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
                   <FollowButton user={item} />
                   {isOwn && tab === 'followers' ? (
                     <Button

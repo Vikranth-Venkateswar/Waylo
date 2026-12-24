@@ -27,7 +27,7 @@ export function SettingsPage({
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: t.spacing.lg, paddingTop: 6, paddingBottom: insets.bottom + 36, gap: t.spacing.xl }}
+        contentContainerStyle={{ paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.xs, paddingBottom: insets.bottom + t.spacing.xxxl, gap: t.spacing.xl }}
       >
         {children}
       </ScrollView>
@@ -37,11 +37,12 @@ export function SettingsPage({
 
 /** Labelled card that separates its children with inset hairlines. */
 export function SettingsGroup({ title, footer, children, inset = 64 }: { title?: string; footer?: string; children: React.ReactNode; inset?: number }) {
+  const t = useTheme();
   const items = React.Children.toArray(children).filter(Boolean);
   return (
     <View>
       {title ? (
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 8, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           {title}
         </Text>
       ) : null}
@@ -54,7 +55,7 @@ export function SettingsGroup({ title, footer, children, inset = 64 }: { title?:
         ))}
       </Card>
       {footer ? (
-        <Text variant="caption" color="textMuted" style={{ marginTop: 8, marginHorizontal: 4 }}>
+        <Text variant="caption" color="textMuted" style={{ marginTop: t.spacing.sm, marginHorizontal: t.spacing.xs }}>
           {footer}
         </Text>
       ) : null}

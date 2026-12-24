@@ -1,4 +1,5 @@
 import { useScrollToTop } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useMemo, useRef } from 'react';
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,7 +29,7 @@ import { useFeedAds, useHomeFeed, useMyGroups, useNotifications, useReels, useSt
 import { useAppNavigation } from '../../navigation/types';
 import { useMe } from '../../stores/authStore';
 import { useSocialStore } from '../../stores/socialStore';
-import { useTheme } from '../../theme';
+import { useTheme, type Theme } from '../../theme';
 import type { Group, Post, SponsoredAd, Story, User } from '../../types/models';
 import { formatCount, formatDistance } from '../../utils/format';
 import { downsample } from '../../utils/geo';
@@ -44,6 +45,17 @@ type FeedItem =
 const VIEWABILITY = { itemVisiblePercentThreshold: 60, minimumViewTime: 800 };
 function onViewable({ viewableItems }: { viewableItems: { isViewable: boolean; item: FeedItem }[] }) {
   for (const v of viewableItems) if (v.isViewable && v.item.type === 'ad') recordAdImpression(v.item.ad.id);
+}
+
+/** Card surface for pressable rows: soft shadow in light mode, hairline in dark mode (same as `Card`). */
+function cardSurface(t: Theme) {
+  return {
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
+    borderWidth: 1,
+    borderColor: t.dark ? t.colors.border : t.colors.cardBorder,
+    ...(t.dark ? null : t.shadow.card),
+  };
 }
 
 function StoriesBar({ stories }: { stories: Story[] }) {
@@ -102,7 +114,7 @@ function LiveGroupCard({ group }: { group: Group }) {
       onPress={() => nav.navigate('GroupLiveMap', { groupId: group.id })}
       scaleTo={0.985}
       accessibilityLabel={`Open live map for ${group.name}`}
-      style={{ marginHorizontal: t.spacing.lg, marginVertical: 8, padding: 14, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+      style={{ ...cardSurface(t), marginHorizontal: t.spacing.lg, marginVertical: t.spacing.sm, padding: 14, flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}
     >
       <RouteThumb coords={downsample(group.route, 40)} color={t.activityColors[group.activityType]} width={66} height={66} />
       <View style={{ flex: 1 }}>
@@ -123,9 +135,9 @@ function LiveGroupCard({ group }: { group: Group }) {
           </Text>
         </View>
       </View>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="map" size={17} color={t.colors.onPrimary} />
-      </View>
+      <LinearGradient colors={t.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="map" size={18} color={t.colors.onPrimary} />
+      </LinearGradient>
     </PressableScale>
   );
 }
@@ -137,14 +149,14 @@ function SuggestedRow({ users }: { users: User[] }) {
   return (
     <View style={{ paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.colors.border, marginBottom: 6 }}>
       <SectionHeader title="Suggested creators" action="Explore" onAction={() => nav.navigate('Main', { screen: 'Explore' })} style={{ paddingHorizontal: t.spacing.lg }} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: 10 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.xs, gap: 10 }}>
         {users.map((u) => (
           <PressableScale
             key={u.id}
             onPress={() => nav.push('UserProfile', { userId: u.id })}
             scaleTo={0.97}
             accessibilityLabel={`Open ${u.name}'s profile`}
-            style={{ width: 150, padding: 14, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, alignItems: 'center' }}
+            style={{ ...cardSurface(t), width: 150, padding: 14, alignItems: 'center' }}
           >
             <Avatar user={u} size={60} />
             <View style={{ marginTop: 8, maxWidth: '100%' }}>
@@ -173,13 +185,21 @@ function ReelsRow({ reels }: { reels: Post[] }) {
         {reels.map((r) => (
           <PressableScale key={r.id} onPress={() => nav.navigate('ReelViewer', { postId: r.id })} scaleTo={0.97} accessibilityLabel={`Play reel by ${r.author.name}`}>
             <MediaView media={r.media[0]} style={{ width: 132, height: 220 }} radius={t.radius.md} showVideoBadge={false} />
-            <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8 }}>
-              <Text numberOfLines={2} style={{ fontFamily: t.fonts.bodySemi, fontSize: 12, lineHeight: 15, color: '#FFFFFF' }}>
+            {/* Dark fade so the white caption stays legible on bright footage. */}
+            <LinearGradient
+              colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']}
+              pointerEvents="none"
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 96, borderBottomLeftRadius: t.radius.md, borderBottomRightRadius: t.radius.md }}
+            />
+            <View style={{ position: 'absolute', left: t.spacing.sm, right: t.spacing.sm, bottom: t.spacing.sm }}>
+              <Text variant="caption" color="#FFFFFF" numberOfLines={2} style={{ fontFamily: t.fonts.bodySemi }}>
                 {r.caption}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
                 <Icon name="play" size={11} color="#FFFFFF" />
-                <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, color: '#FFFFFF' }}>{formatCount(r.viewCount ?? r.likeCount)}</Text>
+                <Text variant="caption" color="#FFFFFF" tabular style={{ fontFamily: t.fonts.bodySemi }}>
+                  {formatCount(r.viewCount ?? r.likeCount)}
+                </Text>
               </View>
             </View>
           </PressableScale>

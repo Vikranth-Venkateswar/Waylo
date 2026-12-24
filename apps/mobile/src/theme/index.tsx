@@ -5,6 +5,7 @@ import {
   activityColors,
   darkColors,
   fonts,
+  gradients,
   lightColors,
   radius,
   shadow,
@@ -16,6 +17,8 @@ import {
 export interface Theme {
   dark: boolean;
   colors: ThemeColors;
+  /** Brand gradient stops for expo-linear-gradient. */
+  gradient: readonly [string, string];
   spacing: typeof spacing;
   radius: typeof radius;
   typography: typeof typography;
@@ -27,6 +30,7 @@ export interface Theme {
 const build = (dark: boolean): Theme => ({
   dark,
   colors: dark ? darkColors : lightColors,
+  gradient: dark ? gradients.dark : gradients.light,
   spacing,
   radius,
   typography,

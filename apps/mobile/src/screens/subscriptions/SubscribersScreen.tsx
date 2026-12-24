@@ -65,7 +65,7 @@ export function SubscribersScreen() {
             <FlatList
               data={subscribers}
               keyExtractor={(s) => s.id}
-              refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.colors.textMuted} />}
+              refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.colors.accent} />}
               onEndReached={hasMore ? loadMore : undefined}
               onEndReachedThreshold={0.4}
               showsVerticalScrollIndicator={false}

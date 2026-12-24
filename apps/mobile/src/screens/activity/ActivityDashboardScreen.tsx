@@ -115,7 +115,7 @@ export function ActivityDashboardScreen() {
         ) : null}
 
         {/* Start an activity */}
-        <Card>
+        <Card style={{ backgroundColor: t.colors.heroWash, borderColor: t.colors.accentSoft }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <Text variant="h2">{session ? 'Start another later' : 'Start an activity'}</Text>
@@ -124,26 +124,26 @@ export function ActivityDashboardScreen() {
               </Text>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14, rowGap: 10 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: t.spacing.md, rowGap: t.spacing.sm }}>
             {ACTIVITY_TYPES.map((type) => (
               <View key={type} style={{ width: '33.33%', alignItems: 'center' }}>
                 <PressableScale
                   onPress={() => nav.navigate('ActivitySetup', { type, mode: 'solo' })}
                   haptic
                   accessibilityLabel={`Start ${activityLabels[type]}`}
-                  style={{ alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 4 }}
+                  style={{ alignItems: 'center', gap: t.spacing.xs, paddingVertical: t.spacing.xs, paddingHorizontal: t.spacing.xs }}
                 >
-                  <View style={{ width: 58, height: 58, borderRadius: 20, backgroundColor: t.activityColors[type] + '26', alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 58, height: 58, borderRadius: t.radius.lg, backgroundColor: t.activityColors[type] + '26', alignItems: 'center', justifyContent: 'center' }}>
                     <ActivityIcon type={type} size={28} />
                   </View>
-                  <Text variant="caption" color="textSecondary">
+                  <Text variant="label" color="textSecondary" numberOfLines={1}>
                     {activityLabels[type]}
                   </Text>
                 </PressableScale>
               </View>
             ))}
           </View>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.lg }}>
             <Button
               label={session ? 'Resume recording' : 'Start'}
               icon={session ? 'radio-button-on' : 'play'}
@@ -198,14 +198,14 @@ export function ActivityDashboardScreen() {
               This month
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 6 }}>
-              <Text variant="statLg" tabular>
+              <Text variant="statLg" tabular numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>
                 {formatDistance(thisMonth?.distanceKm ?? 0, 0)}
               </Text>
               <Text variant="caption" color="textSecondary">
                 km
               </Text>
             </View>
-            <Text variant="caption" color="textSecondary" style={{ marginTop: 4 }}>
+            <Text variant="caption" color="textSecondary" numberOfLines={2} style={{ marginTop: t.spacing.xs }}>
               {thisMonth?.activityCount ?? 0} activities · {formatDuration(thisMonth?.movingSec ?? 0)}
             </Text>
             <View style={{ marginTop: 10 }}>{delta(monthDelta) ?? <Badge label="First month" />}</View>
@@ -215,14 +215,14 @@ export function ActivityDashboardScreen() {
               Total distance
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 6 }}>
-              <Text variant="statLg" tabular>
+              <Text variant="statLg" tabular numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>
                 {formatNumber(allTimeKm)}
               </Text>
               <Text variant="caption" color="textSecondary">
                 km
               </Text>
             </View>
-            <Text variant="caption" color="textSecondary" style={{ marginTop: 4 }}>
+            <Text variant="caption" color="textSecondary" numberOfLines={2} style={{ marginTop: t.spacing.xs }}>
               {activities.length} activities · {formatDuration(allTimeSec)}
             </Text>
             <View style={{ marginTop: 10 }}>
@@ -242,8 +242,10 @@ export function ActivityDashboardScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <ActivityBadge type={b.type} size={38} />
                     <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                        <Text variant="bodyMedium">{activityLabels[b.type]}</Text>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.sm }}>
+                        <Text variant="bodyMedium" numberOfLines={1} style={{ flexShrink: 1 }}>
+                          {activityLabels[b.type]}
+                        </Text>
                         <Text variant="label" tabular>
                           {formatNumber(b.distanceKm)} km
                         </Text>
@@ -323,11 +325,12 @@ export function ActivityDashboardScreen() {
             <Card padded={false}>
               {records.slice(0, 3).map((r, i) => (
                 <View key={r.id}>
-                  {i > 0 ? <Divider inset={64} /> : null}
+                  {i > 0 ? <Divider inset={66} /> : null}
                   <PressableScale
                     onPress={() => nav.navigate('ActivityDetail', { activityId: r.activityId })}
                     scaleTo={0.99}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}
+                    accessibilityLabel={`${r.label}: ${r.value} ${r.unit}. Open the activity`}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, padding: t.spacing.lg }}
                   >
                     <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.colors.warningSoft, alignItems: 'center', justifyContent: 'center' }}>
                       <Icon name="trophy" size={17} color="warning" />
@@ -357,7 +360,7 @@ export function ActivityDashboardScreen() {
 
         <Card onPress={() => nav.navigate('Analytics')}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 46, height: 46, borderRadius: t.radius.md, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="analytics" size={22} color="accent" />
             </View>
             <View style={{ flex: 1 }}>

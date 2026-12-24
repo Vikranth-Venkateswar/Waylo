@@ -75,8 +75,11 @@ export function EventDetailScreen({ navigation, route }: ScreenProps<'EventDetai
         ) : null}
         {e.goal ? (
           <DetailSection title="Challenge goal">
-            <Text variant="body">
-              {e.goal.value} {e.goal.unit}
+            <Text variant="stat" tabular>
+              {e.goal.value}{' '}
+              <Text variant="bodyMedium" color="textSecondary">
+                {e.goal.unit}
+              </Text>
             </Text>
             {e.me.joined ? (
               <View style={{ marginTop: 10 }}>

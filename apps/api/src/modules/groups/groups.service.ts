@@ -470,6 +470,10 @@ export class GroupsService {
     const row = await this.organiserRow(userId, groupId);
     if (row.status === 'LIVE') throw fail(409, 'group_live', 'Finish or cancel the ride before deleting it');
     await this.prisma.group.update({ where: { id: groupId }, data: { removedAt: new Date() } });
+    // A deleted ride leaves nothing behind in anyone's notifications.
+    const targets = [{ targetKind: { in: ['group', 'groupMap'] }, targetId: groupId }];
+    if (row.conversationId) targets.push({ targetKind: { in: ['chat'] }, targetId: row.conversationId });
+    await this.prisma.notification.deleteMany({ where: { OR: targets } });
     await this.live.endGroup(groupId, 'cancelled');
     this.changed(row);
   }

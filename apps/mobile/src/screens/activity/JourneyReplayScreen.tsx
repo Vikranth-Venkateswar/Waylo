@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -194,6 +195,10 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
     }
   };
 
+  // Real recordings may lack an elevation (or speed) series: only offer the charts that exist.
+  const showElevation = chart === 'elevation' && a.elevation.length > 1;
+  const canSwitchChart = a.elevation.length > 1 && a.speed.length > 1;
+
   const markers: MapMarker[] = [
     ...derived.distanceMarkers,
     { id: 'start', coord: a.route[0], kind: 'start' },
@@ -212,7 +217,7 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Header title="Journey replay" subtitle={a.title} right={a.simulated ? <View style={{ marginRight: 12 }}><SimulatedBadge /></View> : undefined} />
+      <Header title="Journey replay" subtitle={a.title} right={a.simulated ? <View style={{ marginRight: t.spacing.md }}><SimulatedBadge /></View> : undefined} />
       <MapCanvas
         style={{ flex: 1 }}
         fitTo={a.route}
@@ -227,7 +232,7 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
           if (m.kind === 'stop') jumpToStop(m.id);
         }}
       >
-        <View style={{ position: 'absolute', top: 12, right: 12 }}>
+        <View style={{ position: 'absolute', top: t.spacing.md, right: t.spacing.md }}>
           <IconButton
             icon={follow ? 'navigate' : 'navigate-outline'}
             onPress={() => setFollow((f) => !f)}
@@ -243,7 +248,7 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
             onPress={() => navigation.navigate('StopDetail', { activityId: a.id, stopId: stopCard.stop.id })}
             scaleTo={0.985}
             accessibilityLabel={`Open stop ${stopCard.stop.name}`}
-            style={[{ position: 'absolute', left: 12, right: 66, top: 12, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: t.radius.md, backgroundColor: c.elevated, borderWidth: 1, borderColor: c.border }, t.shadow.card]}
+            style={[{ position: 'absolute', left: t.spacing.md, right: 66, top: t.spacing.md, flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, padding: t.spacing.sm + 2, borderRadius: t.radius.md, backgroundColor: c.elevated, borderWidth: 1, borderColor: c.border }, t.shadow.card]}
           >
             <StopBadge category={stopCard.stop.category} size={36} />
             <View style={{ flex: 1 }}>
@@ -260,7 +265,7 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
       </MapCanvas>
 
       {/* Control panel */}
-      <View style={{ backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) }}>
+      <View style={{ backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border, paddingTop: t.spacing.md, paddingBottom: Math.max(insets.bottom, t.spacing.md) }}>
         <View style={{ flexDirection: 'row', paddingHorizontal: t.spacing.lg }}>
           {[
             { label: 'Time', value: formatTime(clock) },
@@ -269,7 +274,7 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
             { label: 'Elevation', value: a.elevation.length === 0 ? '—' : `${formatNumber(eleNow)} m` },
           ].map((m) => (
             <View key={m.label} style={{ flex: 1 }}>
-              <Text variant="micro" color="textMuted">
+              <Text variant="micro" color="textMuted" numberOfLines={1}>
                 {m.label}
               </Text>
               <Text variant="statSm" tabular numberOfLines={1}>
@@ -280,11 +285,11 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
         </View>
 
         {/* Scrubber */}
-        <View style={{ marginHorizontal: t.spacing.lg, marginTop: 10 }} onLayout={(e) => setTrackW(Math.max(1, e.nativeEvent.layout.width))}>
+        <View style={{ marginHorizontal: t.spacing.lg, marginTop: t.spacing.md }} onLayout={(e) => setTrackW(Math.max(1, e.nativeEvent.layout.width))}>
           <AreaChart
-            values={chart === 'elevation' && a.elevation.length > 0 ? a.elevation : a.speed}
-            zeroBased={chart === 'speed'}
-            color={chart === 'elevation' ? c.info : color}
+            values={showElevation ? a.elevation : a.speed}
+            zeroBased={!showElevation}
+            color={showElevation ? c.info : color}
             cursor={progress}
             marks={derived.stopProgress.map((s) => s.p)}
             height={84}
@@ -313,7 +318,7 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
 
         {/* Stops */}
         {a.stops.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 8 }} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: 8 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: t.spacing.sm }} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: t.spacing.sm }}>
             {a.stops.map((s, i) => (
               <Chip key={s.id} size="sm" label={`${i + 1}. ${s.name}`} selected={selectedStop === s.id} onPress={() => jumpToStop(s.id)} />
             ))}
@@ -321,7 +326,7 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
         ) : null}
 
         {/* Transport */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: t.spacing.lg, marginTop: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm + 2, paddingHorizontal: t.spacing.lg, marginTop: t.spacing.md }}>
           <IconButton
             icon="play-skip-back"
             filled
@@ -337,11 +342,13 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
             haptic
             scaleTo={0.92}
             accessibilityLabel={playing ? 'Pause playback' : atEnd ? 'Play again' : 'Play journey'}
-            style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}
+            style={[{ width: 56, height: 56, borderRadius: 28 }, t.shadow.glow]}
           >
-            <Icon name={playing ? 'pause' : atEnd ? 'refresh' : 'play'} size={24} color={c.onPrimary} />
+            <LinearGradient colors={t.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: 28, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={playing ? 'pause' : atEnd ? 'refresh' : 'play'} size={24} color={c.onPrimary} />
+            </LinearGradient>
           </PressableScale>
-          <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.surfaceAlt, borderRadius: 22, padding: 4 }}>
+          <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.surfaceAlt, borderRadius: t.radius.pill, padding: t.spacing.xs }}>
             {SPEEDS.map((sp) => {
               const active = sp === speed;
               return (
@@ -351,7 +358,7 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
                   haptic
                   accessibilityLabel={`Playback speed ${sp} times`}
                   accessibilityState={{ selected: active }}
-                  style={{ flex: 1, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? c.elevated : 'transparent' }}
+                  style={{ flex: 1, height: 40, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? c.elevated : 'transparent' }}
                 >
                   <Text variant="label" color={active ? 'text' : 'textMuted'}>
                     {sp}×
@@ -361,15 +368,17 @@ export function JourneyReplayScreen({ navigation, route }: ScreenProps<'JourneyR
             })}
           </View>
         </View>
-        <SegmentedControl
-          style={{ marginHorizontal: t.spacing.lg, marginTop: 12 }}
-          value={chart}
-          onChange={setChart}
-          options={[
-            { value: 'elevation', label: 'Elevation', icon: 'trending-up' },
-            { value: 'speed', label: 'Speed', icon: 'speedometer-outline' },
-          ]}
-        />
+        {canSwitchChart ? (
+          <SegmentedControl
+            style={{ marginHorizontal: t.spacing.lg, marginTop: t.spacing.md }}
+            value={chart}
+            onChange={setChart}
+            options={[
+              { value: 'elevation', label: 'Elevation', icon: 'trending-up' },
+              { value: 'speed', label: 'Speed', icon: 'speedometer-outline' },
+            ]}
+          />
+        ) : null}
       </View>
     </View>
   );

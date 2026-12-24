@@ -8,6 +8,7 @@ import {
   Button,
   ConfirmDialog,
   DestinationSheet,
+  Divider,
   EmptyState,
   Header,
   Icon,
@@ -103,8 +104,10 @@ function RoundControl({
       <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: background, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} size={size * 0.42} color={color} />
         {badge ? (
-          <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: t.colors.surface }}>
-            <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 10, lineHeight: 13, color: t.dark ? t.colors.onPrimary : '#FFFFFF' }}>{badge}</Text>
+          <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: t.colors.surface }}>
+            <Text variant="micro" color="onPrimary" tabular style={{ letterSpacing: 0, lineHeight: 13 }}>
+              {badge}
+            </Text>
           </View>
         ) : null}
       </View>
@@ -308,45 +311,49 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
       />
 
       {/* Top overlay */}
-      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + t.spacing.sm, left: t.spacing.md, right: t.spacing.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
           <IconButton icon="chevron-down" onPress={() => navigation.goBack()} accessibilityLabel="Minimise. Recording keeps running." background={c.elevated} size={42} style={t.shadow.card} />
-          <View style={[{ flex: 1, height: 42, borderRadius: 21, backgroundColor: c.elevated, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }, t.shadow.card]}>
+          <View style={[{ flex: 1, height: 42, borderRadius: t.radius.pill, backgroundColor: c.elevated, flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.spacing.md, gap: t.spacing.sm }, t.shadow.card]}>
             <ActivityIcon type={session.type} size={18} />
             <Text variant="label" numberOfLines={1} style={{ flex: 1 }}>
               {session.title}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, height: 24, borderRadius: 12, backgroundColor: gps.bg }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: t.spacing.sm, height: 24, borderRadius: t.radius.pill, backgroundColor: gps.bg }}>
               <Icon name="locate" size={11} color={gps.color} />
-              <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, color: gps.color }} tabular>
+              <Text variant="micro" color={gps.color} tabular style={{ textTransform: 'none', letterSpacing: 0.2 }}>
                 {acc < 0 ? 'GPS —' : `GPS ±${acc} m`}
               </Text>
             </View>
           </View>
           <IconButton icon="ellipsis-horizontal" onPress={() => setMenu(true)} accessibilityLabel="Recording options" background={c.elevated} size={42} style={t.shadow.card} />
         </View>
-        <View pointerEvents="box-none" style={{ flexDirection: 'row', gap: 6, marginTop: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', gap: 6, marginTop: t.spacing.sm, alignItems: 'center', flexWrap: 'wrap' }}>
           {live ? (
             issue ? (
               <PressableScale
                 onPress={issue.settings ? () => void openAppSettings() : undefined}
                 disabled={!issue.settings}
                 accessibilityLabel={issue.label}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 22, borderRadius: 11, backgroundColor: c.scrim }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, minHeight: 26, borderRadius: t.radius.pill, backgroundColor: c.scrim }}
               >
                 <Icon name={issue.icon} size={11} color={live.issue === 'foregroundOnly' ? 'textSecondary' : 'warning'} />
-                <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 10.5, letterSpacing: 0.2, color: live.issue === 'foregroundOnly' ? c.textSecondary : c.warning }}>{issue.label}</Text>
+                <Text variant="micro" color={live.issue === 'foregroundOnly' ? 'textSecondary' : 'warning'} style={{ textTransform: 'none', letterSpacing: 0.2 }}>
+                  {issue.label}
+                </Text>
               </PressableScale>
             ) : null
           ) : (
-            <View pointerEvents="none" style={{ backgroundColor: c.scrim, borderRadius: 11 }}>
+            <View pointerEvents="none" style={{ backgroundColor: c.scrim, borderRadius: t.radius.pill }}>
               <SimulatedBadge label={`Simulated GPS · ×${session.simRate}`} />
             </View>
           )}
           {paused ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 22, borderRadius: 11, backgroundColor: c.warning }}>
-              <Icon name="pause" size={11} color="#0A0C10" />
-              <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 10.5, letterSpacing: 0.4, color: '#0A0C10' }}>PAUSED</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, minHeight: 26, borderRadius: t.radius.pill, backgroundColor: c.warning }}>
+              <Icon name="pause" size={11} color={t.dark ? c.bg : c.text} />
+              <Text variant="micro" color={t.dark ? c.bg : c.text}>
+                Paused
+              </Text>
             </View>
           ) : null}
         </View>
@@ -357,15 +364,15 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
         pointerEvents={prompt ? 'auto' : 'none'}
         style={{
           position: 'absolute',
-          left: 12,
-          right: 12,
-          bottom: panelH + 12,
+          left: t.spacing.md,
+          right: t.spacing.md,
+          bottom: panelH + t.spacing.md,
           opacity: promptAnim,
           transform: [{ translateY: promptAnim.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
         }}
       >
-        <View style={[{ borderRadius: t.radius.lg, backgroundColor: c.elevated, borderWidth: 1.5, borderColor: c.warning, padding: 14 }, t.shadow.floating]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={[{ borderRadius: t.radius.lg, backgroundColor: c.elevated, borderWidth: 1.5, borderColor: c.warning, padding: t.spacing.lg }, t.shadow.floating]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.warningSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="pause-circle" size={22} color="warning" />
             </View>
@@ -376,24 +383,24 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
               </Text>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.md }}>
             <Button
               label="Ignore"
               variant="secondary"
               size="sm"
-              style={{ flex: 1, height: 40 }}
+              style={{ flex: 1, height: 44 }}
               onPress={() => {
                 ignoreStop();
                 toast('Stop ignored');
               }}
             />
-            <Button label="Confirm stop" icon="checkmark" size="sm" style={{ flex: 1.4, height: 40 }} onPress={() => setConfirmOpen(true)} />
+            <Button label="Confirm stop" icon="checkmark" size="sm" style={{ flex: 1.4, height: 44 }} onPress={() => setConfirmOpen(true)} />
           </View>
         </View>
       </Animated.View>
 
       {arrived && !prompt ? (
-        <View style={[{ position: 'absolute', left: 12, right: 12, bottom: panelH + 12, borderRadius: t.radius.lg, backgroundColor: c.elevated, borderWidth: 1.5, borderColor: c.success, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, t.shadow.floating]}>
+        <View style={[{ position: 'absolute', left: t.spacing.md, right: t.spacing.md, bottom: panelH + t.spacing.md, borderRadius: t.radius.lg, backgroundColor: c.elevated, borderWidth: 1.5, borderColor: c.success, padding: t.spacing.lg, flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }, t.shadow.floating]}>
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.successSoft, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="flag" size={18} color="success" />
           </View>
@@ -447,7 +454,7 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
           <Metric compact={compact} label={pace ? 'Pace' : 'Speed'} value={fmt(session.currentSpeedKmh)} unit={unit} />
           <Metric compact={compact} label={pace ? 'Avg pace' : 'Avg speed'} value={fmt(avgKmh)} unit={unit} />
         </View>
-        <View style={{ height: 1, backgroundColor: c.border, marginVertical: compact ? 8 : 10 }} />
+        <Divider style={{ marginVertical: compact ? t.spacing.sm : t.spacing.sm + 2 }} />
         <View style={{ flexDirection: 'row' }}>
           <Metric compact label="Moving avg" value={fmt(movingAvgKmh)} unit={unit} />
           <Metric compact label="Moving" value={formatClock(session.movingSec)} />
@@ -455,7 +462,7 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
         </View>
 
         {live ? (
-          <PressableScale onPress={changeDestination} scaleTo={0.98} accessibilityLabel={hasDest ? 'Change destination' : 'Add destination'} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: compact ? 8 : 12, paddingVertical: 6 }}>
+          <PressableScale onPress={changeDestination} scaleTo={0.98} accessibilityLabel={hasDest ? 'Change destination' : 'Add destination'} style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, marginTop: compact ? t.spacing.xs : t.spacing.sm, minHeight: 44 }}>
             <Icon name="flag-outline" size={15} color="textSecondary" />
             <Text variant="caption" color={hasDest ? 'textSecondary' : 'textMuted'} numberOfLines={2} style={{ flex: 1 }}>
               {hasDest
@@ -498,7 +505,7 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
             color={paused ? c.onPrimary : c.text}
             onPress={togglePause}
           />
-          <RoundControl icon="stop" label="Finish" size={compact ? 46 : 50} background={c.danger} color="#FFFFFF" onPress={() => setFinishOpen(true)} />
+          <RoundControl icon="stop" label="Finish" size={compact ? 46 : 50} background={c.danger} color={c.onPrimary} onPress={() => setFinishOpen(true)} />
           {live ? (
             <RoundControl icon="locate-outline" label="GPS" size={compact ? 46 : 50} background={c.surfaceAlt} color={c.text} onPress={() => navigation.navigate('LocationInfo')} />
           ) : (
@@ -593,9 +600,9 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
       />
 
       <BottomSheet visible={stopsOpen} onClose={() => setStopsOpen(false)} title="Stops on this activity" subtitle={`${session.stops.length} recorded · tap to edit`} scroll>
-        <View style={{ paddingHorizontal: t.spacing.lg, paddingBottom: 8 }}>
+        <View style={{ paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.sm }}>
           {session.stops.length === 0 ? (
-            <Text variant="bodySm" color="textSecondary" style={{ paddingVertical: 16 }}>
+            <Text variant="bodySm" color="textSecondary" style={{ paddingVertical: t.spacing.lg }}>
               No stops yet. Stops are detected automatically when you are stationary, or you can add one yourself.
             </Text>
           ) : (
@@ -608,7 +615,7 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
                   later(() => setEditing(s));
                 }}
                 accessibilityLabel={`Edit stop ${s.name}`}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, paddingVertical: t.spacing.sm + 2, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}
               >
                 <StopBadge category={s.category} size={40} />
                 <View style={{ flex: 1 }}>
@@ -629,7 +636,7 @@ export function LiveTrackingScreen({ navigation }: ScreenProps<'LiveTracking'>) 
             icon="add"
             variant="secondary"
             full
-            style={{ marginTop: 12 }}
+            style={{ marginTop: t.spacing.md }}
             onPress={() => {
               setStopsOpen(false);
               later(() => setAddOpen(true));

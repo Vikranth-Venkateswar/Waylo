@@ -12,6 +12,7 @@ export const palette = {
   red: '#FF4D5E',
   pink: '#FF4D8D',
   violet: '#9B7BFF',
+  indigo: '#6A5CFF',
   orange: '#FF7A3D',
   white: '#FFFFFF',
 } as const;
@@ -42,6 +43,10 @@ export interface ThemeColors {
   dangerSoft: string;
   overlay: string;
   scrim: string;
+  /** Hairline around cards; transparent where a shadow does the job. */
+  cardBorder: string;
+  /** Tint behind hero sections (subtle brand wash). */
+  heroWash: string;
   tabBar: string;
   skeleton: string;
   mapLand: string;
@@ -55,11 +60,11 @@ export interface ThemeColors {
 }
 
 export const darkColors: ThemeColors = {
-  bg: palette.navy,
-  surface: '#111D3B',
-  surfaceAlt: '#172647',
-  elevated: '#1C2D54',
-  border: '#22335C',
+  bg: '#070F24',
+  surface: '#0F1A36',
+  surfaceAlt: '#16244A',
+  elevated: '#1B2B55',
+  border: '#1F2E57',
   borderStrong: '#33477A',
   text: '#F3F6FC',
   textSecondary: '#A9B5CF',
@@ -78,7 +83,9 @@ export const darkColors: ThemeColors = {
   dangerSoft: 'rgba(255,77,94,0.16)',
   overlay: 'rgba(3,8,20,0.6)',
   scrim: 'rgba(11,21,48,0.72)',
-  tabBar: '#0D1834',
+  cardBorder: 'rgba(255,255,255,0.06)',
+  heroWash: 'rgba(47,123,255,0.14)',
+  tabBar: '#111D3D',
   skeleton: '#18264A',
   mapLand: '#101B36',
   mapLandAlt: '#14213F',
@@ -91,11 +98,11 @@ export const darkColors: ThemeColors = {
 };
 
 export const lightColors: ThemeColors = {
-  bg: '#F4F6FB',
+  bg: '#F3F5FA',
   surface: '#FFFFFF',
   surfaceAlt: '#ECF0F7',
   elevated: '#FFFFFF',
-  border: '#E0E5EF',
+  border: '#E3E7F0',
   borderStrong: '#C6CEDD',
   text: palette.navy,
   textSecondary: '#475473',
@@ -114,6 +121,8 @@ export const lightColors: ThemeColors = {
   dangerSoft: 'rgba(224,45,68,0.10)',
   overlay: 'rgba(11,21,48,0.45)',
   scrim: 'rgba(255,255,255,0.82)',
+  cardBorder: 'rgba(11,21,48,0.04)',
+  heroWash: 'rgba(47,123,255,0.08)',
   tabBar: '#FFFFFF',
   skeleton: '#E6E9EF',
   mapLand: '#ECEFF3',
@@ -126,23 +135,31 @@ export const lightColors: ThemeColors = {
   mapRouteCasing: '#FFFFFF',
 };
 
+/** Brand gradient stops (primary buttons, hero cards, the Journey tab). */
+export const gradients = {
+  dark: ['#2F7BFF', '#7B5CFF'] as const,
+  light: ['#2F7BFF', '#6A5CFF'] as const,
+};
+
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, huge: 48 } as const;
-export const radius = { xs: 6, sm: 10, md: 14, lg: 20, xl: 28, pill: 999 } as const;
+export const radius = { xs: 8, sm: 12, md: 16, lg: 22, xl: 30, pill: 999 } as const;
 
 export const fonts = {
   display: 'Outfit_700Bold',
+  displayHeavy: 'Outfit_800ExtraBold',
   displaySemi: 'Outfit_600SemiBold',
   displayMedium: 'Outfit_500Medium',
   body: 'Inter_400Regular',
   bodyMedium: 'Inter_500Medium',
   bodySemi: 'Inter_600SemiBold',
+  bodyBold: 'Inter_700Bold',
 } as const;
 
 export const typography = {
-  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, letterSpacing: -0.6 },
-  h1: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
-  h2: { fontFamily: fonts.displaySemi, fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
-  h3: { fontFamily: fonts.displaySemi, fontSize: 18, lineHeight: 24 },
+  display: { fontFamily: fonts.displayHeavy, fontSize: 36, lineHeight: 42, letterSpacing: -1 },
+  h1: { fontFamily: fonts.displayHeavy, fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
+  h2: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, letterSpacing: -0.4 },
+  h3: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
   title: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 22 },
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },
   bodyMedium: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 22 },
@@ -151,9 +168,9 @@ export const typography = {
   caption: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16 },
   micro: { fontFamily: fonts.bodySemi, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.8, textTransform: 'uppercase' as const },
   /** Big numerals: timers, distance, speed. */
-  statXl: { fontFamily: fonts.display, fontSize: 56, lineHeight: 60, letterSpacing: -1.5 },
-  statLg: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -0.6 },
-  stat: { fontFamily: fonts.displaySemi, fontSize: 22, lineHeight: 26, letterSpacing: -0.2 },
+  statXl: { fontFamily: fonts.displayHeavy, fontSize: 56, lineHeight: 60, letterSpacing: -1.5 },
+  statLg: { fontFamily: fonts.displayHeavy, fontSize: 32, lineHeight: 36, letterSpacing: -0.6 },
+  stat: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, letterSpacing: -0.2 },
   statSm: { fontFamily: fonts.displaySemi, fontSize: 16, lineHeight: 20 },
 } as const;
 
@@ -170,17 +187,25 @@ export const activityColors: Record<ActivityType, string> = {
 
 export const shadow = {
   card: {
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: '#0B1530',
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
   floating: {
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
+    shadowColor: '#0B1530',
+    shadowOpacity: 0.22,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 12,
+  },
+  /** Coloured glow under brand-gradient buttons. */
+  glow: {
+    shadowColor: '#2F7BFF',
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
 } as const;

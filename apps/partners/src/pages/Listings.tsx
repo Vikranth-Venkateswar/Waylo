@@ -128,7 +128,7 @@ function Actions({ kind, l, compact }: { kind: ListingKind; l: AnyListing; compa
 function ListingCard({ kind, l }: { kind: ListingKind; l: AnyListing }) {
   const f = facts(kind, l);
   return (
-    <li className="card group flex flex-col overflow-hidden">
+    <li className="card card-hover group flex flex-col overflow-hidden">
       <Link to={`/listings/${kind}/${l.id}`} className="relative block aspect-[16/10] overflow-hidden bg-surface-2" aria-label={`Edit ${l.name}`}>
         <Cover src={l.images[0]} className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03]" />
         {!l.images[0] && (
@@ -138,18 +138,18 @@ function ListingCard({ kind, l }: { kind: ListingKind; l: AnyListing }) {
             </span>
           </span>
         )}
-        <span className="absolute top-3 left-3 rounded-full bg-surface/95 shadow-sm">
+        <span className="absolute top-3 left-3 rounded-full bg-surface/95 shadow-[0_4px_12px_-4px_rgba(11,21,48,0.35)] backdrop-blur">
           <StatusPill l={l} />
         </span>
-        {l.images.length > 1 && <span className="absolute right-3 bottom-3 rounded-md bg-black/55 px-1.5 py-0.5 text-[11px] font-medium text-white">{l.images.length} photos</span>}
+        {l.images.length > 1 && <span className="absolute right-3 bottom-3 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur">{l.images.length} photos</span>}
       </Link>
-      <div className="flex flex-1 flex-col gap-2 p-4">
+      <div className="flex flex-1 flex-col gap-2.5 p-5">
         <div className="flex items-start justify-between gap-3">
-          <Link to={`/listings/${kind}/${l.id}`} className="min-w-0 text-[15px] leading-snug font-semibold text-ink no-underline hover:text-accent">
+          <Link to={`/listings/${kind}/${l.id}`} className="min-w-0 font-display text-[16.5px] leading-snug font-bold text-ink no-underline hover:text-accent">
             {l.name}
           </Link>
           <span className="shrink-0 text-right">
-            <span className="font-semibold tabular">{f.price}</span>
+            <span className="figure text-[17px]">{f.price}</span>
             {f.unit && <span className="block text-[11px] text-ink-3">{f.unit}</span>}
           </span>
         </div>
@@ -159,7 +159,7 @@ function ListingCard({ kind, l }: { kind: ListingKind; l: AnyListing }) {
         </div>
         <ul className="flex flex-wrap gap-1.5">
           {f.facts.map((x) => (
-            <li key={x.text} className={cx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs', x.warn ? 'bg-warn-soft text-warn' : 'bg-surface-2 text-ink-2')}>
+            <li key={x.text} className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium', x.warn ? 'bg-warn-soft text-warn' : 'bg-surface-2 text-ink-2')}>
               <x.icon className="size-3.5" aria-hidden /> {x.text}
             </li>
           ))}
@@ -169,7 +169,7 @@ function ListingCard({ kind, l }: { kind: ListingKind; l: AnyListing }) {
             <strong>Hidden by {APP_NAME}:</strong> {l.hiddenReason || 'No reason given.'} Guests cannot see it until it is restored. Contact support if you think this is a mistake.
           </Callout>
         )}
-        <div className="mt-auto border-t border-line pt-3">
+        <div className="mt-auto border-t border-line pt-3.5">
           <Actions kind={kind} l={l} />
         </div>
       </div>
@@ -314,8 +314,8 @@ export function ListingsPage() {
           ]}
         />
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <SearchBox value={search} onChange={setSearch} placeholder={`Search ${KINDS[kind].many.toLowerCase()} by name`} className="flex-1 sm:w-64 sm:flex-none" />
-          <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className="!w-auto">
+          <SearchBox value={search} onChange={setSearch} placeholder={`Search ${KINDS[kind].many.toLowerCase()} by name`} className="basis-full sm:w-64 sm:basis-auto sm:flex-none" />
+          <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className="flex-1 sm:!w-auto sm:flex-none">
             <option value="all">All statuses</option>
             <option value="live">Live ({counts.live})</option>
             <option value="draft">Draft ({counts.draft})</option>
@@ -323,6 +323,7 @@ export function ListingsPage() {
           </select>
           <Tabs
             label="View"
+            className="max-md:hidden"
             value={view}
             onChange={setView}
             tabs={[
@@ -334,13 +335,23 @@ export function ListingsPage() {
       </div>
       {!list.isLoading && !list.error && items.length > 0 &&
         (view === 'grid' ? (
-          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {items.map((l) => (
               <ListingCard key={l.id} kind={kind} l={l} />
             ))}
           </ul>
         ) : (
-          <ListingTable kind={kind} items={items} />
+          <>
+            {/* The table needs room; phones get the cards instead. */}
+            <ul className="grid gap-5 sm:grid-cols-2 md:hidden">
+              {items.map((l) => (
+                <ListingCard key={l.id} kind={kind} l={l} />
+              ))}
+            </ul>
+            <div className="hidden md:block">
+              <ListingTable kind={kind} items={items} />
+            </div>
+          </>
         ))}
       <ListState q={list} count={items.length} empty={empty} skeleton={<GridSkeleton />} />
     </>

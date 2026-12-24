@@ -209,6 +209,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         isAndroidForegroundServiceEnabled: true,
       },
     ],
+    // Map renderer: MapLibre Native with OpenFreeMap tiles (no key) and offline areas.
+    '@maplibre/maplibre-react-native',
     [
       'react-native-maps',
       {

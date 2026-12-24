@@ -52,8 +52,8 @@ interface TipItem {
 function Tip({ active, payload, label, bucket, money, colors }: { active?: boolean; payload?: readonly TipItem[]; label?: unknown; bucket: 'day' | 'week' | 'month'; money: boolean; colors: Record<string, string> }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="min-w-44 rounded-lg border border-line bg-elevated px-3 py-2.5 text-[12.5px] shadow-pop">
-      <div className="mb-1.5 font-medium text-ink">{longDate(String(label), bucket)}</div>
+    <div className="min-w-48 rounded-xl border border-line bg-elevated px-3.5 py-3 text-[12.5px] shadow-pop">
+      <div className="mb-2 font-semibold text-ink">{longDate(String(label), bucket)}</div>
       <div className="grid gap-1">
         {payload.map((p) => (
           <div key={String(p.dataKey)} className="flex items-center justify-between gap-4">
@@ -75,7 +75,7 @@ export function Legend({ series }: { series: SeriesDef[] }) {
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink-2">
       {series.map((s) => (
         <li key={s.key} className="flex items-center gap-2">
-          <span className="h-0.5 w-3.5 rounded-full" style={{ background: `var(--${s.color})` }} aria-hidden />
+          <span className="h-1 w-4 rounded-full" style={{ background: `var(--${s.color})` }} aria-hidden />
           {s.name}
         </li>
       ))}
@@ -97,7 +97,7 @@ export function TrendChart({ data, series, bucket, money = true, height = 260, l
             <defs>
               {series.map((s) => (
                 <linearGradient key={s.key} id={`fill-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={c[s.color]} stopOpacity={0.16} />
+                  <stop offset="0%" stopColor={c[s.color]} stopOpacity={0.24} />
                   <stop offset="100%" stopColor={c[s.color]} stopOpacity={0.02} />
                 </linearGradient>
               ))}
@@ -107,7 +107,7 @@ export function TrendChart({ data, series, bucket, money = true, height = 260, l
             <YAxis tickFormatter={(v: number) => (money ? inrShort(v) : num(v))} tickLine={false} axisLine={false} width={money ? 56 : 36} allowDecimals={false} tick={tickProps} />
             <Tooltip cursor={{ stroke: c.axis, strokeWidth: 1 }} content={(p) => <Tip active={p.active} payload={p.payload as readonly TipItem[]} label={p.label} bucket={bucket} money={money} colors={c} />} />
             {series.map((s) => (
-              <Area key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={c[s.color]} strokeWidth={2} fill={`url(#fill-${s.key})`} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: c.surface, fill: c[s.color] }} isAnimationActive={false} />
+              <Area key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={c[s.color]} strokeWidth={2.5} fill={`url(#fill-${s.key})`} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: c.surface, fill: c[s.color] }} isAnimationActive={false} />
             ))}
           </AreaChart>
         </ResponsiveContainer>
@@ -127,7 +127,7 @@ export function ColumnChart({ data, dataKey, name, color = 's1', bucket, height 
           <XAxis dataKey="date" tickFormatter={(d: string) => dayShort(d, bucket)} tickLine={false} axisLine={{ stroke: c.axis }} minTickGap={24} tick={tickProps} />
           <YAxis tickFormatter={(v: number) => (money ? inrShort(v) : num(v))} tickLine={false} axisLine={false} width={money ? 56 : 32} allowDecimals={false} tick={tickProps} />
           <Tooltip cursor={{ fill: c.grid, opacity: 0.6 }} content={(p) => <Tip active={p.active} payload={p.payload as readonly TipItem[]} label={p.label} bucket={bucket} money={money} colors={c} />} />
-          <Bar dataKey={dataKey} name={name} fill={c[color]} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey={dataKey} name={name} fill={c[color]} maxBarSize={24} radius={[6, 6, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>

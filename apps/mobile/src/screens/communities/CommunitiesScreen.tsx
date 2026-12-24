@@ -3,11 +3,13 @@ import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Button,
+  Card,
   CommunityCard,
   CommunityRow,
   EmptyState,
   EventCard,
   GroupCard,
+  Icon,
   IconButton,
   SectionHeader,
   StatusBarStrip,
@@ -126,6 +128,20 @@ export function CommunitiesScreen() {
               {discover.map((c) => (
                 <CommunityRow key={c.id} community={c} />
               ))}
+              {discover.length < 4 ? (
+                <Card onPress={() => nav.push('CommunityCreate')} style={{ marginTop: t.spacing.lg, backgroundColor: t.colors.heroWash, borderColor: t.colors.accentSoft }}>
+                  <Icon name="add-circle" size={30} color="accent" />
+                  <Text variant="h3" style={{ marginTop: 10 }}>
+                    Start your own community
+                  </Text>
+                  <Text variant="bodySm" color="textSecondary" style={{ marginTop: 4 }}>
+                    Bring your riding club or travel crew together: plan rides, share routes and post updates in one place.
+                  </Text>
+                  <Text variant="label" color="accent" style={{ marginTop: 12 }}>
+                    Create a community
+                  </Text>
+                </Card>
+              ) : null}
             </View>
           )}
         </>

@@ -43,8 +43,8 @@ function PrivacyZoneArt({ enabled }: { enabled: boolean }) {
         <Path d="M30 56 C44 50 50 44 56 40" stroke={hidden} strokeWidth={4} strokeLinecap="round" fill="none" strokeDasharray={enabled ? '2 7' : undefined} />
         <Path d="M56 40 C90 16 120 70 160 46 C196 24 214 52 246 36" stroke={t.colors.accent} strokeWidth={4} strokeLinecap="round" fill="none" />
         <Path d="M246 36 C256 32 262 30 270 26" stroke={hidden} strokeWidth={4} strokeLinecap="round" fill="none" strokeDasharray={enabled ? '2 7' : undefined} />
-        <Circle cx={30} cy={56} r={5} fill={enabled ? t.colors.textMuted : '#2ED47A'} />
-        <Circle cx={270} cy={26} r={5} fill={enabled ? t.colors.textMuted : '#FF4D5E'} />
+        <Circle cx={30} cy={56} r={5} fill={enabled ? t.colors.textMuted : t.colors.success} />
+        <Circle cx={270} cy={26} r={5} fill={enabled ? t.colors.textMuted : t.colors.danger} />
       </Svg>
     </View>
   );
@@ -130,11 +130,11 @@ export function PrivacySettingsScreen({ navigation }: ScreenProps<'PrivacySettin
 
       <Card>
         <Text variant="title">What the indicators mean</Text>
-        <Text variant="bodySm" color="textSecondary" style={{ marginTop: 4, marginBottom: 14 }}>
+        <Text variant="bodySm" color="textSecondary" style={{ marginTop: t.spacing.xs, marginBottom: t.spacing.md }}>
           Every activity, route and stat shows one of these so you always know who can see it.
         </Text>
         {VISIBILITY.map((v, i) => (
-          <View key={v.value} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: i === 0 ? 0 : 12 }}>
+          <View key={v.value} style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, marginTop: i === 0 ? 0 : t.spacing.md }}>
             <View style={{ width: 104 }}>
               <VisibilityPill visibility={v.value} />
             </View>
@@ -162,7 +162,7 @@ export function PrivacySettingsScreen({ navigation }: ScreenProps<'PrivacySettin
         ))}
       </SettingsGroup>
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: t.spacing.sm }}>
         <SettingsGroup title="Privacy zone">
           <SwitchRow
             title="Hide start and end of routes"
@@ -173,7 +173,7 @@ export function PrivacySettingsScreen({ navigation }: ScreenProps<'PrivacySettin
           />
         </SettingsGroup>
         <PrivacyZoneArt enabled={privacy.hideStartEnd} />
-        <Text variant="caption" color="textMuted" style={{ marginHorizontal: 4 }}>
+        <Text variant="caption" color="textMuted" style={{ marginHorizontal: t.spacing.xs }}>
           {privacy.hideStartEnd
             ? 'Others see the route without the stretches near where you start and finish, so your home or workplace is not revealed. You still see the full route.'
             : 'Others see your full route, including exactly where it starts and ends.'}

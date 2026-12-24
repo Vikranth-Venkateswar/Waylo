@@ -73,10 +73,10 @@ Other people's media ids answer `404`.
 | --- | --- | --- |
 | Orientation | Rotated upright from EXIF | kept |
 | Metadata | **All EXIF removed, including GPS position**, from every stored copy, the original included | Removed when ffmpeg is available |
-| Renditions | `sm` 320 px, `md` 720 px, `lg` 1440 px, `thumb` 400×400 | poster frame + 720p MP4 when ffmpeg is available |
+| Renditions | `sm` 320 px, `md` 720 px, `lg` 1440 px, `thumb` 400×400 | poster frame + 720p MP4 (`uri`, capped at 1.5 Mbps) + 480p MP4 (`uriLow`, 0.8 Mbps) when ffmpeg is available; the original upload is then deleted |
 | Dimensions | `width`, `height` → `aspect` | `durationSec`, dimensions (with ffmpeg) |
 
-Video transcoding uses the `ffmpeg` program if it is on the server's `PATH` (or at `FFMPEG_PATH`). Without it a video is still accepted and served as uploaded, becomes `ready`, and carries `note: "video_not_transcoded: …"`; in that case no poster is generated and **container metadata is not stripped**. The production container image should include ffmpeg.
+Video transcoding uses the `ffmpeg` program if it is on the server's `PATH` (or at `FFMPEG_PATH`). Without it a video is still accepted and served as uploaded, becomes `ready`, and carries `note: "video_not_transcoded: …"`; in that case no poster is generated and **container metadata is not stripped**. The production container image should include ffmpeg. With ffmpeg, both renditions come from one encode (H.264, AAC, faststart, metadata stripped), the 720p file becomes the stored file and the original is deleted, so a video costs storage for its two small renditions only. Uploads that failed processing have their files removed by the hourly clean-up 24 hours later (unless still attached somewhere). The app plays `uriLow` on mobile data and `uri` on Wi-Fi.
 
 Processing runs on the `media-processing` BullMQ queue (3 attempts, exponential back-off).
 
@@ -271,7 +271,7 @@ Creates an administrator, a moderator, five demo members, follows, six simulated
 
 | File | Tests | Covers |
 | --- | --- | --- |
-| `test/media.e2e-spec.ts` | 12 | Real uploads to local S3, EXIF/GPS stripping, orientation, type / size / content checks, corrupt files, video without ffmpeg, ownership, delete / in-use, stale clean-up, account purge |
+| `test/media.e2e-spec.ts` | 13 | Real uploads to local S3, EXIF/GPS stripping, orientation, type / size / content checks, corrupt files, video without ffmpeg, ownership, delete / in-use, stale clean-up, failed-upload clean-up, account purge |
 | `test/ads.e2e-spec.ts` | 20 | Placement validation, labelling, eligibility by status / dates / sponsor / cap, interest targeting, weighting, impression and click de-duplication and daily roll-up, sponsored events, challenge progress, leaderboard |
 | `test/moderation.e2e-spec.ts` | 8 | Filing, de-duplication, every target type, message privacy, validation, own-report listing |
 | `test/admin.e2e-spec.ts` | 25 | 401 / 403 on all 49 admin routes, moderator limits, suspension blocking sign-in and API access, roles, deletion and purge, content removal, reports queue, sponsor / campaign / ad / event management, reporting, analytics, health, audit log |

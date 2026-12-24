@@ -32,7 +32,7 @@ export function PayoutCard({ payout, onCancel, cancelling }: { payout: Payout; o
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text variant="title" tabular style={{ flex: 1 }}>
+        <Text variant="statSm" tabular style={{ flex: 1 }}>
           {formatMoney(payout.amountMinor)}
         </Text>
         <Badge label={s.label} tone={s.tone} />
@@ -152,11 +152,11 @@ export function WalletScreen({ navigation }: ScreenProps<'CreatorWallet'>) {
 
   return (
     <SettingsPage title="Wallet" actions={[{ icon: 'refresh-outline', label: 'Refresh', onPress: () => void wallet.refetch() }]}>
-      <Card>
+      <Card style={{ backgroundColor: t.colors.heroWash, borderColor: t.colors.accentSoft }}>
         <Text variant="micro" color="textMuted">
           Available to withdraw
         </Text>
-        <Text variant="statLg" tabular style={{ marginTop: 2 }}>
+        <Text variant="statLg" tabular numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: 2 }}>
           {formatMoney(b.availableMinor, { alwaysDecimals: true })}
         </Text>
         {b.availableMinor < 0 ? (
@@ -164,14 +164,14 @@ export function WalletScreen({ navigation }: ScreenProps<'CreatorWallet'>) {
             A refund or chargeback took back money that had already been released. New earnings cover this first.
           </Text>
         ) : null}
-        <View style={{ flexDirection: 'row', marginTop: t.spacing.lg }}>
+        <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.lg }}>
           <StatTile label="Pending" value={formatMoney(b.pendingMinor)} size="sm" style={{ flex: 1 }} />
           <StatTile label="Paid out" value={formatMoney(b.paidOutMinor)} size="sm" style={{ flex: 1 }} />
           <StatTile label="Total earned" value={formatMoney(b.totalEarnedMinor)} size="sm" style={{ flex: 1 }} />
         </View>
         <Button label="Withdraw" full style={{ marginTop: t.spacing.lg }} disabled={!w.canRequestPayout} onPress={() => setSheet(true)} icon="arrow-down-circle-outline" />
         {w.payoutBlockers.length > 0 ? (
-          <View style={{ marginTop: 12, gap: 6 }}>
+          <View style={{ marginTop: t.spacing.md, gap: 6 }}>
             {w.payoutBlockers.map((blocker) => (
               <View key={blocker} style={{ flexDirection: 'row', gap: 8 }}>
                 <Text variant="bodySm" color="textMuted">

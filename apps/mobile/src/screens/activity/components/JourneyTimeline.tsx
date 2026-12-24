@@ -26,7 +26,7 @@ function SegmentRow({ segment, pace }: { segment: ActivitySegment; pace: boolean
         <View style={{ position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: t.colors.borderStrong }} />
       </View>
       <View style={{ flex: 1, paddingVertical: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, paddingVertical: 10, paddingHorizontal: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, paddingVertical: t.spacing.md, paddingHorizontal: t.spacing.md }}>
           <View style={{ flex: 1 }}>
             <Text variant="statSm" tabular>
               {formatDistance(segment.distanceKm)} km
@@ -72,7 +72,7 @@ export function JourneyTimeline({ activity, onStopPress }: { activity: Activity;
       <View style={{ flexDirection: 'row' }}>
         <Rail lineTop={false}>
           <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: t.colors.success, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="play" size={12} color="#FFFFFF" />
+            <Icon name="play" size={12} color="onPrimary" />
           </View>
         </Rail>
         <View style={{ flex: 1, paddingBottom: 4 }}>
@@ -129,7 +129,7 @@ export function JourneyTimeline({ activity, onStopPress }: { activity: Activity;
       <View style={{ flexDirection: 'row' }}>
         <Rail line={false}>
           <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: t.colors.danger, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="flag" size={12} color="#FFFFFF" />
+            <Icon name="flag" size={12} color="onPrimary" />
           </View>
         </Rail>
         <View style={{ flex: 1 }}>
@@ -149,14 +149,15 @@ export function JourneyTimeline({ activity, onStopPress }: { activity: Activity;
 export function SegmentsTable({ activity }: { activity: Activity }) {
   const t = useTheme();
   const pace = usesPace(activity.type);
-  const head = { fontFamily: t.fonts.bodySemi, fontSize: 10.5, letterSpacing: 0.6, color: t.colors.textMuted, textTransform: 'uppercase' as const };
   return (
     <View>
-      <View style={{ flexDirection: 'row', paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border }}>
-        <Text style={[head, { flex: 2.4 }]}>Segment</Text>
-        <Text style={[head, { flex: 1, textAlign: 'right' }]}>Km</Text>
-        <Text style={[head, { flex: 1.2, textAlign: 'right' }]}>Time</Text>
-        <Text style={[head, { flex: 1, textAlign: 'right' }]}>{pace ? '/km' : 'km/h'}</Text>
+      <View style={{ flexDirection: 'row', paddingBottom: t.spacing.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border }}>
+        <Text variant="micro" color="textMuted" style={{ flex: 2.4 }}>Segment</Text>
+        <Text variant="micro" color="textMuted" style={{ flex: 1, textAlign: 'right' }}>Km</Text>
+        <Text variant="micro" color="textMuted" style={{ flex: 1.2, textAlign: 'right' }}>Time</Text>
+        <Text variant="micro" color="textMuted" style={{ flex: 1, textAlign: 'right' }}>
+          {pace ? '/km' : 'km/h'}
+        </Text>
       </View>
       {activity.segments.map((s) => (
         <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: t.colors.border }}>

@@ -1,4 +1,5 @@
 import type { IconName } from '../components/ui/Icon';
+import { BRAND } from './brand';
 import type { ExperienceCategory, GearCategory, StayTier, StayType } from '../services/http/explore';
 
 /** The four Explore sections, in the order they are shown. */
@@ -6,7 +7,7 @@ export type ExploreSection = 'stays' | 'gear' | 'experiences' | 'communities';
 
 export const EXPLORE_SECTIONS: { key: ExploreSection; title: string; subtitle: string; icon: IconName }[] = [
   { key: 'stays', title: 'Stays', subtitle: 'Hotels, homestays, camps', icon: 'bed-outline' },
-  { key: 'gear', title: 'WAYLO Gear', subtitle: 'Riding and travel kit', icon: 'bag-handle-outline' },
+  { key: 'gear', title: `${BRAND.name} Gear`, subtitle: 'Riding and travel kit', icon: 'bag-handle-outline' },
   { key: 'experiences', title: 'Experiences', subtitle: 'Treks, tours, adventure', icon: 'trail-sign-outline' },
   { key: 'communities', title: 'Communities', subtitle: 'Clubs, rides and events', icon: 'people-outline' },
 ];
@@ -24,7 +25,7 @@ export const STAY_TYPES: { value: StayType; label: string }[] = [
 export const stayTypeLabel = (v: StayType): string =>
   ({ hotel: 'Hotel', resort: 'Resort', homestay: 'Homestay', villa: 'Villa', cottage: 'Cottage', campsite: 'Campsite', glamping: 'Glamping' })[v] ?? v;
 
-export const STAY_TIER_LABELS: Record<StayTier, string> = { collection: 'WAYLO Collection', select: 'WAYLO Select' };
+export const STAY_TIER_LABELS: Record<StayTier, string> = { collection: `${BRAND.name.toUpperCase()} Collection`, select: `${BRAND.name.toUpperCase()} Select` };
 
 export const GEAR_CATEGORIES: { value: GearCategory; label: string }[] = [
   { value: 'helmets', label: 'Helmets' },

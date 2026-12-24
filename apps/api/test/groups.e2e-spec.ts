@@ -292,4 +292,24 @@ describe('Group rides (REST)', () => {
     await get(organiser, g.id).expect(404);
     await get(rider, g.id).expect(404);
   });
+
+  it('leaves no trace of a deleted ride in notifications or the inbox', async () => {
+    const g = await create(organiser);
+    await post(rider, 'join', { code: g.inviteCode }).expect(200);
+    const inbox = async (u: typeof rider) =>
+      (await t.http.get('/api/v1/conversations').set('Authorization', u.bearer).expect(200)).body.items.map((c: any) => c.id);
+    const rideNotifications = async (u: typeof rider) =>
+      (await t.http.get('/api/v1/notifications').set('Authorization', u.bearer).expect(200)).body.items.filter(
+        (n: any) => n.target?.groupId === g.id || n.target?.id === g.id,
+      ).length;
+    expect(await inbox(rider)).toContain(g.conversationId);
+    expect(await rideNotifications(organiser)).toBeGreaterThanOrEqual(1);
+
+    await post(organiser, `${g.id}/cancel`).expect(200);
+    await t.http.delete(`/api/v1/groups/${g.id}`).set('Authorization', organiser.bearer).expect(204);
+
+    expect(await inbox(rider)).not.toContain(g.conversationId);
+    expect(await inbox(organiser)).not.toContain(g.conversationId);
+    expect(await rideNotifications(organiser)).toBe(0);
+  });
 });

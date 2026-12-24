@@ -264,6 +264,8 @@ export class ConversationsService implements OnModuleInit {
           AND: [
             // Empty direct threads someone else opened stay hidden until a message arrives.
             { OR: [{ lastMessageId: { not: null } }, { kind: { not: 'DIRECT' } }, { createdById: userId }] },
+            // A deleted ride's chat leaves the inbox with it.
+            { OR: [{ group: { is: null } }, { group: { is: { removedAt: null } } }] },
             blocked.length ? { NOT: { kind: 'DIRECT', members: { some: { userId: { in: blocked } } } } } : {},
             t && cursor ? { OR: [{ lastMessageAt: { lt: t } }, { lastMessageAt: t, id: { lt: cursor.id } }] } : {},
           ],

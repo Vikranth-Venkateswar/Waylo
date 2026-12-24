@@ -11,6 +11,8 @@ export * from './media/MediaView';
 export * from './map/MapCanvas';
 export * from './map/PlaceField';
 export * from './map/DestinationSheet';
+export * from './map/OfflineMapsCard';
+export * from './map/TripOfflineMapsCard';
 export * from './charts/Charts';
 export * from './social/UserBits';
 export * from './social/PostCard';

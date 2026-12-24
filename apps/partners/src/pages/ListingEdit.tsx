@@ -124,11 +124,14 @@ function useValidation(errors: Errors) {
 function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
   return (
     <section id={id} className="card scroll-mt-24">
-      <div className="border-b border-line px-5 py-4">
-        <h2 className="text-[15px] font-semibold">{title}</h2>
-        {description && <p className="mt-0.5 text-[13px] text-ink-3">{description}</p>}
+      <div className="flex items-start gap-3.5 border-b border-line px-5 py-4 sm:px-6 sm:py-5">
+        <span className="step-num grad-tile size-8 rounded-xl font-display text-[14px] font-extrabold" aria-hidden />
+        <div className="grid min-w-0 gap-0.5">
+          <h2 className="text-[17px] leading-snug font-bold">{title}</h2>
+          {description && <p className="text-[13px] text-ink-3">{description}</p>}
+        </div>
       </div>
-      <div className="grid gap-5 p-5">{children}</div>
+      <div className="grid gap-5 p-5 sm:p-6">{children}</div>
     </section>
   );
 }
@@ -155,7 +158,7 @@ function GuestPreview({ kind, photos, d, published }: { kind: ListingKind; photo
         </div>
         <span className={cx('text-xs font-medium', published ? 'text-good' : 'text-ink-3')}>{published ? 'Will be live' : 'Draft'}</span>
       </div>
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+      <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
         <div className="relative aspect-[4/3] bg-surface-2">
           <Cover src={photos.cover} className="h-full w-full" />
           {!photos.cover && <span className="absolute inset-0 grid place-items-center text-xs text-ink-3">Your cover photo shows here</span>}
@@ -193,7 +196,7 @@ function GuestPreview({ kind, photos, d, published }: { kind: ListingKind; photo
           {d.extra}
           <div className="mt-1 flex items-end justify-between gap-2 border-t border-line pt-3">
             <div>
-              <span className="text-lg font-semibold tabular">{d.priceText || '₹—'}</span> <span className="text-xs text-ink-3">{d.unit}</span>
+              <span className="figure text-[20px]">{d.priceText || '₹—'}</span> <span className="text-xs text-ink-3">{d.unit}</span>
             </div>
             <span className="text-[11px] text-ink-3">by {host}</span>
           </div>
@@ -233,7 +236,7 @@ function FormShell({
   };
   const problems = v.tried && v.count > 0;
   return (
-    <form className="grid gap-6" onSubmit={submit} onBlurCapture={v.onBlurCapture} noValidate>
+    <form className="form-steps grid gap-6" onSubmit={submit} onBlurCapture={v.onBlurCapture} noValidate>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 gap-6">
           {children}
@@ -241,7 +244,7 @@ function FormShell({
             <PhotosField photos={photos} />
           </Section>
           <Section id="visibility" title="Visibility">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 hover:bg-surface-2">
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-4 transition-colors hover:border-[color-mix(in_srgb,var(--brand)_35%,var(--line))] hover:bg-surface-2 has-[:checked]:border-[color-mix(in_srgb,var(--brand)_45%,var(--line))] has-[:checked]:bg-brand-soft">
               <input type="checkbox" className="mt-0.5 shrink-0" checked={published} onChange={(e) => setPublished(e.target.checked)} />
               <span className="grid gap-0.5">
                 <strong className="text-[14px] font-semibold">Published</strong>
@@ -258,12 +261,35 @@ function FormShell({
           </Section>
         </div>
         <aside className="hidden xl:sticky xl:top-24 xl:block">
+          {/* Jump to a section */}
+          <nav aria-label="Form sections" className="card mb-5 grid gap-0.5 p-2">
+            {(
+              [
+                ['about', 'Details'],
+                ['pricing', 'Price'],
+                ...(ctx.kind === 'experiences' ? ([['schedule', 'Dates and times']] as const) : []),
+                ['photos', 'Photos'],
+                ['visibility', 'Visibility'],
+              ] as const
+            ).map(([href, label]) => (
+              <a
+                key={href}
+                href={`#${href}`}
+                onClick={(ev) => {
+                  ev.preventDefault();
+                  document.getElementById(href)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="rounded-xl px-3 py-2 text-[13px] font-medium text-ink-2 no-underline hover:bg-surface-2 hover:text-ink">
+                {label}
+              </a>
+            ))}
+          </nav>
           <GuestPreview kind={ctx.kind} photos={photos} d={preview} published={published} />
         </aside>
       </div>
 
       <details className="card xl:hidden">
-        <summary className="cursor-pointer px-5 py-3.5 text-[13.5px] font-semibold">Preview how guests will see it</summary>
+        <summary className="min-h-12 cursor-pointer rounded-card px-5 py-3.5 text-[13.5px] font-semibold">Preview how guests will see it</summary>
         <div className="border-t border-line p-4">
           <GuestPreview kind={ctx.kind} photos={photos} d={preview} published={published} />
         </div>
@@ -271,7 +297,7 @@ function FormShell({
 
       {error && <ErrorBox>{error}</ErrorBox>}
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface/90 px-4 py-3 shadow-[0_-12px_30px_-20px_rgba(11,21,48,0.35)] backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="min-w-0 text-[13px]">
           {problems ? (
             <span className="flex items-center gap-1.5 font-medium text-bad" role="alert">
@@ -283,11 +309,11 @@ function FormShell({
             <span className="text-ink-3">{published ? 'Goes live on Explore when saved' : 'Saved as a draft, hidden from guests'}</span>
           )}
         </div>
-        <div className="flex gap-2">
-          <Link className="btn btn-ghost" to={`/listings/${ctx.kind}`}>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <Link className="btn btn-ghost max-sm:flex-1" to={`/listings/${ctx.kind}`}>
             Cancel
           </Link>
-          <Button type="submit" kind="primary" disabled={busy || photos.uploading}>
+          <Button type="submit" kind="primary" className="max-sm:flex-[2]" disabled={busy || photos.uploading}>
             {(busy || photos.uploading) && <Spinner />}
             {photos.uploading ? 'Uploading photos…' : busy ? 'Saving…' : ctx.existing ? 'Save changes' : 'Create listing'}
           </Button>
@@ -708,8 +734,8 @@ export function ListingEditPage() {
           q={q}
           skeleton={
             <div className="grid gap-6">
-              <Skeleton className="h-72 rounded-xl" />
-              <Skeleton className="h-48 rounded-xl" />
+              <Skeleton className="h-72 rounded-card" />
+              <Skeleton className="h-48 rounded-card" />
             </div>
           }
         />

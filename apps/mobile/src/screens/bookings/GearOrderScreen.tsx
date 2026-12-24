@@ -122,7 +122,7 @@ export function GearOrderScreen({ route, navigation }: ScreenProps<'OrderGear'>)
       keyboard
       padded
       footer={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
           <View style={{ flex: 1 }}>
             <Text variant="h3" tabular numberOfLines={1}>
               {money(total)}
@@ -137,7 +137,7 @@ export function GearOrderScreen({ route, navigation }: ScreenProps<'OrderGear'>)
     >
       <Header title="Order" subtitle={g.name} />
 
-      <Card style={{ marginTop: t.spacing.md, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <Card style={{ marginTop: t.spacing.md, flexDirection: 'row', gap: t.spacing.md, alignItems: 'center' }}>
         <ListingImage uri={g.images[0]} width={64} height={64} radius={t.radius.sm} icon="bag-handle-outline" />
         <View style={{ flex: 1 }}>
           <Text variant="caption" color="textMuted">

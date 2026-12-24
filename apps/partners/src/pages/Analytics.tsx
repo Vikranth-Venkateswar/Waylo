@@ -30,7 +30,7 @@ function exportSeries(a: AnalyticsDto) {
 
 function SeriesTable({ a }: { a: AnalyticsDto }) {
   return (
-    <div className="scroll-x max-h-80 overflow-y-auto rounded-lg border border-line">
+    <div className="scroll-x max-h-80 overflow-y-auto rounded-2xl border border-line">
       <table className="data-table">
         <caption className="sr-only">Figures per {a.range.bucket}</caption>
         <thead className="sticky top-0">
@@ -135,17 +135,17 @@ function Funnel({ a }: { a: AnalyticsDto }) {
                   </span>
                   <span className="text-base font-semibold tabular">{num(s.value)}</span>
                 </div>
-                <div className="h-6 overflow-hidden rounded-[4px] bg-surface-2" aria-hidden>
-                  <div className="h-full rounded-r-[4px]" style={{ width: `${(s.value / max) * 100}%`, minWidth: s.value ? 4 : 0, background: i === 0 ? 'var(--s1)' : 'var(--s3)' }} />
+                <div className="h-7 overflow-hidden rounded-lg bg-surface-2" aria-hidden>
+                  <div className="h-full rounded-r-[6px]" style={{ width: `${(s.value / max) * 100}%`, minWidth: s.value ? 4 : 0, background: i === 0 ? 'var(--grad)' : 'var(--s3)' }} />
                 </div>
                 <div className="text-xs text-ink-3">{s.sub}</div>
               </li>
             ))}
           </ol>
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-2 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-grad-soft px-4 py-3.5">
             <span className="text-[13px] text-ink-2">Conversion rate</span>
             <span className="flex items-center gap-3">
-              <span className="text-xl font-semibold">{pct(t.conversionRate)}</span>
+              <span className="figure text-[24px]">{pct(t.conversionRate)}</span>
               <Delta value={change(t.conversionRate, a.previous.conversionRate)} label="" />
             </span>
           </div>
@@ -227,7 +227,7 @@ function Body({ a }: { a: AnalyticsDto }) {
   const rows = rowsOf(a);
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiTile label="Booking revenue" icon={IndianRupee} value={inr(t.bookingRevenueMinor)} delta={change(t.bookingRevenueMinor, p.bookingRevenueMinor)} />
         <KpiTile label="Net earnings" icon={Wallet} value={inr(t.netEarningsMinor)} delta={change(t.netEarningsMinor, p.netEarningsMinor)} />
         <KpiTile label="Bookings" icon={CalendarCheck} value={num(t.bookings)} delta={change(t.bookings, p.bookings)} />
@@ -254,29 +254,29 @@ function Body({ a }: { a: AnalyticsDto }) {
         <Card title="Booking habits" description="How guests book with you">
           <div className="grid gap-4">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg bg-surface-2 p-3">
+              <div className="rounded-2xl bg-surface-2 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs text-ink-3">
                   <CalendarClock className="size-3.5" aria-hidden /> Average lead time
                 </div>
-                <div className="mt-1 text-lg font-semibold">{t.avgLeadTimeDays === null ? '—' : `${t.avgLeadTimeDays.toLocaleString('en-IN', { maximumFractionDigits: 1 })} days`}</div>
+                <div className="figure mt-1 text-[20px] leading-tight">{t.avgLeadTimeDays === null ? '—' : `${t.avgLeadTimeDays.toLocaleString('en-IN', { maximumFractionDigits: 1 })} days`}</div>
                 <div className="text-[11px] text-ink-3">Booking to start date</div>
               </div>
-              <div className="rounded-lg bg-surface-2 p-3">
+              <div className="rounded-2xl bg-surface-2 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs text-ink-3">
                   <XCircle className="size-3.5" aria-hidden /> Cancellation rate
                 </div>
-                <div className="mt-1 text-lg font-semibold">{pct(t.cancellationRate)}</div>
+                <div className="figure mt-1 text-[20px] leading-tight">{pct(t.cancellationRate)}</div>
                 <div className="text-[11px] text-ink-3">{plural(t.cancelledBookings, 'paid booking')} cancelled</div>
               </div>
-              <div className="rounded-lg bg-surface-2 p-3">
+              <div className="rounded-2xl bg-surface-2 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs text-ink-3">
                   <Users className="size-3.5" aria-hidden /> Guests
                 </div>
-                <div className="mt-1 text-lg font-semibold">{num(t.guests)}</div>
+                <div className="figure mt-1 text-[20px] leading-tight">{num(t.guests)}</div>
               </div>
-              <div className="rounded-lg bg-surface-2 p-3">
+              <div className="rounded-2xl bg-surface-2 p-3.5">
                 <div className="text-xs text-ink-3">Room-nights booked</div>
-                <div className="mt-1 text-lg font-semibold">{num(t.nightsBooked)}</div>
+                <div className="figure mt-1 text-[20px] leading-tight">{num(t.nightsBooked)}</div>
               </div>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -355,15 +355,15 @@ function Body({ a }: { a: AnalyticsDto }) {
 function Loading() {
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: 8 }, (_, i) => (
           <KpiTile key={i} label="Loading" value="" loading />
         ))}
       </div>
-      <Skeleton className="h-[380px] rounded-xl" />
+      <Skeleton className="h-[380px] rounded-card" />
       <div className="grid gap-6 lg:grid-cols-2">
-        <Skeleton className="h-64 rounded-xl" />
-        <Skeleton className="h-64 rounded-xl" />
+        <Skeleton className="h-64 rounded-card" />
+        <Skeleton className="h-64 rounded-card" />
       </div>
     </>
   );

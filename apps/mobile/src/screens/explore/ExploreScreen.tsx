@@ -1,7 +1,9 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommunityCard, EventCard, Icon, ListingCard, PressableScale, SearchBar, SectionHeader, Skeleton, StatusBarStrip, Text } from '../../components';
+import { BRAND } from '../../constants/brand';
 import { EXPLORE_SECTIONS, type ExploreSection, STAY_TIER_LABELS, experienceCategoryLabel, formatMinutes, gearCategoryLabel, stayTypeLabel } from '../../constants/explore';
 import { isLiveMode } from '../../config/runtime';
 import { useMyBookings, useMyGearOrders } from '../../hooks/bookings';
@@ -16,7 +18,7 @@ const CARD_W = 220;
 /** Horizontal row with loading, error and empty states. */
 function Row<T>({ query, render, empty }: { query: { data?: { items: T[] }; isLoading: boolean; isError: boolean; refetch: () => unknown }; render: (item: T) => React.ReactNode; empty: string }) {
   const t = useTheme();
-  const pad = { paddingHorizontal: t.spacing.lg, gap: 14 };
+  const pad = { paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.xs, gap: 14 };
   if (query.isLoading) {
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={pad}>
@@ -32,7 +34,7 @@ function Row<T>({ query, render, empty }: { query: { data?: { items: T[] }; isLo
   }
   if (query.isError) {
     return (
-      <PressableScale onPress={() => void query.refetch()} style={{ marginHorizontal: t.spacing.lg, padding: 14, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <PressableScale onPress={() => void query.refetch()} accessibilityRole="button" accessibilityLabel="Couldn't load this section. Tap to retry." style={{ marginHorizontal: t.spacing.lg, padding: 14, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Icon name="cloud-offline-outline" size={18} color="textSecondary" />
         <Text variant="bodySm" color="textSecondary" style={{ flex: 1 }}>
           Couldn&apos;t load this section. Tap to retry.
@@ -81,7 +83,7 @@ export function ExploreScreen() {
     void myOrders.refetch();
   };
 
-  const tileW = (width - t.spacing.lg * 2 - 12) / 2;
+  const tileW = (width - t.spacing.lg * 2 - t.spacing.md) / 2;
   const notLive = !isLiveMode;
 
   return (
@@ -105,10 +107,10 @@ export function ExploreScreen() {
             scaleTo={0.98}
             accessibilityRole="button"
             accessibilityLabel={`${shortcut.title}. ${shortcut.lines.join('. ')}`}
-            style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}
+            style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, padding: 14, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.dark ? t.colors.border : t.colors.cardBorder, ...(t.dark ? null : t.shadow.card) }}
           >
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="calendar-outline" size={20} color="#FFFFFF" />
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="calendar-outline" size={20} color={t.colors.onPrimary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="title">{shortcut.title}</Text>
@@ -122,26 +124,38 @@ export function ExploreScreen() {
           </PressableScale>
         ) : null}
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 18 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md, marginTop: 18 }}>
           {EXPLORE_SECTIONS.map((s) => (
             <PressableScale
               key={s.key}
               onPress={() => openSection(s.key)}
               scaleTo={0.97}
-              accessibilityLabel={s.title}
-              style={{ width: tileW, height: 96, borderRadius: t.radius.lg, padding: 14, backgroundColor: t.dark ? t.colors.surface : '#0B1530', justifyContent: 'space-between', overflow: 'hidden' }}
+              accessibilityRole="button"
+              accessibilityLabel={`${s.title}. ${s.subtitle}`}
+              style={{
+                width: tileW,
+                height: 104,
+                borderRadius: t.radius.lg,
+                backgroundColor: t.colors.surface,
+                borderWidth: 1,
+                borderColor: t.dark ? t.colors.border : t.colors.cardBorder,
+                ...(t.dark ? null : t.shadow.card),
+              }}
             >
-              <View style={{ position: 'absolute', right: -18, bottom: -22, width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(47,123,255,0.28)' }} />
-              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(47,123,255,0.9)', alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={s.icon} size={18} color="#FFFFFF" />
-              </View>
-              <View>
-                <Text style={{ fontFamily: t.fonts.displaySemi, fontSize: 16, color: '#FFFFFF' }} numberOfLines={1}>
-                  {s.title}
-                </Text>
-                <Text style={{ fontFamily: t.fonts.body, fontSize: 11.5, color: 'rgba(255,255,255,0.72)' }} numberOfLines={1}>
-                  {s.subtitle}
-                </Text>
+              {/* Inner clip so the decorative wash stays inside the corners while the shadow stays visible. */}
+              <View style={{ flex: 1, padding: 14, borderRadius: t.radius.lg, overflow: 'hidden', justifyContent: 'space-between' }}>
+                <View style={{ position: 'absolute', right: -22, bottom: -26, width: 96, height: 96, borderRadius: 48, backgroundColor: t.colors.heroWash }} />
+                <LinearGradient colors={t.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={s.icon} size={18} color={t.colors.onPrimary} />
+                </LinearGradient>
+                <View>
+                  <Text variant="statSm" numberOfLines={1}>
+                    {s.title}
+                  </Text>
+                  <Text variant="caption" color="textSecondary" numberOfLines={2}>
+                    {s.subtitle}
+                  </Text>
+                </View>
               </View>
             </PressableScale>
           ))}
@@ -177,7 +191,7 @@ export function ExploreScreen() {
         )}
       />
 
-      <SectionHeader title="WAYLO Gear" subtitle="Helmets, jackets, luggage and more" action="See all" onAction={() => openSection('gear')} style={{ paddingHorizontal: t.spacing.lg, marginTop: 28 }} />
+      <SectionHeader title={`${BRAND.name} Gear`} subtitle="Helmets, jackets, luggage and more" action="See all" onAction={() => openSection('gear')} style={{ paddingHorizontal: t.spacing.lg, marginTop: 28 }} />
       <Row
         query={gear}
         empty="No gear listed yet."
@@ -192,7 +206,7 @@ export function ExploreScreen() {
             price={formatMoney(g.priceMinor, { currency: g.currency })}
             rating={g.rating}
             reviewCount={g.reviewCount}
-            tag={g.isWayloBrand ? 'WAYLO' : undefined}
+            tag={g.isWayloBrand ? BRAND.name.toUpperCase() : undefined}
             sample={g.isSample}
             icon="bag-handle-outline"
             onPress={() => nav.push('GearDetail', { id: g.id })}

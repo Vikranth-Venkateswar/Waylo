@@ -76,7 +76,7 @@ export function BookingsPage() {
           <Download className="size-4" aria-hidden /> Export CSV
         </button>
       </PageHeader>
-      <div className="card flex flex-wrap items-center gap-2 p-3">
+      <div className="card flex flex-wrap items-center gap-2 p-3 sm:p-4">
         <SearchBox value={search} onChange={setSearch} placeholder="Reference, guest or listing" className="sm:w-72" />
         <div className="flex flex-1 flex-wrap gap-2">
           <Select label="Status" className="!w-auto flex-1 sm:flex-none" value={status} onChange={(v) => setParam('status', v)} options={STATUSES} />
@@ -121,7 +121,7 @@ export function BookingsPage() {
       {items.length > 0 && (
         <>
           {/* Wide screens: table */}
-          <div className="card scroll-x hidden md:block">
+          <div className="card scroll-x hidden lg:block">
             <table className="data-table">
               <thead>
                 <tr>
@@ -173,14 +173,16 @@ export function BookingsPage() {
             </table>
           </div>
           {/* Phones: cards */}
-          <ul className="grid gap-2 md:hidden">
+          <ul className="grid gap-2.5 sm:grid-cols-2 lg:hidden">
             {items.map((b) => (
-              <li key={b.id} className="card p-3.5">
+              <li key={b.id} className="card card-hover relative p-4">
                 <div className="flex items-start gap-3">
                   <Thumb src={b.listing.image} />
                   <div className="grid min-w-0 flex-1 gap-0.5">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="truncate font-medium">{b.listing.name}</span>
+                      <Link to={`/bookings/${b.id}`} className="truncate font-semibold text-ink no-underline after:absolute after:inset-0 after:rounded-card after:content-['']">
+                        {b.listing.name}
+                      </Link>
                       <Badge value={b.status} />
                     </div>
                     <div className="text-xs text-ink-3">
@@ -188,10 +190,7 @@ export function BookingsPage() {
                     </div>
                     <div className="mt-1 flex items-center justify-between gap-2 text-[13px]">
                       <span className="min-w-0 truncate">
-                        {b.contactName} ·{' '}
-                        <Link to={`/bookings/${b.id}`} className="code-link">
-                          {b.code}
-                        </Link>
+                        {b.contactName} · <span className="font-mono text-[12.5px] font-semibold text-accent">{b.code}</span>
                       </span>
                       <span className="font-semibold tabular">{inr(b.amountMinor)}</span>
                     </div>
@@ -272,8 +271,8 @@ export function BookingDetailPage() {
           q={q}
           skeleton={
             <div className="grid gap-6 lg:grid-cols-3">
-              <Skeleton className="h-64 rounded-xl lg:col-span-2" />
-              <Skeleton className="h-64 rounded-xl" />
+              <Skeleton className="h-64 rounded-card lg:col-span-2" />
+              <Skeleton className="h-64 rounded-card" />
             </div>
           }
         />

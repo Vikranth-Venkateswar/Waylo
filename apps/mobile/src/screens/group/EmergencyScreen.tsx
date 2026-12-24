@@ -71,12 +71,12 @@ function HoldButton({ label, onComplete }: { label: string; onComplete: () => vo
       onPressOut={cancel}
       accessibilityRole="button"
       accessibilityLabel={`${label}. Press and hold for one and a half seconds.`}
-      style={{ height: 60, borderRadius: 30, backgroundColor: t.colors.dangerSoft, borderWidth: 1.5, borderColor: t.colors.danger, overflow: 'hidden', justifyContent: 'center' }}
+      style={{ height: 60, borderRadius: t.radius.pill, backgroundColor: t.colors.dangerSoft, borderWidth: 1.5, borderColor: t.colors.danger, overflow: 'hidden', justifyContent: 'center' }}
     >
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: t.colors.danger, width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-        <Icon name="warning" size={20} color={holding ? '#FFFFFF' : 'danger'} />
-        <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 16, color: holding ? '#FFFFFF' : t.colors.danger }}>{holding ? 'Keep holding…' : label}</Text>
+        <Icon name="warning" size={22} color={holding ? 'onPrimary' : 'danger'} />
+        <Text variant="title" color={holding ? 'onPrimary' : 'danger'} style={{ fontFamily: t.fonts.bodyBold }}>{holding ? 'Keep holding…' : label}</Text>
       </View>
     </Pressable>
   );
@@ -225,8 +225,8 @@ export function EmergencyScreen({ route, navigation }: ScreenProps<'Emergency'>)
                     borderColor: selected ? t.colors.danger : t.colors.border,
                   }}
                 >
-                  <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: selected ? t.colors.danger : t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-                    <MciIcon name={EMERGENCY_ICONS[e]} size={24} color={selected ? '#FFFFFF' : 'text'} />
+                  <View style={{ width: 46, height: 46, borderRadius: t.radius.sm, backgroundColor: selected ? t.colors.danger : t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                    <MciIcon name={EMERGENCY_ICONS[e]} size={24} color={selected ? 'onPrimary' : 'text'} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text variant="title">{emergencyLabels[e]}</Text>
@@ -293,7 +293,7 @@ export function EmergencyScreen({ route, navigation }: ScreenProps<'Emergency'>)
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {others.map((p) => (
-                <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 10, height: 34, borderRadius: 17, backgroundColor: t.colors.surfaceAlt }}>
+                <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 10, height: 34, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceAlt }}>
                   <Avatar user={p.user} size={34} />
                   <Text variant="caption">{p.user.name.split(' ')[0]}</Text>
                 </View>
@@ -329,7 +329,7 @@ export function EmergencyScreen({ route, navigation }: ScreenProps<'Emergency'>)
         <View style={{ paddingHorizontal: t.spacing.lg, gap: 14 }}>
           <View style={{ alignItems: 'center' }}>
             <Pulse color={t.colors.danger}>
-              <MciIcon name={EMERGENCY_ICONS[shownType]} size={44} color="#FFFFFF" />
+              <MciIcon name={EMERGENCY_ICONS[shownType]} size={44} color="onPrimary" />
             </Pulse>
             <Text variant="h2" align="center">
               {emergencyLabels[shownType]}

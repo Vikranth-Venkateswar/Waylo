@@ -7,6 +7,7 @@ import {
   Header,
   Icon,
   Input,
+  LoadingState,
   PressableScale,
   Screen,
   SearchBar,
@@ -106,9 +107,9 @@ export function NewMessageScreen({ navigation }: ScreenProps<'NewMessage'>) {
                 key={u.id}
                 onPress={() => setSelected((s) => s.filter((x) => x !== u.id))}
                 accessibilityLabel={`Remove ${u.name}`}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingLeft: 4, paddingRight: 10, borderRadius: 16, backgroundColor: t.colors.surfaceAlt }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingLeft: 4, paddingRight: 12, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceAlt }}
               >
-                <Avatar user={u} size={24} />
+                <Avatar user={u} size={28} />
                 <Text variant="caption">{u.name.split(' ')[0]}</Text>
                 <Icon name="close" size={13} color="textMuted" />
               </PressableScale>
@@ -127,7 +128,7 @@ export function NewMessageScreen({ navigation }: ScreenProps<'NewMessage'>) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24, paddingTop: 4 }}
         ListEmptyComponent={
-          isLoading ? undefined : <EmptyState icon="search-outline" title="No people found" message="Try a different name or username." />
+          isLoading ? <LoadingState /> : <EmptyState icon="search-outline" title="No people found" message="Try a different name or username." />
         }
         renderItem={({ item: u }) => {
           const isSel = selected.includes(u.id);

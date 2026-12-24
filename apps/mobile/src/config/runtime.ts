@@ -1,5 +1,5 @@
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { Platform } from 'react-native';
+import { Platform, TurboModuleRegistry } from 'react-native';
 
 /**
  * The single place that decides how the app runs.
@@ -48,6 +48,20 @@ export const hasGoogleMapsKey =
  * built with a platform key. Everywhere else the built-in vector canvas is used.
  */
 export const canUseGoogleMaps = hasGoogleMapsKey && !isExpoGo;
+
+/**
+ * MapLibre (OpenFreeMap tiles, offline downloads) is the preferred map whenever
+ * its native module is part of this build: never in Expo Go, and not in an
+ * older development build made before it was added.
+ */
+export const canUseMapLibre = (() => {
+  if (isExpoGo || Platform.OS === 'web') return false;
+  try {
+    return TurboModuleRegistry.get('MLRNOfflineModule') != null;
+  } catch {
+    return false;
+  }
+})();
 
 /** Background location needs a development or production build. */
 export const canTrackInBackground = !isExpoGo && Platform.OS !== 'web';

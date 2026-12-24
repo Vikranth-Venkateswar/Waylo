@@ -9,6 +9,8 @@ export interface MediaDto {
   id: string;
   type: 'image' | 'video';
   uri?: string;
+  /** Videos: 480p rendition (newer uploads only). */
+  uriLow?: string;
   thumbnailUri?: string;
   durationSec?: number;
   aspect?: number;
@@ -77,7 +79,7 @@ export function seedFrom(id: string): number {
 
 export function mapMedia(dto: MediaDto): Media {
   // A video's uri is the video itself; its poster frame is shown until it plays.
-  if (dto.type === 'video') return { id: dto.id, type: 'video', uri: dto.uri, posterUri: dto.thumbnailUri, durationSec: dto.durationSec, aspect: dto.aspect };
+  if (dto.type === 'video') return { id: dto.id, type: 'video', uri: dto.uri, uriLow: dto.uriLow, posterUri: dto.thumbnailUri, durationSec: dto.durationSec, aspect: dto.aspect };
   return { id: dto.id, type: dto.type, uri: dto.uri ?? dto.thumbnailUri, durationSec: dto.durationSec, aspect: dto.aspect };
 }
 

@@ -1,10 +1,11 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { useAppNavigation } from '../../navigation/types';
 import type { CommunityDto, SponsoredEventDto } from '../../services/http/socialDto';
 import { useTheme } from '../../theme';
 import type { ActivityType } from '../../types/models';
-import { activityLabels, formatCount, formatDate } from '../../utils/format';
+import { activityLabels, formatCount, formatDate, initialsOf } from '../../utils/format';
 import { ListingImage } from '../explore/ExploreBits';
 import { PressableScale } from '../ui/Buttons';
 import { Badge } from '../ui/Controls';
@@ -26,6 +27,20 @@ export function membershipLabel(c: CommunityDto): string | null {
   return null;
 }
 
+/** The community's cover photo, or a tile in its activity colour with its initials. */
+export function CommunityCover({ community: c, width, height, radius }: { community: CommunityDto; width: number; height: number; radius: number }) {
+  const t = useTheme();
+  const uri = c.cover?.uri ?? c.cover?.thumbnailUri;
+  if (uri) return <ListingImage uri={uri} width={width} height={height} radius={radius} icon="people-outline" />;
+  const base = isActivityType(c.activityType) ? t.activityColors[c.activityType] : t.gradient[0];
+  return (
+    <LinearGradient colors={[base, t.gradient[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width, height, borderRadius: radius, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', right: -height * 0.3, top: -height * 0.3, width: height, height, borderRadius: height / 2, backgroundColor: 'rgba(255,255,255,0.14)' }} />
+      <Text style={{ fontFamily: t.fonts.displayHeavy, fontSize: Math.round(Math.min(width, height) * 0.36), color: '#FFFFFF' }}>{initialsOf(c.name)}</Text>
+    </LinearGradient>
+  );
+}
+
 /** Cover-first community card for horizontal rows. */
 export function CommunityCard({ community: c, width, style }: { community: CommunityDto; width: number; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
@@ -33,7 +48,7 @@ export function CommunityCard({ community: c, width, style }: { community: Commu
   const status = membershipLabel(c);
   return (
     <PressableScale onPress={() => nav.push('CommunityDetail', { ref: c.slug || c.id })} scaleTo={0.98} accessibilityLabel={`Open community ${c.name}`} style={[{ width }, style]}>
-      <ListingImage uri={c.cover?.uri ?? c.cover?.thumbnailUri} width={width} height={Math.round(width * 0.56)} radius={t.radius.md} icon="people-outline" />
+      <CommunityCover community={c} width={width} height={Math.round(width * 0.56)} radius={t.radius.md} />
       {status ? <Badge label={status} tone="accent" style={{ position: 'absolute', top: 8, left: 8 }} /> : null}
       <Text variant="label" numberOfLines={1} style={{ marginTop: 8 }}>
         {c.name}
@@ -52,7 +67,7 @@ export function CommunityRow({ community: c }: { community: CommunityDto }) {
   const status = membershipLabel(c);
   return (
     <PressableScale onPress={() => nav.push('CommunityDetail', { ref: c.slug || c.id })} scaleTo={0.99} accessibilityLabel={`Open community ${c.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
-      <ListingImage uri={c.cover?.uri ?? c.cover?.thumbnailUri} width={64} height={64} radius={t.radius.md} icon="people-outline" />
+      <CommunityCover community={c} width={64} height={64} radius={t.radius.md} />
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {isActivityType(c.activityType) ? <ActivityIcon type={c.activityType} size={15} /> : null}

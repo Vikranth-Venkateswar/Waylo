@@ -108,16 +108,16 @@ export function LiveMapScreen() {
       />
 
       {/* Top overlay */}
-      <View pointerEvents="box-none" onLayout={(e) => setTopH(e.nativeEvent.layout.height + insets.top + 8)} style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, gap: 8 }}>
+      <View pointerEvents="box-none" onLayout={(e) => setTopH(e.nativeEvent.layout.height + insets.top + t.spacing.sm)} style={{ position: 'absolute', top: insets.top + t.spacing.sm, left: t.spacing.md, right: t.spacing.md, gap: t.spacing.sm }}>
         {liveGroup && nav.canGoBack() ? <IconButton icon="chevron-back" filled onPress={() => nav.goBack()} accessibilityLabel="Go back" style={{ alignSelf: 'flex-start' }} /> : null}
         {liveGroup ? (
           <PressableScale
             onPress={() => nav.push('GroupLiveMap', { groupId: liveGroup.id })}
             scaleTo={0.98}
             accessibilityLabel={`Open live map for ${liveGroup.name}`}
-            style={[{ borderRadius: 18, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.border, padding: 12 }, t.shadow.floating]}
+            style={[{ borderRadius: t.radius.lg, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.border, padding: t.spacing.md }, t.shadow.floating]}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm + 2 }}>
               <ActivityIcon type={liveGroup.activityType} size={22} />
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -133,7 +133,7 @@ export function LiveMapScreen() {
               <Icon name="expand-outline" size={18} color="textMuted" />
             </View>
             {separated ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 8, borderRadius: 10, backgroundColor: t.colors.dangerSoft }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: t.spacing.sm + 2, padding: t.spacing.sm, borderRadius: t.radius.sm, backgroundColor: t.colors.dangerSoft }}>
                 <Icon name="git-branch-outline" size={15} color="danger" />
                 <Text variant="caption" color="danger" style={{ flex: 1 }} numberOfLines={1}>
                   {firstName(separated.user.name)} is separated from the group · tap to respond
@@ -142,7 +142,7 @@ export function LiveMapScreen() {
             ) : null}
           </PressableScale>
         ) : (
-          <View style={[{ borderRadius: 18, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.border, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }, t.shadow.floating]}>
+          <View style={[{ borderRadius: t.radius.lg, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.border, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.sm + 2, flexDirection: 'row', alignItems: 'center', gap: 10 }, t.shadow.floating]}>
             {nav.canGoBack() ? <IconButton icon="chevron-back" onPress={() => nav.goBack()} accessibilityLabel="Go back" style={{ marginLeft: -8 }} /> : null}
             <View style={{ flex: 1 }}>
               <Text variant="h3">Live Map</Text>
@@ -160,11 +160,13 @@ export function LiveMapScreen() {
             onPress={() => nav.push('LiveTracking')}
             haptic
             accessibilityLabel="Open your recording"
-            style={[{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: t.colors.danger }, t.shadow.card]}
+            style={[{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, height: 40, paddingHorizontal: t.spacing.md, borderRadius: t.radius.pill, backgroundColor: t.colors.danger }, t.shadow.card]}
           >
-            <Icon name="radio-button-on" size={14} color="#FFFFFF" />
-            <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 12.5, color: '#FFFFFF' }}>Recording · {formatClock(recordingElapsed)}</Text>
-            <Icon name="chevron-forward" size={13} color="#FFFFFF" />
+            <Icon name="radio-button-on" size={14} color="onPrimary" />
+            <Text variant="label" color="onPrimary" tabular>
+              Recording · {formatClock(recordingElapsed)}
+            </Text>
+            <Icon name="chevron-forward" size={13} color="onPrimary" />
           </PressableScale>
         ) : null}
       </View>
@@ -173,13 +175,13 @@ export function LiveMapScreen() {
       <View
         onLayout={(e) => setPanelH(e.nativeEvent.layout.height)}
         style={[
-          { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: t.colors.surface, borderTopLeftRadius: t.radius.xl, borderTopRightRadius: t.radius.xl, borderTopWidth: 1, borderColor: t.colors.border, paddingTop: 12, paddingBottom: 12 },
+          { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: t.colors.surface, borderTopLeftRadius: t.radius.xl, borderTopRightRadius: t.radius.xl, borderTopWidth: 1, borderColor: t.colors.border, paddingTop: t.spacing.md, paddingBottom: t.spacing.md },
           t.shadow.floating,
         ]}
       >
         {liveGroup ? (
           <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.spacing.lg, marginBottom: 6, gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.spacing.lg, marginBottom: 6, gap: t.spacing.sm }}>
               <View style={{ flex: 1 }}>
                 <Text variant="title">Riders</Text>
                 {next ? (
@@ -196,7 +198,7 @@ export function LiveMapScreen() {
               selectedId={selectedId}
               onSelect={(p) => nav.push('ParticipantDetail', { groupId: liveGroup.id, participantId: p.id })}
             />
-            <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: t.spacing.lg, marginTop: 10 }}>
+            <View style={{ flexDirection: 'row', gap: t.spacing.sm, paddingHorizontal: t.spacing.lg, marginTop: t.spacing.md }}>
               <Button label="Open full live map" icon="map" onPress={() => nav.push('GroupLiveMap', { groupId: liveGroup.id })} style={{ flex: 1 }} />
               <Button label="Group" icon="people-outline" variant="secondary" onPress={() => nav.push('GroupDashboard', { groupId: liveGroup.id })} />
             </View>
@@ -207,7 +209,7 @@ export function LiveMapScreen() {
             <Text variant="bodySm" color="textSecondary" style={{ marginTop: 2 }}>
               When a group ride you are part of goes live, every rider appears here on a shared map.
             </Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.md }}>
               <Button label="Create group ride" icon="add" onPress={() => nav.push('GroupCreate')} style={{ flex: 1 }} />
               <Button label="Browse" icon="search" variant="secondary" onPress={() => nav.push('GroupList')} />
             </View>
@@ -216,25 +218,25 @@ export function LiveMapScreen() {
 
         {(upcoming.length > 0 || discoverLive.length > 0) ? (
           <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: t.spacing.lg, marginTop: 14, marginBottom: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: t.spacing.lg, marginTop: t.spacing.md, marginBottom: t.spacing.xs }}>
               <Text variant="micro" color="textMuted">
                 {discoverLive.length > 0 ? 'Upcoming and live rides' : 'Your upcoming rides'}
               </Text>
-              <PressableScale onPress={() => nav.push('GroupList')} hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+              <PressableScale onPress={() => nav.push('GroupList')} accessibilityRole="button" accessibilityLabel="All groups" style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 40, paddingLeft: t.spacing.sm }}>
                 <Text variant="label" color="accent">
                   All groups
                 </Text>
                 <Icon name="chevron-forward" size={13} color="accent" />
               </PressableScale>
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: 10 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: t.spacing.sm + 2 }}>
               {[...upcoming, ...discoverLive].map((g) => (
                 <PressableScale
                   key={g.id}
                   onPress={() => nav.push('GroupDashboard', { groupId: g.id })}
                   scaleTo={0.97}
                   accessibilityLabel={`Open ${g.name}`}
-                  style={{ width: 216, padding: 12, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt }}
+                  style={{ width: 216, padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <ActivityIcon type={g.activityType} size={16} />
@@ -258,7 +260,7 @@ export function LiveMapScreen() {
                 onPress={() => nav.push('GroupCreate')}
                 scaleTo={0.97}
                 accessibilityLabel="Create group ride"
-                style={{ width: 120, padding: 12, borderRadius: t.radius.md, borderWidth: 1.5, borderColor: t.colors.borderStrong, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                style={{ width: 120, padding: t.spacing.md, borderRadius: t.radius.md, borderWidth: 1.5, borderColor: t.colors.borderStrong, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               >
                 <Icon name="add-circle-outline" size={22} color="accent" />
                 <Text variant="caption" color="textSecondary" align="center">

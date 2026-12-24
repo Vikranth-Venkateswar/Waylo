@@ -78,8 +78,8 @@ function Brand({ collapsed }: { collapsed?: boolean }) {
     <Link to="/" className="flex min-w-0 items-center gap-2.5 text-white no-underline" aria-label={`${APP_NAME} Partners home`}>
       <BrandMark className="size-8" />
       {!collapsed && (
-        <span className="truncate text-[15px] font-semibold tracking-tight">
-          {APP_NAME} <span className="font-normal text-[#8ea0c6]">Partners</span>
+        <span className="truncate font-display text-[17px] font-extrabold tracking-tight">
+          {APP_NAME} <span className="font-medium text-[#8ea0c6]">Partners</span>
         </span>
       )}
     </Link>
@@ -116,8 +116,11 @@ export function App() {
   if (me.isLoading)
     return (
       <div className="grid min-h-dvh place-items-center">
-        <div className="flex items-center gap-3 text-ink-2">
-          <Spinner className="text-brand" /> Loading your business…
+        <div className="grid justify-items-center gap-4 text-ink-2">
+          <BrandMark className="size-12 animate-pulse" />
+          <div className="flex items-center gap-2.5 text-[13.5px] font-medium">
+            <Spinner className="text-brand" /> Loading your business…
+          </div>
         </div>
       </div>
     );
@@ -125,7 +128,7 @@ export function App() {
     return (
       <Frame onSignOut={leave}>
         <div className="mx-auto grid w-full max-w-lg gap-4">
-          <ErrorBox onRetry={() => void me.refetch()}>{errorText(me.error, 'Could not load your account.')}</ErrorBox>
+          <ErrorBox title="We couldn't load your account" onRetry={() => void me.refetch()}>{errorText(me.error, 'Could not load your account.')}</ErrorBox>
         </div>
       </Frame>
     );
@@ -144,16 +147,19 @@ export function App() {
 function Frame({ children, onSignOut }: { children: ReactNode; onSignOut?: () => void }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center justify-between gap-3 bg-navy px-4 py-3 sm:px-6">
-        <Brand />
+      <header className="relative flex items-center justify-between gap-3 overflow-hidden bg-navy px-4 py-3.5 sm:px-6">
+        <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(600px_120px_at_0%_0%,rgba(47,123,255,0.35),transparent_70%),radial-gradient(500px_120px_at_100%_100%,rgba(106,92,255,0.3),transparent_70%)]" aria-hidden />
+        <span className="relative">
+          <Brand />
+        </span>
         {onSignOut && (
-          <button type="button" className="btn btn-sm border-white/15 bg-white/5 text-white shadow-none hover:!bg-white/10" onClick={onSignOut}>
+          <button type="button" className="btn btn-sm relative border-white/15 bg-white/5 text-white shadow-none hover:!border-white/25 hover:!bg-white/10" onClick={onSignOut}>
             <LogOut className="size-3.5" aria-hidden /> Sign out
           </button>
         )}
       </header>
       <TestModeNote />
-      <main className="flex-1 px-4 pt-8 pb-16">{children}</main>
+      <main className="flex-1 px-4 pt-8 pb-16 sm:pt-10">{children}</main>
       <Toasts />
     </div>
   );
@@ -169,8 +175,9 @@ function readCollapsed(): boolean {
 
 function Sidebar({ collapsed, onToggle, summary, onNavigate, mobile }: { collapsed: boolean; onToggle?: () => void; summary?: Summary; onNavigate?: () => void; mobile?: boolean }) {
   return (
-    <div className="flex h-full flex-col bg-navy text-[#c9d3ea]">
-      <div className={cx('flex h-15 items-center gap-2 px-4', collapsed ? 'justify-center px-2' : 'justify-between')}>
+    <div className="relative flex h-full flex-col overflow-hidden bg-navy text-[#c9d3ea]">
+      <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(420px_260px_at_0%_0%,rgba(47,123,255,0.22),transparent_70%),radial-gradient(380px_300px_at_100%_100%,rgba(106,92,255,0.18),transparent_70%)]" aria-hidden />
+      <div className={cx('relative flex h-16 items-center gap-2 px-5', collapsed ? 'justify-center px-2' : 'justify-between')}>
         <Brand collapsed={collapsed} />
         {mobile && (
           <button type="button" className="grid size-9 place-items-center rounded-lg text-[#a9b5cf] hover:bg-white/10 hover:text-white" aria-label="Close menu" onClick={onNavigate}>
@@ -178,10 +185,10 @@ function Sidebar({ collapsed, onToggle, summary, onNavigate, mobile }: { collaps
           </button>
         )}
       </div>
-      <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-4">
+      <nav aria-label="Main" className="relative flex-1 overflow-y-auto px-3 pb-4">
         {NAV.map((g) => (
           <div key={g.group} className="mt-4 first:mt-2">
-            {!collapsed && <div className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-[#7083ad] uppercase">{g.group}</div>}
+            {!collapsed && <div className="px-3 pb-2 text-[11px] font-bold tracking-[0.12em] text-[#8494b9] uppercase">{g.group}</div>}
             {collapsed && <div className="mx-auto mb-2 h-px w-6 bg-white/10" aria-hidden />}
             <ul className="grid gap-0.5">
               {g.items.map((n) => {
@@ -196,22 +203,21 @@ function Sidebar({ collapsed, onToggle, summary, onNavigate, mobile }: { collaps
                       aria-label={collapsed ? n.label : undefined}
                       className={({ isActive }) =>
                         cx(
-                          'group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13.5px] font-medium no-underline transition-colors focus-visible:!outline-white',
+                          'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold no-underline transition-[background-color,color,box-shadow] focus-visible:!outline-white',
                           collapsed && 'justify-center px-0',
-                          isActive ? 'bg-white/10 text-white' : 'text-[#a9b5cf] hover:bg-white/5 hover:text-white',
+                          isActive ? 'bg-grad text-white shadow-[0_8px_20px_-8px_rgba(47,123,255,0.8)]' : 'text-[#aebad3] hover:bg-white/[0.07] hover:text-white',
                         )
                       }
                     >
                       {({ isActive }) => (
                         <>
-                          {isActive && <span className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r bg-brand" aria-hidden />}
-                          <n.icon className={cx('size-[18px] shrink-0', isActive ? 'text-[#6ea6ff]' : '')} aria-hidden />
+                          <n.icon className={cx('size-[18px] shrink-0', isActive ? 'text-white' : 'text-[#8494b9] group-hover:text-white')} aria-hidden />
                           {!collapsed && <span className="flex-1 truncate">{n.label}</span>}
                           {count > 0 &&
                             (collapsed ? (
-                              <span className="absolute top-1 right-1.5 size-2 rounded-full bg-brand" aria-hidden />
+                              <span className="absolute top-1 right-1.5 size-2 rounded-full bg-[#6ea6ff] ring-2 ring-navy" aria-hidden />
                             ) : (
-                              <span className="rounded-full bg-brand/90 px-1.5 text-[11px] leading-[18px] font-semibold text-white tabular" aria-label={`${count} open`}>
+                              <span className={cx('min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-bold tabular', isActive ? 'bg-white/25 text-white' : 'bg-brand text-white')} aria-label={`${count} open`}>
                                 {count > 99 ? '99+' : count}
                               </span>
                             ))}
@@ -226,8 +232,8 @@ function Sidebar({ collapsed, onToggle, summary, onNavigate, mobile }: { collaps
         ))}
       </nav>
       {onToggle && (
-        <div className="border-t border-white/10 p-3">
-          <button type="button" onClick={onToggle} className={cx('flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] text-[#a9b5cf] hover:bg-white/5 hover:text-white', collapsed && 'justify-center px-0')} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+        <div className="relative border-t border-white/10 p-3">
+          <button type="button" onClick={onToggle} className={cx('flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-[#aebad3] hover:bg-white/[0.07] hover:text-white focus-visible:!outline-white', collapsed && 'justify-center px-0')} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
             {collapsed ? <PanelLeftOpen className="size-[18px]" aria-hidden /> : <PanelLeftClose className="size-[18px]" aria-hidden />}
             {!collapsed && 'Collapse'}
           </button>
@@ -266,12 +272,12 @@ function Crumbs() {
           <span className="mx-2 text-ink-3" aria-hidden>
             /
           </span>
-          <span className="font-semibold text-ink" aria-current="page">
+          <span className="font-display text-[15px] font-bold text-ink" aria-current="page">
             {title}
           </span>
         </>
       ) : (
-        <span className="font-semibold text-ink" aria-current="page">
+        <span className="font-display text-[15px] font-bold text-ink" aria-current="page">
           {title}
         </span>
       )}
@@ -327,9 +333,9 @@ function Notifications() {
         {unread > 0 && <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-bad px-1 text-[10px] leading-4 font-bold text-white ring-2 ring-surface">{unread > 9 ? '9+' : unread}</span>}
       </button>
       {open && (
-        <div role="dialog" aria-label="Notifications" className="anim-in fixed inset-x-3 top-16 z-50 overflow-hidden rounded-xl border border-line bg-elevated shadow-pop sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96">
+        <div role="dialog" aria-label="Notifications" className="anim-in fixed inset-x-3 top-16 z-50 overflow-hidden rounded-2xl border border-line bg-elevated shadow-pop sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96">
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-            <div className="font-semibold">Notifications</div>
+            <div className="font-display text-[15px] font-bold">Notifications</div>
             <Button small kind="ghost" icon={CheckCheck} onClick={() => readAll.mutate()} disabled={unread === 0 || readAll.isPending}>
               Mark all read
             </Button>
@@ -402,10 +408,10 @@ function AccountMenu({ profile, onSignOut }: { profile: PartnerProfile; onSignOu
   return (
     <Menu
       label="Account"
-      triggerClass="flex items-center gap-2 rounded-lg p-1 hover:bg-surface-2"
+      triggerClass="flex items-center gap-2 rounded-xl p-1 pr-1.5 hover:bg-surface-2"
       trigger={
         <>
-          <span className="grid size-8 place-items-center rounded-full bg-[linear-gradient(135deg,#2f7bff,#1f5fe0)] text-xs font-semibold text-white">{initials || 'P'}</span>
+          <span className="grid size-9 place-items-center rounded-full bg-grad text-xs font-bold text-white shadow-[var(--glow)]">{initials || 'P'}</span>
           <span className="hidden max-w-40 truncate text-[13px] font-medium text-ink lg:block">{profile.businessName}</span>
           <ChevronDown className="hidden size-3.5 text-ink-3 lg:block" aria-hidden />
         </>
@@ -447,7 +453,7 @@ function Shell({ profile, onSignOut }: { profile: PartnerProfile; onSignOut: () 
 
   return (
     <div className="min-h-dvh">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:shadow-pop">
         Skip to content
       </a>
       <aside className={cx('fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-200 lg:block', collapsed ? 'w-[72px]' : 'w-64')}>
@@ -463,7 +469,7 @@ function Shell({ profile, onSignOut }: { profile: PartnerProfile; onSignOut: () 
       )}
       <div className={cx('flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200', collapsed ? 'lg:pl-[72px]' : 'lg:pl-64')}>
         <TestModeNote />
-        <header className="sticky top-0 z-20 flex h-15 items-center gap-2 border-b border-line bg-surface/85 px-3 backdrop-blur-md sm:gap-3 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-1.5 border-b border-line bg-surface/80 px-3 backdrop-blur-xl sm:gap-2.5 sm:px-6">
           <button type="button" className="icon-btn lg:hidden" aria-label="Open menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
             <MenuIcon className="size-5" aria-hidden />
           </button>
@@ -476,7 +482,7 @@ function Shell({ profile, onSignOut }: { profile: PartnerProfile; onSignOut: () 
           <div className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden />
           <AccountMenu profile={profile} onSignOut={onSignOut} />
         </header>
-        <main id="main" className="mx-auto grid w-full max-w-[1240px] min-w-0 content-start gap-6 px-4 pt-6 pb-20 sm:px-6 lg:px-8 lg:pt-8">
+        <main id="main" className="mx-auto grid w-full max-w-[1280px] min-w-0 2xl:max-w-[1480px] content-start gap-6 px-4 pt-6 pb-20 sm:px-6 lg:gap-7 lg:px-8 lg:pt-8">
           <Suspense fallback={<SkeletonRows rows={5} />}>
             <Routes>
               <Route path="/" element={<DashboardPage profile={profile} />} />

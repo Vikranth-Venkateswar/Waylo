@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  Chip,
   EmptyState,
   Icon,
   IconButton,
@@ -49,10 +50,12 @@ export function SearchScreen({ navigation, route }: ScreenProps<'Search'>) {
         remember();
         navigation.push('Hashtag', { tag: h.tag });
       }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: t.spacing.lg, paddingVertical: 10 }}
+      accessibilityRole="button"
+      accessibilityLabel={`#${h.tag}, ${formatCount(h.postCount)} posts`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, paddingHorizontal: t.spacing.lg, paddingVertical: 10 }}
     >
-      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-        <Text variant="h3" color="textSecondary">
+      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Text variant="h3" color="accent">
           #
         </Text>
       </View>
@@ -84,7 +87,7 @@ export function SearchScreen({ navigation, route }: ScreenProps<'Search'>) {
           <View style={{ marginTop: t.spacing.lg }}>
             <SectionHeader title="Recent" action="Clear all" onAction={clearRecent} style={{ paddingHorizontal: t.spacing.lg }} />
             {recent.map((r) => (
-              <PressableScale key={r} scaleTo={0.99} onPress={() => setQuery(r)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: t.spacing.lg, height: 48 }}>
+              <PressableScale key={r} scaleTo={0.99} onPress={() => setQuery(r)} accessibilityRole="button" accessibilityLabel={`Search for ${r}`} style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, paddingHorizontal: t.spacing.lg, height: 48 }}>
                 <Icon name="time-outline" size={18} color="textMuted" />
                 <Text style={{ flex: 1 }} numberOfLines={1}>
                   {r}
@@ -95,11 +98,9 @@ export function SearchScreen({ navigation, route }: ScreenProps<'Search'>) {
           </View>
         ) : null}
         <SectionHeader title="Trending tags" style={{ paddingHorizontal: t.spacing.lg, marginTop: t.spacing.xl }} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: t.spacing.lg }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm, paddingHorizontal: t.spacing.lg }}>
           {trending.slice(0, 8).map((h) => (
-            <PressableScale key={h.tag} onPress={() => navigation.push('Hashtag', { tag: h.tag })} style={{ paddingHorizontal: 12, height: 34, borderRadius: 17, backgroundColor: t.colors.surfaceAlt, justifyContent: 'center' }}>
-              <Text variant="label">#{h.tag}</Text>
-            </PressableScale>
+            <Chip key={h.tag} label={`#${h.tag}`} onPress={() => navigation.push('Hashtag', { tag: h.tag })} />
           ))}
         </View>
         <SectionHeader title="Suggested accounts" style={{ paddingHorizontal: t.spacing.lg, marginTop: t.spacing.xxl }} />

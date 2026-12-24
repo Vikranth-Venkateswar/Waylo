@@ -4,7 +4,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
-import { Banner, Button, IconButton, Input, LogoMark, PressableScale, Screen, Text } from '../../components';
+import { Banner, Button, IconButton, Input, PressableScale, Screen, Text } from '../../components';
 import { isLiveMode } from '../../config/runtime';
 import { BRAND } from '../../constants/brand';
 import type { ScreenProps } from '../../navigation/types';
@@ -13,6 +13,8 @@ import { authApi } from '../../services/http/auth';
 import { authFormError } from '../../services/http/errors';
 import { useAuthStore } from '../../stores/authStore';
 import { toast } from '../../stores/toastStore';
+import { useTheme } from '../../theme';
+import { AuthHero } from './AuthHero';
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Enter your name'),
@@ -34,6 +36,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function SignUpScreen({ navigation }: ScreenProps<'SignUp'>) {
+  const t = useTheme();
   const insets = useSafeAreaInsets();
   const signIn = useAuthStore((s) => s.signIn);
   const [showPassword, setShowPassword] = useState(false);
@@ -43,7 +46,6 @@ export function SignUpScreen({ navigation }: ScreenProps<'SignUp'>) {
     resolver: zodResolver(schema),
     defaultValues: { name: '', username: '', email: '', password: '' },
   });
-
 
   const submit = async (values: FormValues) => {
     setBusy('form');
@@ -85,16 +87,10 @@ export function SignUpScreen({ navigation }: ScreenProps<'SignUp'>) {
   };
 
   return (
-    <Screen scroll keyboard padded safeTop contentStyle={{ paddingTop: 28, paddingBottom: insets.bottom + 24 }}>
-      <LogoMark size={52} />
-      <Text variant="display" style={{ marginTop: 20 }}>
-        Join {BRAND.name}
-      </Text>
-      <Text variant="body" color="textSecondary" style={{ marginTop: 6 }}>
-        {BRAND.tagline} Create a profile to share yours.
-      </Text>
-
-      <View style={{ gap: 14, marginTop: 24 }}>
+    <Screen scroll keyboard contentStyle={{ paddingBottom: insets.bottom + t.spacing.xxl }}>
+      <AuthHero title={`Join ${BRAND.name}`} subtitle={`${BRAND.tagline} Create a profile to share yours.`} />
+      <View style={{ paddingHorizontal: t.spacing.xl }}>
+      <View style={{ gap: t.spacing.md, marginTop: t.spacing.xxl }}>
         <Controller
           control={control}
           name="name"
@@ -155,25 +151,26 @@ export function SignUpScreen({ navigation }: ScreenProps<'SignUp'>) {
         />
       </View>
 
-      <Button label="Create account" size="lg" full loading={busy === 'form'} disabled={busy === 'demo'} onPress={handleSubmit(submit)} style={{ marginTop: 24 }} />
+      <Button label="Create account" size="lg" full loading={busy === 'form'} disabled={busy === 'demo'} onPress={handleSubmit(submit)} style={{ marginTop: t.spacing.xxl }} />
       {isLiveMode ? null : (
         <>
-          <Button label="Continue with demo account" icon="flash-outline" variant="secondary" size="lg" full loading={busy === 'demo'} disabled={busy === 'form'} onPress={demo} style={{ marginTop: 12 }} />
+          <Button label="Continue with demo account" icon="flash-outline" variant="secondary" size="lg" full loading={busy === 'demo'} disabled={busy === 'form'} onPress={demo} style={{ marginTop: t.spacing.md }} />
 
           <Banner
             tone="info"
             title="Local demo sign-up"
             text="No account is created on a server. Your details stay on this device only and no credentials are verified or stored; the password is discarded."
-            style={{ marginTop: 20 }}
+            style={{ marginTop: t.spacing.xl }}
           />
         </>
       )}
 
-      <PressableScale onPress={() => navigation.navigate('SignIn')} hitSlop={8} style={{ alignSelf: 'center', marginTop: 22, paddingVertical: 4 }}>
+      <PressableScale onPress={() => navigation.navigate('SignIn')} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center', marginTop: t.spacing.xl, minHeight: 40, justifyContent: 'center' }}>
         <Text variant="bodySm" color="textSecondary">
           Already have an account? <Text variant="label" color="accent">Sign in</Text>
         </Text>
       </PressableScale>
+      </View>
     </Screen>
   );
 }

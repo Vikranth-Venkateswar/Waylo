@@ -105,15 +105,15 @@ export function EarningsPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
         <EarningsChart />
-        <section className="card relative overflow-hidden p-5">
-          <div className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-brand-soft" aria-hidden />
+        <section className="card relative overflow-hidden p-5 sm:p-6">
+          <div className="pointer-events-none absolute -top-12 -right-12 size-44 rounded-full bg-grad opacity-[0.12] blur-2xl" aria-hidden />
           <div className="relative grid gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-accent">
+            <span className="grad-tile size-12 rounded-2xl">
               <Landmark className="size-5" aria-hidden />
             </span>
-            <h2 className="text-[15px] font-semibold">Payouts are coming soon</h2>
+            <h2 className="text-[17px] font-bold">Payouts are coming soon</h2>
             <p className="text-[13.5px] text-ink-2">Your balance stays recorded here until then. You'll be able to add a bank account and withdraw your available balance.</p>
-            <div className="rounded-lg bg-surface-2 px-3 py-2.5 text-[13px]">
+            <div className="rounded-xl bg-surface-2 px-3.5 py-3 text-[13px]">
               <span className="text-ink-3">Available to withdraw: </span>
               <strong>{inr(balances?.availableMinor)}</strong>
             </div>
@@ -132,7 +132,34 @@ export function EarningsPage() {
         ) : entries.length === 0 ? (
           <EmptyState compact icon={Wallet} title="No entries yet" body="They appear when guests pay for bookings." />
         ) : (
-          <div className="scroll-x mt-3">
+          <>
+          <ul className="mt-3 grid gap-2 md:hidden">
+            {entries.map((e) => {
+              const neg = e.amountMinor < 0;
+              return (
+                <li key={e.id} className="flex items-start gap-3 rounded-2xl border border-line p-3.5">
+                  <span className={cx('grid size-9 shrink-0 place-items-center rounded-full', neg ? 'bg-bad-soft text-bad' : 'bg-good-soft text-good')}>
+                    {neg ? <ArrowUpRight className="size-4" aria-hidden /> : <ArrowDownLeft className="size-4" aria-hidden />}
+                  </span>
+                  <div className="grid min-w-0 flex-1 gap-0.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold">{TYPE_LABEL[e.type] ?? e.type}</span>
+                      <span className={cx('shrink-0 font-bold whitespace-nowrap tabular', neg ? 'text-bad' : 'text-good')}>
+                        {e.amountMinor > 0 ? '+' : ''}
+                        {inr(e.amountMinor)}
+                      </span>
+                    </div>
+                    <span className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">{e.description}</span>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-3">
+                      <Badge value={e.bucket} />
+                      <span>{dateTime(e.createdAt)}</span>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="scroll-x mt-3 hidden md:block">
             <table className="data-table">
               <thead>
                 <tr>
@@ -151,6 +178,7 @@ export function EarningsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         {q.hasNextPage && (
           <div className="flex justify-center p-3">

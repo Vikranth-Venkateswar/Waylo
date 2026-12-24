@@ -214,7 +214,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
       />
 
       {/* Top overlay */}
-      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: 10, right: 10 }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: t.spacing.md, right: t.spacing.md }}>
         <View onLayout={(e) => setTopH(e.nativeEvent.layout.height + insets.top + 6)} pointerEvents="box-none">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <IconButton icon="chevron-back" onPress={() => navigation.goBack()} accessibilityLabel="Go back" background={t.colors.elevated} size={42} style={t.shadow.card} />
@@ -222,7 +222,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
               onPress={() => navigation.push('GroupDashboard', { groupId })}
               scaleTo={0.98}
               accessibilityLabel={`Open ${group.name}`}
-              style={[{ flex: 1, borderRadius: 16, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.border, paddingHorizontal: 12, paddingVertical: 8 }, t.shadow.card]}
+              style={[{ flex: 1, minHeight: 42, borderRadius: t.radius.md, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.border, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.sm }, t.shadow.card]}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <LivePill />
@@ -247,23 +247,23 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
             onPress={() => navigation.push('Emergency', { groupId })}
             scaleTo={0.98}
             accessibilityLabel={isLiveMode ? 'Open emergency alert' : 'Open emergency demo'}
-            style={[{ marginTop: 8, borderRadius: 16, backgroundColor: t.colors.danger, padding: 12 }, t.shadow.floating]}
+            style={[{ marginTop: t.spacing.sm, borderRadius: t.radius.md, backgroundColor: t.colors.danger, padding: t.spacing.md }, t.shadow.floating]}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Animated.View style={{ opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }}>
-                <Icon name="warning" size={22} color="#FFFFFF" />
+                <Icon name="warning" size={22} color="onPrimary" />
               </Animated.View>
               <View style={{ flex: 1 }}>
-                <Text variant="label" color="#FFFFFF">
+                <Text variant="label" color="onPrimary">
                   {isLiveMode ? 'Emergency alert' : 'Emergency demo active'} · {emergencyLabels[emergency.type]}
                 </Text>
-                <Text variant="caption" color="#FFFFFF" style={{ opacity: 0.9 }}>
+                <Text variant="caption" color="onPrimary" style={{ opacity: 0.9 }}>
                   {isLiveMode
                     ? `Raised by ${emergency.participantId === myParticipantId(group) ? 'you' : (group.participants.find((p) => p.id === emergency.participantId)?.user.name ?? 'a rider')}. Tap for details. Call your local emergency number if anyone is in danger.`
                     : `The group is holding position. ${EMERGENCY_DEMO_NOTE}`}
                 </Text>
               </View>
-              <Icon name="chevron-forward" size={18} color="#FFFFFF" />
+              <Icon name="chevron-forward" size={18} color="onPrimary" />
             </View>
           </PressableScale>
         ) : null}
@@ -271,7 +271,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
         {/* Separation alert / regroup progress */}
         {separated && separatedLive && !emergency ? (
           regrouping ? (
-            <View style={[{ marginTop: 8, borderRadius: 16, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.warning, padding: 12 }, t.shadow.floating]}>
+            <View style={[{ marginTop: t.spacing.sm, borderRadius: t.radius.md, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.warning, padding: t.spacing.md }, t.shadow.floating]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.colors.warningSoft, alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name="people" size={18} color="warning" />
@@ -290,7 +290,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
             <Animated.View
               pointerEvents={alertVisible ? 'auto' : 'none'}
               style={[
-                { marginTop: 8, borderRadius: 16, backgroundColor: t.colors.elevated, borderWidth: 1.5, borderColor: t.colors.danger, padding: 12, opacity: alertIn, transform: [{ translateY: alertIn.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] }) }] },
+                { marginTop: t.spacing.sm, borderRadius: t.radius.md, backgroundColor: t.colors.elevated, borderWidth: 1.5, borderColor: t.colors.danger, padding: t.spacing.md, opacity: alertIn, transform: [{ translateY: alertIn.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] }) }] },
                 t.shadow.floating,
               ]}
             >
@@ -312,9 +312,9 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
                     Last known location {lastUpdateLabel(separatedLive.lastUpdateSec)} · {separatedLive.speedKmh === null ? 'speed unknown' : separatedLive.speedKmh > 0 ? `${separatedLive.speedKmh} km/h` : 'stationary'}
                   </Text>
                 </View>
-                <IconButton icon="close" size={32} onPress={() => dismissSeparation(groupId)} accessibilityLabel="Dismiss separation alert" filled />
+                <IconButton icon="close" size={40} onPress={() => dismissSeparation(groupId)} accessibilityLabel="Dismiss separation alert" filled />
               </View>
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+              <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.md }}>
                 <Button label="View on map" icon="locate" size="sm" variant="secondary" onPress={() => select(separated, true)} style={{ flex: 1 }} />
                 <Button label="Regroup" icon="people" size="sm" variant="danger" onPress={() => setRegroupSheet(true)} style={{ flex: 1 }} />
               </View>
@@ -323,7 +323,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
         ) : null}
 
         {showRegrouped && !separatedId ? (
-          <View style={[{ marginTop: 8, borderRadius: 16, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.success, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, t.shadow.floating]}>
+          <View style={[{ marginTop: t.spacing.sm, borderRadius: t.radius.md, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.success, padding: t.spacing.md, flexDirection: 'row', alignItems: 'center', gap: 10 }, t.shadow.floating]}>
             <Icon name="checkmark-circle" size={24} color="success" />
             <View style={{ flex: 1 }}>
               <Text variant="label">Group is back together</Text>
@@ -331,12 +331,12 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
                 {isLiveMode ? 'No rider is separated from the group any more.' : 'Everyone is riding in formation again.'}
               </Text>
             </View>
-            <IconButton icon="close" size={32} onPress={() => setShowRegrouped(false)} accessibilityLabel="Dismiss" filled />
+            <IconButton icon="close" size={40} onPress={() => setShowRegrouped(false)} accessibilityLabel="Dismiss" filled />
           </View>
         ) : null}
 
         {live?.finished ? (
-          <View style={[{ marginTop: 8, borderRadius: 18, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.border, padding: 14 }, t.shadow.floating]}>
+          <View style={[{ marginTop: t.spacing.sm, borderRadius: t.radius.lg, backgroundColor: t.colors.elevated, borderWidth: 1, borderColor: t.colors.border, padding: t.spacing.lg }, t.shadow.floating]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Icon name="flag" size={22} color="accent" />
               <View style={{ flex: 1 }}>
@@ -346,7 +346,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
                 </Text>
               </View>
             </View>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.md }}>
               <Button
                 label="Restart simulation"
                 icon="refresh"
@@ -373,7 +373,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
           t.shadow.floating,
         ]}
       >
-        <PressableScale onPress={() => setExpanded((e) => !e)} scaleTo={1} accessibilityLabel={expanded ? 'Collapse rider list' : 'Expand rider list'} style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 4 }}>
+        <PressableScale onPress={() => setExpanded((e) => !e)} scaleTo={1} accessibilityLabel={expanded ? 'Collapse rider list' : 'Expand rider list'} style={{ alignItems: 'center', paddingTop: t.spacing.sm, paddingBottom: t.spacing.sm }}>
           <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: t.colors.borderStrong }} />
         </PressableScale>
 
@@ -396,15 +396,17 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
             onPress={() => navigation.push('Emergency', { groupId })}
             haptic
             accessibilityLabel="Open emergency options"
-            style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.colors.danger, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            style={{ height: 44, paddingHorizontal: t.spacing.lg, borderRadius: t.radius.pill, backgroundColor: t.colors.danger, flexDirection: 'row', alignItems: 'center', gap: 6 }}
           >
-            <Icon name="warning" size={16} color="#FFFFFF" />
-            <Text style={{ fontFamily: t.fonts.display, fontSize: 15, color: '#FFFFFF', letterSpacing: 0.5 }}>SOS</Text>
+            <Icon name="warning" size={18} color="onPrimary" />
+            <Text variant="h3" color="onPrimary" style={{ letterSpacing: 0.5 }}>
+              SOS
+            </Text>
           </PressableScale>
         </View>
 
         {selected ? (
-          <View style={{ marginHorizontal: 12, marginBottom: 8, padding: 12, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt }}>
+          <View style={{ marginHorizontal: t.spacing.md, marginBottom: t.spacing.sm, padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Avatar user={selected.user} size={40} dot={statusColor(t, selectedLive?.status ?? selected.status)} />
               <View style={{ flex: 1 }}>
@@ -420,7 +422,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
               </View>
               <IconButton
                 icon="close"
-                size={32}
+                size={40}
                 filled
                 onPress={() => {
                   setSelectedId(null);
@@ -429,12 +431,12 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
                 accessibilityLabel="Close rider card"
               />
             </View>
-            <View style={{ flexDirection: 'row', marginTop: 10 }}>
+            <View style={{ flexDirection: 'row', marginTop: t.spacing.sm + 2 }}>
               <StatTile size="sm" style={{ flex: 1 }} label="Speed" value={isLiveMode && (selectedLive?.speedKmh ?? null) === null ? '–' : String(selectedLive?.speedKmh ?? 0)} unit="km/h" />
               <StatTile size="sm" style={{ flex: 1 }} label="Travelled" value={isLiveMode && !selectedLive ? '–' : formatDistance(selectedLive?.distanceKm ?? 0, 1)} unit="km" />
               <StatTile size="sm" style={{ flex: 1 }} label="Gap" value={isLiveMode && !selectedLive ? '–' : formatDistance(selectedLive?.gapKm ?? 0, 1)} unit="km" color={(selectedLive?.gapKm ?? 0) > 1 ? 'danger' : 'text'} />
             </View>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+            <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.md }}>
               <Button label={following ? 'Following' : 'Follow'} icon="locate" size="sm" variant={following ? 'primary' : 'secondary'} onPress={() => setFollowing((f) => !f)} style={{ flex: 1 }} />
               <Button label="Details" size="sm" variant="secondary" onPress={() => navigation.push('ParticipantDetail', { groupId, participantId: selected.id })} style={{ flex: 1 }} />
               {selected.id !== myParticipantId(group) ? <Button label="Message" size="sm" variant="secondary" onPress={() => message(selected)} style={{ flex: 1 }} /> : null}
@@ -486,7 +488,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
 
       {/* Regrouping sheet */}
       <BottomSheet visible={regroupSheet} onClose={() => setRegroupSheet(false)} title="Regroup safely" subtitle={separated ? `${separated.user.name} is separated from the group` : 'Group status'}>
-        <View style={{ paddingHorizontal: t.spacing.lg, paddingBottom: 8, gap: 12 }}>
+        <View style={{ paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.sm, gap: t.spacing.md }}>
           {separated && separatedLive ? (
             <>
               <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -508,7 +510,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
                 </View>
               ))}
               {regrouping ? (
-                <View style={{ padding: 12, borderRadius: t.radius.md, backgroundColor: t.colors.warningSoft }}>
+                <View style={{ padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.warningSoft }}>
                   <Text variant="label" color="warning">
                     {live?.waiting ? 'Group is holding position' : isLiveMode ? 'Hold request sent to the ride chat' : 'Hold requested — the group is slowing down'}
                   </Text>
@@ -546,7 +548,7 @@ export function GroupLiveMapScreen({ route, navigation }: ScreenProps<'GroupLive
 
       {/* Event log */}
       <BottomSheet visible={eventsSheet} onClose={() => setEventsSheet(false)} title="Ride events" subtitle={isLiveMode ? 'Since you opened the live map' : 'Simulated live activity log'} scroll>
-        <View style={{ paddingHorizontal: t.spacing.lg, paddingBottom: 12 }}>
+        <View style={{ paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.md }}>
           {[...(live?.events ?? [])].reverse().map((e) => {
             const tone = e.kind === 'separation' || e.kind === 'emergency' ? 'danger' : e.kind === 'regroup' ? 'success' : 'textSecondary';
             return (

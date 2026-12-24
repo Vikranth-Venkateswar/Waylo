@@ -11,6 +11,7 @@ import { AppState } from 'react-native';
 import { canTrackInBackground, isLiveMode } from '../config/runtime';
 import { BRAND } from '../constants/brand';
 import { activitiesRemote } from '../services/http/activities';
+import { shareFromBackground } from '../services/realtime/backgroundShare';
 import type { StopCategory, Visibility } from '../types/models';
 import { MemoryTrackingStore } from './memoryStore';
 import { getReadiness } from './permissions';
@@ -332,6 +333,8 @@ class TrackingEngine {
       return;
     }
     await this.ingest(locations);
+    // Screen off: keep the rider's marker on the group map fresh (only if they are sharing).
+    if (rec.activity.status === 'recording') await shareFromBackground(locations);
   }
 
   /* ───────── health ───────── */

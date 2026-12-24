@@ -61,10 +61,10 @@ export function AppearanceScreen() {
   return (
     <SettingsPage title="Appearance">
       <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 10, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           Theme
         </Text>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
           {OPTIONS.map((o) => {
             const active = mode === o.mode;
             return (
@@ -74,8 +74,9 @@ export function AppearanceScreen() {
                   tapFeedback();
                   setMode(o.mode);
                 }}
+                accessibilityRole="radio"
                 accessibilityLabel={`${o.label} theme`}
-                accessibilityState={{ selected: active }}
+                accessibilityState={{ selected: active, checked: active }}
                 style={{ flex: 1 }}
               >
                 <View
@@ -89,7 +90,7 @@ export function AppearanceScreen() {
                 >
                   <Preview mode={o.mode} />
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: t.spacing.sm }}>
                   <Icon name={active ? 'radio-button-on' : 'radio-button-off'} size={16} color={active ? 'accent' : 'textMuted'} />
                   <Text variant="label">{o.label}</Text>
                 </View>
@@ -104,11 +105,11 @@ export function AppearanceScreen() {
 
       <Card>
         <Text variant="title">Brand colours</Text>
-        <Text variant="bodySm" color="textSecondary" style={{ marginTop: 4 }}>
+        <Text variant="bodySm" color="textSecondary" style={{ marginTop: t.spacing.xs }}>
           {BRAND.name} uses midnight navy and electric blue, with electric blue for primary actions in both themes. Each activity type has its own colour on maps, charts and cards.
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: palette.electric, borderWidth: 1, borderColor: t.colors.border }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, marginTop: t.spacing.md }}>
+          <View style={{ width: 44, height: 44, borderRadius: t.radius.sm, backgroundColor: palette.electric, borderWidth: 1, borderColor: t.colors.border }} />
           <View style={{ flex: 1 }}>
             <Text variant="label">Electric blue</Text>
             <Text variant="caption" color="textMuted">
@@ -116,7 +117,7 @@ export function AppearanceScreen() {
             </Text>
           </View>
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm, marginTop: t.spacing.md }}>
           {(Object.keys(t.activityColors) as (keyof typeof t.activityColors)[]).map((k) => (
             <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: t.activityColors[k] }} />

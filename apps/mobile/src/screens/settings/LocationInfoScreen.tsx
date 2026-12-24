@@ -11,9 +11,9 @@ import { SettingsGroup, SettingsPage } from './SettingsPage';
 function Point({ icon, title, text }: { icon: IconName; title: string; text: string }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 10 }}>
-      <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={18} />
+    <View style={{ flexDirection: 'row', gap: t.spacing.md, paddingVertical: t.spacing.sm }}>
+      <View style={{ width: 36, height: 36, borderRadius: t.radius.sm, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={18} color="accent" />
       </View>
       <View style={{ flex: 1 }}>
         <Text variant="bodyMedium">{title}</Text>
@@ -54,35 +54,35 @@ export function LocationInfoScreen({ navigation }: ScreenProps<'LocationInfo'>) 
     <SettingsPage title="Location & tracking">
       {isLiveMode ? (
         <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
             <Icon name="locate-outline" size={20} />
             <Text variant="title" style={{ flex: 1 }}>
               Status on this phone
             </Text>
             <Badge label={status.label} tone={status.tone} />
           </View>
-          <Text variant="bodySm" color="textSecondary" style={{ marginTop: 8 }}>
+          <Text variant="bodySm" color="textSecondary" style={{ marginTop: t.spacing.sm }}>
             {status.text}
           </Text>
-          {status.settings ? <Button label="Open Settings" variant="secondary" size="sm" style={{ marginTop: 12, alignSelf: 'flex-start' }} onPress={() => void openAppSettings()} /> : null}
+          {status.settings ? <Button label="Open Settings" variant="secondary" size="sm" style={{ marginTop: t.spacing.md, alignSelf: 'flex-start' }} onPress={() => void openAppSettings()} /> : null}
         </Card>
       ) : (
         <Card style={{ borderColor: t.colors.warning }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
             <Icon name="flask-outline" size={20} color="warning" />
             <Text variant="title" style={{ flex: 1 }}>
               Status in this prototype
             </Text>
             <Badge label="Not requested" tone="warning" />
           </View>
-          <Text variant="bodySm" color="textSecondary" style={{ marginTop: 8 }}>
+          <Text variant="bodySm" color="textSecondary" style={{ marginTop: t.spacing.sm }}>
             This build does not request location permission and never reads your device’s GPS. {SIMULATED_GPS_NOTE}
           </Text>
         </Card>
       )}
 
       <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 4, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           {isLiveMode ? 'What the app asks for' : 'What the production app will ask for'}
         </Text>
         <Card>
@@ -108,7 +108,7 @@ export function LocationInfoScreen({ navigation }: ScreenProps<'LocationInfo'>) 
       </View>
 
       <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 4, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           When location is collected
         </Text>
         <Card>
@@ -119,7 +119,7 @@ export function LocationInfoScreen({ navigation }: ScreenProps<'LocationInfo'>) 
       </View>
 
       <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 4, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           Who can see it
         </Text>
         <Card>

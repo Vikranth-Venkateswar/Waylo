@@ -145,3 +145,9 @@ Checklist for a first field test:
 - [ ] Finish, and compare the summary on the phone with the activity returned by the server.
 
 In the Android emulator, a route can be played from Extended controls → Location, which is enough to check the pipeline but not accuracy or battery behaviour.
+
+## Group rides with the screen off
+
+The live group map's own position feed (`services/realtime/locationFeed.ts`) only delivers while the app is on screen. While the rider is sharing their location with a ride **and** recording an activity, the recording's background task also forwards the newest real fix to that ride (`services/realtime/backgroundShare.ts`): at most one every 10 s, over `POST /groups/:id/location`. The shared ride is saved in AsyncStorage (a group id, never a token) because the OS may start a fresh JS runtime just to deliver a fix. It is cleared when sharing stops on the device or the server answers that sharing is over. Without "Allow all the time" location permission, or in Expo Go, there is no background task and the marker goes stale while the screen is off.
+
+Manual check: two phones in the same live ride, both sharing; start recording on phone A, lock it and walk; phone B's map should keep updating A's marker ("Updated …s ago" stays under ~15 s).

@@ -41,7 +41,9 @@ export function GearOrderDetailScreen({ route, navigation }: ScreenProps<'GearOr
     return (
       <Screen>
         <Header title="Order" />
-        {q.isLoading ? <LoadingState /> : <EmptyState icon="cloud-offline-outline" title="Couldn't load this order" message={errorMessage(q.error, "It may have been removed, or you're offline.")} action="Retry" onAction={() => void q.refetch()} />}
+        {!isLiveMode ? (
+          <EmptyState icon="bag-handle-outline" title="Orders need the live app" message="Gear orders are available only when the app is connected to the server." />
+        ) : q.isLoading ? <LoadingState /> : <EmptyState icon="cloud-offline-outline" title="Couldn't load this order" message={errorMessage(q.error, "It may have been removed, or you're offline.")} action="Retry" onAction={() => void q.refetch()} />}
       </Screen>
     );
   }
@@ -71,7 +73,8 @@ export function GearOrderDetailScreen({ route, navigation }: ScreenProps<'GearOr
         onPress={() => o.product.id && navigation.navigate('GearDetail', { id: o.product.id })}
         disabled={!o.product.id}
         scaleTo={0.985}
-        style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginTop: t.spacing.md }}
+        accessibilityLabel={`Open ${o.product.name}`}
+        style={{ flexDirection: 'row', gap: t.spacing.md, alignItems: 'center', marginTop: t.spacing.md }}
       >
         <ListingImage uri={o.product.image ?? undefined} width={72} height={72} radius={t.radius.sm} icon="bag-handle-outline" />
         <View style={{ flex: 1 }}>
@@ -83,7 +86,7 @@ export function GearOrderDetailScreen({ route, navigation }: ScreenProps<'GearOr
           <Text variant="title" numberOfLines={2}>
             {o.product.name}
           </Text>
-          <Badge label={status.label} tone={status.tone} style={{ marginTop: 6, alignSelf: 'flex-start' }} />
+          <Badge label={status.label} tone={status.tone} style={{ marginTop: t.spacing.sm, alignSelf: 'flex-start' }} />
         </View>
       </PressableScale>
 
@@ -114,17 +117,17 @@ export function GearOrderDetailScreen({ route, navigation }: ScreenProps<'GearOr
       <Section title="Delivery address">
         <Card>
           <Text variant="title">{d.name}</Text>
-          <Text variant="body" color="textSecondary" style={{ marginTop: 2 }}>
+          <Text variant="body" color="textSecondary" style={{ marginTop: t.spacing.xxs }}>
             {d.addressLine}
           </Text>
           <Text variant="body" color="textSecondary">
             {d.city}, {d.state} {d.pincode}
           </Text>
-          <Text variant="bodySm" color="textMuted" style={{ marginTop: 4 }}>
+          <Text variant="bodySm" color="textMuted" style={{ marginTop: t.spacing.xs }}>
             {d.phone}
           </Text>
           {o.note ? (
-            <Text variant="bodySm" color="textMuted" style={{ marginTop: 8 }}>
+            <Text variant="bodySm" color="textMuted" style={{ marginTop: t.spacing.sm }}>
               Note: {o.note}
             </Text>
           ) : null}

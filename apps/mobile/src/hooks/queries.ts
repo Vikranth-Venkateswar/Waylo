@@ -10,6 +10,7 @@ import { isLiveMode } from '../config/runtime';
 import { api } from '../services';
 import { adsApi } from '../services/http/ads';
 import { fetchAllPages } from '../services/http/activities';
+import { mapsApi } from '../services/http/maps';
 import { socialApi } from '../services/http/social';
 import { adToStory, mapAd, mapPosts, mapUsers } from '../services/http/socialDto';
 import { usersApi } from '../services/http/users';
@@ -23,11 +24,13 @@ import { useSettingsStore } from '../stores/settingsStore';
 import { useSocialStore } from '../stores/socialStore';
 import type {
   Activity,
+  ActivityType,
   AppNotification,
   Comment,
   ContentCategory,
   Conversation,
   Group,
+  LatLng,
   Message,
   Post,
   User,
@@ -427,4 +430,25 @@ export function useNotifications() {
   );
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
   return { notifications, unreadCount, isLoading: q.isLoading };
+}
+
+/**
+ * Live mode: road route for a solo trip (start → destination), for offline maps.
+ * Falls back to null on any error; the caller then uses the straight line.
+ */
+export function useTripRoute(start: LatLng | null, destination: LatLng | null, type: ActivityType) {
+  const key = start && destination ? [start.latitude.toFixed(3), start.longitude.toFixed(3), destination.latitude.toFixed(4), destination.longitude.toFixed(4), type] : null;
+  return useQuery({
+    queryKey: ['tripRoute', key],
+    enabled: isLiveMode && !!key,
+    staleTime: 60 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      try {
+        return (await mapsApi.route(start!, destination!, type)).path;
+      } catch {
+        return null;
+      }
+    },
+  });
 }

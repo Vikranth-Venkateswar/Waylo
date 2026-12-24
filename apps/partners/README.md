@@ -63,4 +63,4 @@ src/
   styles.css      Tailwind CSS v4 plus design tokens (navy + electric blue, light and dark)
 ```
 
-Styling is Tailwind CSS v4 (`@tailwindcss/vite`) on top of CSS variables in `styles.css`; icons are `lucide-react`; the Inter font is bundled from `@fontsource-variable/inter`. The Analytics page, the listing editor and the charts (Recharts) are split into separate chunks that load on demand.
+Styling is Tailwind CSS v4 (`@tailwindcss/vite`) on top of CSS variables in `styles.css`; icons are `lucide-react`; Inter (body) and Outfit (headings and big numbers, matching the mobile app) are bundled from `@fontsource-variable/inter` and `@fontsource-variable/outfit`. The Analytics page, the listing editor and the charts (Recharts) are split into separate chunks that load on demand.

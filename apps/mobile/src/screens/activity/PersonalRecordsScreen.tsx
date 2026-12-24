@@ -33,7 +33,7 @@ interface Best {
 function RecordRow({ label, sub, value, unit, icon, onPress }: { label: string; sub: string; value: string; unit: string; icon: IconName; onPress: () => void }) {
   const t = useTheme();
   return (
-    <PressableScale onPress={onPress} scaleTo={0.99} accessibilityLabel={`${label}: ${value} ${unit}. Open activity.`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+    <PressableScale onPress={onPress} scaleTo={0.99} accessibilityLabel={`${label}: ${value} ${unit}. Open activity.`} style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, padding: t.spacing.lg }}>
       <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.colors.warningSoft, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} size={18} color="warning" />
       </View>
@@ -45,8 +45,8 @@ function RecordRow({ label, sub, value, unit, icon, onPress }: { label: string; 
           {sub}
         </Text>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-        <Text variant="stat" tabular>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3, flexShrink: 0 }}>
+        <Text variant="stat" tabular numberOfLines={1}>
           {value}
         </Text>
         <Text variant="caption" color="textSecondary">
@@ -99,9 +99,9 @@ export function PersonalRecordsScreen() {
         <EmptyState icon="trophy-outline" title="No records yet" message="Complete an activity to set your first personal record." action="Start an activity" onAction={() => nav.navigate('ActivitySetup')} />
       ) : (
         <View style={{ paddingHorizontal: t.spacing.lg, gap: t.spacing.xl }}>
-          <View style={{ borderRadius: t.radius.lg, padding: t.spacing.lg, backgroundColor: t.colors.warningSoft, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ borderRadius: t.radius.lg, padding: t.spacing.lg, backgroundColor: t.colors.warningSoft, flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
             <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.colors.warning, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="trophy" size={24} color="#0A0C10" />
+              <Icon name="trophy" size={24} color={t.dark ? t.colors.bg : t.colors.onPrimary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="statLg" tabular>
@@ -115,14 +115,14 @@ export function PersonalRecordsScreen() {
 
           {grouped.map((g) => (
             <View key={g.type}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: t.spacing.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, marginBottom: t.spacing.md }}>
                 <ActivityBadge type={g.type} size={34} />
                 <Text variant="h3">{activityLabels[g.type]}</Text>
               </View>
               <Card padded={false}>
                 {g.records.map((r, i) => (
                   <View key={r.id}>
-                    {i > 0 ? <Divider inset={66} /> : null}
+                    {i > 0 ? <Divider inset={68} /> : null}
                     <RecordRow label={r.label} sub={`Set on ${formatDate(r.achievedAt)}`} value={r.value} unit={r.unit} icon="trophy" onPress={() => open(r.activityId)} />
                   </View>
                 ))}
@@ -136,7 +136,7 @@ export function PersonalRecordsScreen() {
               <Card padded={false}>
                 {bests.map((b, i) => (
                   <View key={b.label}>
-                    {i > 0 ? <Divider inset={66} /> : null}
+                    {i > 0 ? <Divider inset={68} /> : null}
                     <RecordRow label={b.label} sub={`${b.activity.title} · ${formatDate(b.activity.startedAt)}`} value={b.value} unit={b.unit} icon={b.icon} onPress={() => open(b.activity.id)} />
                   </View>
                 ))}

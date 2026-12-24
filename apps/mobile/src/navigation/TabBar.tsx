@@ -1,4 +1,5 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,16 +27,21 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const recording = useActivityStore((s) => s.session !== null);
 
   return (
+    <View style={{ backgroundColor: t.colors.bg, paddingHorizontal: 12, paddingTop: 4, paddingBottom: Math.max(insets.bottom, 10) }}>
     <View
-      style={{
-        flexDirection: 'row',
-        backgroundColor: t.colors.tabBar,
-        borderTopWidth: 1,
-        borderTopColor: t.colors.border,
-        paddingBottom: Math.max(insets.bottom, 6),
-        paddingTop: 6,
-        paddingHorizontal: 4,
-      }}
+      style={[
+        {
+          flexDirection: 'row',
+          backgroundColor: t.colors.tabBar,
+          borderRadius: 28,
+          borderWidth: 1,
+          borderColor: t.dark ? t.colors.border : t.colors.cardBorder,
+          paddingVertical: 6,
+          paddingHorizontal: 4,
+        },
+        t.shadow.floating,
+        t.dark ? null : { shadowOpacity: 0.1 },
+      ]}
     >
       {state.routes.map((route, index) => {
         const name = route.name as keyof TabParamList;
@@ -59,37 +65,41 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 50, gap: 3 }}
           >
             {isActivity ? (
-              <View
-                style={[
-                  { width: 46, height: 46, borderRadius: 23, marginTop: -16, alignItems: 'center', justifyContent: 'center', backgroundColor: live ? t.colors.danger : t.colors.primary, borderWidth: 3, borderColor: t.colors.tabBar },
-                  t.shadow.card,
-                ]}
-              >
-                <Icon name={live ? 'radio-button-on' : 'navigate'} size={21} color="#FFFFFF" />
+              <View style={[{ marginTop: -30, borderRadius: 30, padding: 4, backgroundColor: t.colors.tabBar }, live ? null : t.shadow.glow]}>
+                <LinearGradient
+                  colors={live ? [t.colors.danger, t.colors.danger] : t.gradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Icon name={live ? 'radio-button-on' : 'navigate'} size={24} color="#FFFFFF" />
+                </LinearGradient>
               </View>
             ) : (
               <View
                 style={{
-                  width: 48,
-                  height: 28,
-                  borderRadius: 14,
+                  width: 52,
+                  height: 30,
+                  borderRadius: 15,
+                  overflow: 'hidden',
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: focused ? t.colors.accentSoft : 'transparent',
                 }}
               >
-                <Icon name={focused ? meta.active : meta.icon} size={21} color={focused ? 'accent' : 'textMuted'} />
+                <Icon name={focused ? meta.active : meta.icon} size={22} color={focused ? 'accent' : 'textMuted'} />
               </View>
             )}
             <Text
               numberOfLines={1}
-              style={{ fontFamily: focused ? t.fonts.bodySemi : t.fonts.bodyMedium, fontSize: 10, lineHeight: 13, color: live ? t.colors.danger : focused ? t.colors.text : t.colors.textMuted }}
+              style={{ fontFamily: focused ? t.fonts.bodyBold : t.fonts.bodyMedium, fontSize: 10.5, lineHeight: 13, color: live ? t.colors.danger : focused ? t.colors.accent : t.colors.textMuted }}
             >
               {live ? 'Recording' : meta.label}
             </Text>
           </PressableScale>
         );
       })}
+    </View>
     </View>
   );
 }

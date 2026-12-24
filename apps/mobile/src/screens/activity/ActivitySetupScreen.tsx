@@ -20,6 +20,7 @@ import {
   SegmentedControl,
   SimulatedBadge,
   Text,
+  TripOfflineMapsCard,
   VisibilityPill,
   impactFeedback,
   type IconName,
@@ -213,21 +214,21 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
         <Header title="Start activity" close />
         <View style={{ flex: 1, padding: t.spacing.lg, justifyContent: 'center', gap: t.spacing.lg }}>
           <Card>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
               <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.colors.dangerSoft, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="radio-button-on" size={22} color="danger" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text variant="title">A recording is already in progress</Text>
-                <Text variant="bodySm" color="textSecondary">
+                <Text variant="bodySm" color="textSecondary" numberOfLines={1}>
                   {session.title} · {activityLabels[session.type]}
                 </Text>
               </View>
             </View>
-            <Text variant="bodySm" color="textSecondary" style={{ marginTop: 12 }}>
+            <Text variant="bodySm" color="textSecondary" style={{ marginTop: t.spacing.md }}>
               Finish or discard the current activity before starting a new one.
             </Text>
-            <Button label="Resume recording" icon="play" full size="lg" style={{ marginTop: 16 }} onPress={() => navigation.replace('LiveTracking')} />
+            <Button label="Resume recording" icon="play" full size="lg" style={{ marginTop: t.spacing.lg }} onPress={() => navigation.replace('LiveTracking')} />
           </Card>
         </View>
       </Screen>
@@ -256,10 +257,10 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
       <View style={{ paddingHorizontal: t.spacing.lg, gap: t.spacing.xl }}>
         {/* Type */}
         <View>
-          <Text variant="h3" style={{ marginBottom: 12 }}>
+          <Text variant="h3" style={{ marginBottom: t.spacing.md }}>
             Activity type
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5, rowGap: 10 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5, rowGap: t.spacing.sm + 2 }}>
             {ACTIVITY_TYPES.map((a) => {
               const active = a === type;
               return (
@@ -281,7 +282,7 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
                     }}
                   >
                     <ActivityIcon type={a} size={30} color={active ? undefined : t.colors.textSecondary} />
-                    <Text variant="label" color={active ? 'text' : 'textSecondary'}>
+                    <Text variant="label" color={active ? 'text' : 'textSecondary'} numberOfLines={1}>
                       {activityLabels[a]}
                     </Text>
                   </PressableScale>
@@ -293,7 +294,7 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
 
         {/* Solo / group */}
         <View>
-          <Text variant="h3" style={{ marginBottom: 12 }}>
+          <Text variant="h3" style={{ marginBottom: t.spacing.md }}>
             Who is joining?
           </Text>
           <SegmentedControl
@@ -305,7 +306,7 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
             ]}
           />
           {mode === 'group' ? (
-            <Card padded={false} style={{ marginTop: 12 }}>
+            <Card padded={false} style={{ marginTop: t.spacing.md }}>
               {joinable.length === 0 ? (
                 <View style={{ padding: t.spacing.lg }}>
                   <Text variant="bodySm" color="textSecondary">
@@ -334,7 +335,7 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
             </Card>
           ) : null}
           {mode === 'group' && !group ? (
-            <Text variant="caption" color="textMuted" style={{ marginTop: 8 }}>
+            <Text variant="caption" color="textMuted" style={{ marginTop: t.spacing.sm }}>
               Select a group to record this activity with.
             </Text>
           ) : null}
@@ -343,11 +344,11 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
         {/* Live mode: start where you are, head where you choose */}
         {isLiveMode && mode === 'solo' ? (
           <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.sm, marginBottom: t.spacing.md }}>
               <Text variant="h3">Route</Text>
               <Badge label="Change any time" />
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, marginBottom: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, marginBottom: t.spacing.md }}>
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.colors.success }} />
               <View style={{ flex: 1 }}>
                 <Text variant="caption" color="textSecondary">
@@ -358,16 +359,17 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
               <Icon name="locate" size={18} color="textSecondary" />
             </View>
             <PlaceField kind="end" label="Destination" placeholder="Where are you heading?" value={destination} onChange={setDestination} />
-            <Text variant="caption" color="textMuted" style={{ marginTop: 8 }}>
+            <Text variant="caption" color="textMuted" style={{ marginTop: t.spacing.sm }}>
               Optional. You can add or change the destination during the trip.
             </Text>
+            {destination ? <TripOfflineMapsCard destination={destination.coord} destinationName={destination.name} type={type} style={{ marginTop: t.spacing.md }} /> : null}
           </View>
         ) : null}
 
         {/* Destination (demo sample routes) */}
         {isLiveMode ? null : (
         <View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.sm, marginBottom: t.spacing.md }}>
             <Text variant="h3">Destination</Text>
             <Badge label="Optional" />
           </View>
@@ -387,7 +389,7 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
             ))}
           </Card>
           {selected ? (
-            <Card padded={false} style={{ marginTop: 12 }}>
+            <Card padded={false} style={{ marginTop: t.spacing.md }}>
               <MapCanvas
                 style={{ height: 150 }}
                 interactive={false}
@@ -398,7 +400,7 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
                   { id: 'e', coord: selected.plan.destinationCoord, kind: 'end', label: selected.plan.destinationName },
                 ]}
               />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, padding: t.spacing.md }}>
                 <Icon name="navigate-outline" size={15} color="textSecondary" />
                 <Text variant="bodySm" color="textSecondary" style={{ flex: 1 }} numberOfLines={1}>
                   {selected.plan.startName} → {selected.plan.destinationName}
@@ -413,10 +415,10 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
         )}
 
         {/* Title + visibility */}
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: t.spacing.md }}>
           <Input label="Title (optional)" value={title} onChangeText={setTitle} placeholder={`e.g. Sunday ${activityVerbs[type].toLowerCase()}`} icon="create-outline" maxLength={60} returnKeyType="done" />
           <Card>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
               <View style={{ flex: 1 }}>
                 <Text variant="bodyMedium">Visibility</Text>
                 <Text variant="bodySm" color="textSecondary">
@@ -430,11 +432,14 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
 
         {/* Status */}
         <View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <Text variant="h3">Location & tracking status</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.sm, marginBottom: t.spacing.md }}>
+            <Text variant="h3" style={{ flexShrink: 1 }}>
+              Location & tracking status
+            </Text>
             {isLiveMode ? null : <SimulatedBadge />}
           </View>
           <Card padded={false}>
+            {isLiveMode && !readiness ? <ListRow title="Checking location status…" icon="locate-outline" chevron={false} /> : null}
             {(isLiveMode ? liveStatusRows(readiness) : STATUS_ROWS.map((r) => ({ ...r, tone: 'success' as Tone }))).map((r, i) => (
               <View key={r.title}>
                 {i > 0 ? <Divider inset={64} /> : null}
@@ -453,7 +458,7 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
           </Card>
           {isLiveMode ? (
             <Banner
-              style={{ marginTop: 12 }}
+              style={{ marginTop: t.spacing.md }}
               tone="info"
               icon="shield-checkmark-outline"
               title="Your location, only while you record"
@@ -461,7 +466,7 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
             />
           ) : (
             <Banner
-              style={{ marginTop: 12 }}
+              style={{ marginTop: t.spacing.md }}
               tone="warning"
               icon="flask-outline"
               title="Simulated tracking"
@@ -474,7 +479,7 @@ export function ActivitySetupScreen({ navigation, route }: ScreenProps<'Activity
         {isLiveMode ? null : (
         <Card>
           <Text variant="bodyMedium">Simulator speed</Text>
-          <Text variant="bodySm" color="textSecondary" style={{ marginTop: 2, marginBottom: 12 }}>
+          <Text variant="bodySm" color="textSecondary" style={{ marginTop: 2, marginBottom: t.spacing.md }}>
             Simulated seconds per real second. Higher values let you review a long journey quickly.
           </Text>
           <SimRateChips value={simRate} onChange={setSimRate} />

@@ -19,6 +19,7 @@ import {
   LoadingState,
   MapCanvas,
   MediaView,
+  OfflineMapsCard,
   PressableScale,
   ProgressBar,
   Screen,
@@ -205,11 +206,11 @@ export function GroupDashboardScreen({ route, navigation }: ScreenProps<'GroupDa
           {isLive ? (
             <LivePill label="LIVE NOW" />
           ) : (
-            <View style={{ backgroundColor: t.colors.scrim, borderRadius: 11 }}>
+            <View style={{ backgroundColor: t.colors.scrim, borderRadius: t.radius.pill }}>
               <Badge label={meta.label} tone={meta.tone} />
             </View>
           )}
-          <View style={{ backgroundColor: t.colors.scrim, borderRadius: 11 }}>
+          <View style={{ backgroundColor: t.colors.scrim, borderRadius: t.radius.pill }}>
             <Badge label={group.visibility === 'public' ? 'Public' : 'Private'} icon={group.visibility === 'public' ? 'earth' : 'lock-closed'} />
           </View>
         </View>
@@ -236,7 +237,7 @@ export function GroupDashboardScreen({ route, navigation }: ScreenProps<'GroupDa
           onPress={() => navigation.push('UserProfile', { userId: group.organiser.id })}
           scaleTo={0.99}
           accessibilityLabel={`Open organiser ${group.organiser.name}`}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 12, borderRadius: t.radius.md, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 12, borderRadius: t.radius.md, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.dark ? t.colors.border : t.colors.cardBorder, ...(t.dark ? null : t.shadow.card) }}
         >
           <Avatar user={group.organiser} size={42} />
           <View style={{ flex: 1 }}>
@@ -296,8 +297,10 @@ export function GroupDashboardScreen({ route, navigation }: ScreenProps<'GroupDa
               <Text variant="title" style={{ flex: 1 }}>
                 Join requests
               </Text>
-              <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: t.colors.danger, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, color: '#FFFFFF' }}>{group.joinRequests.length}</Text>
+              <View style={{ minWidth: 22, height: 22, borderRadius: t.radius.pill, paddingHorizontal: 6, backgroundColor: t.colors.danger, alignItems: 'center', justifyContent: 'center' }}>
+                <Text variant="caption" color="onPrimary" tabular style={{ fontFamily: t.fonts.bodyBold }}>
+                  {group.joinRequests.length}
+                </Text>
               </View>
             </View>
             {group.joinRequests.map((r, i) => (
@@ -345,13 +348,17 @@ export function GroupDashboardScreen({ route, navigation }: ScreenProps<'GroupDa
           ) : null}
         </Card>
 
+        {isLiveMode && isMember && !isCompleted && group.status !== 'cancelled' ? (
+          <OfflineMapsCard routeKey={`group:${group.id}`} title={`${group.startName} → ${group.destinationName}`} route={group.route} style={{ marginTop: 14 }} />
+        ) : null}
+
         {group.checkpoints.length > 0 ? (
           <>
             <SectionHeader title="Checkpoints" subtitle="Planned regroup points" style={{ marginTop: 22 }} />
             <Card>
               {group.checkpoints.map((c, i) => (
                 <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: t.colors.infoSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 28, height: 28, borderRadius: t.radius.xs, backgroundColor: t.colors.infoSoft, alignItems: 'center', justifyContent: 'center' }}>
                     <Text variant="label" color="info">
                       {i + 1}
                     </Text>

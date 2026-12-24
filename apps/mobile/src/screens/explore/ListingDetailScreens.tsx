@@ -21,6 +21,7 @@ import {
   placeLine,
 } from '../../components';
 import { isLiveMode } from '../../config/runtime';
+import { BRAND } from '../../constants/brand';
 import { STAY_TIER_LABELS, experienceCategoryLabel, formatMinutes, gearCategoryLabel, stayTypeLabel } from '../../constants/explore';
 import { useExperience, useGearItem, useStay } from '../../hooks/explore';
 import { useAppNavigation, type ScreenProps } from '../../navigation/types';
@@ -104,7 +105,7 @@ export function StayDetailScreen({ route }: ScreenProps<'StayDetail'>) {
         !s ? null : isLiveMode && s.bookable ? (
           <BookBar price={formatMoney(s.priceFromMinor, { currency: s.currency })} priceSuffix="/ night" note="Free cancellation until 24 h before check-in" actionLabel="Book" onPress={() => nav.navigate('BookStay', { id: s.id })} />
         ) : (
-          <ComingSoonBar price={formatMoney(s.priceFromMinor, { currency: s.currency })} priceSuffix="/ night" actionLabel="Booking soon" note="Online booking opens when this property joins WAYLO." />
+          <ComingSoonBar price={formatMoney(s.priceFromMinor, { currency: s.currency })} priceSuffix="/ night" actionLabel="Booking soon" note={`Online booking opens when this property joins ${BRAND.name}.`} />
         )
       }
     >
@@ -126,7 +127,7 @@ export function StayDetailScreen({ route }: ScreenProps<'StayDetail'>) {
               <RatingText rating={s.rating} count={s.reviewCount} />
             </View>
           </View>
-          {s.isSample ? <SampleNote text="This is a sample property shown to preview WAYLO stays. It is not bookable." /> : null}
+          {s.isSample ? <SampleNote text={`This is a sample property shown to preview ${BRAND.name} stays. It is not bookable.`} /> : null}
           <DetailSection title="About this stay">
             <Text variant="body" color="textSecondary">
               {s.description}
@@ -179,7 +180,7 @@ export function GearDetailScreen({ route }: ScreenProps<'GearDetail'>) {
         ) : isLiveMode && !g.isSample ? (
           <BookBar price={formatMoney(g.priceMinor, { currency: g.currency })} note={g.stock <= 0 ? 'The seller is out of stock right now.' : "This product can't be ordered right now."} actionLabel={g.stock <= 0 ? 'Out of stock' : 'Unavailable'} disabled />
         ) : (
-          <ComingSoonBar price={formatMoney(g.priceMinor, { currency: g.currency })} actionLabel="Coming soon" note="Buying in the app opens when sellers join WAYLO Gear." />
+          <ComingSoonBar price={formatMoney(g.priceMinor, { currency: g.currency })} actionLabel="Coming soon" note={`Buying in the app opens when sellers join ${BRAND.name} Gear.`} />
         )
       }
     >
@@ -188,7 +189,7 @@ export function GearDetailScreen({ route }: ScreenProps<'GearDetail'>) {
           <View style={{ paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.lg }}>
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
               <Badge label={gearCategoryLabel(g.category)} tone="accent" />
-              {g.isWayloBrand ? <Badge label="WAYLO" tone="info" icon="sparkles-outline" /> : null}
+              {g.isWayloBrand ? <Badge label={BRAND.name.toUpperCase()} tone="info" icon="sparkles-outline" /> : null}
               {g.isSample ? <Badge label="Sample product" tone="neutral" icon="information-circle-outline" /> : null}
             </View>
             <Text variant="caption" color="textMuted" style={{ marginTop: 10 }}>
@@ -196,7 +197,9 @@ export function GearDetailScreen({ route }: ScreenProps<'GearDetail'>) {
             </Text>
             <Text variant="h2">{g.name}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6 }}>
-              <Text variant="h3">{formatMoney(g.priceMinor, { currency: g.currency })}</Text>
+              <Text variant="stat" tabular>
+                {formatMoney(g.priceMinor, { currency: g.currency })}
+              </Text>
               {off > 0 && g.mrpMinor ? (
                 <>
                   <Text variant="bodySm" color="textMuted" style={{ textDecorationLine: 'line-through' }}>
@@ -212,7 +215,7 @@ export function GearDetailScreen({ route }: ScreenProps<'GearDetail'>) {
               <RatingText rating={g.rating} count={g.reviewCount} />
             </View>
           </View>
-          {g.isSample ? <SampleNote text="This is a sample product shown to preview WAYLO Gear. It can't be bought yet." /> : null}
+          {g.isSample ? <SampleNote text={`This is a sample product shown to preview ${BRAND.name} Gear. It can't be bought yet.`} /> : null}
           <DetailSection title="Description">
             <Text variant="body" color="textSecondary">
               {g.description}
@@ -265,7 +268,7 @@ export function ExperienceDetailScreen({ route }: ScreenProps<'ExperienceDetail'
             onPress={() => nav.navigate('BookExperience', { id: e.id, date: selected?.date })}
           />
         ) : (
-          <ComingSoonBar price={formatMoney(e.priceMinor, { currency: e.currency })} priceSuffix="/ person" actionLabel="Booking soon" note="Booking opens when this operator joins WAYLO." />
+          <ComingSoonBar price={formatMoney(e.priceMinor, { currency: e.currency })} priceSuffix="/ person" actionLabel="Booking soon" note={`Booking opens when this operator joins ${BRAND.name}.`} />
         )
       }
     >
@@ -286,7 +289,7 @@ export function ExperienceDetailScreen({ route }: ScreenProps<'ExperienceDetail'
               <RatingText rating={e.rating} count={e.reviewCount} />
             </View>
           </View>
-          {e.isSample ? <SampleNote text="This is a sample experience shown to preview WAYLO Experiences. It is not bookable." /> : null}
+          {e.isSample ? <SampleNote text={`This is a sample experience shown to preview ${BRAND.name} Experiences. It is not bookable.`} /> : null}
           <View style={{ paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.md }}>
             <InfoRow icon="time-outline" label="Duration" value={formatMinutes(e.durationMinutes)} />
             <InfoRow icon="location-outline" label="Meeting point" value={e.locationName || e.city} />
@@ -310,7 +313,7 @@ export function ExperienceDetailScreen({ route }: ScreenProps<'ExperienceDetail'
                     <Chip key={d.date} label={dayLabel(d.date)} selected={selected?.date === d.date} onPress={() => setDay(d.date)} />
                   ))}
                 </ChipRow>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm, marginTop: 10 }}>
                   {(selected?.times ?? []).map((time) => (
                     <Badge key={time} label={time} tone="neutral" icon="time-outline" />
                   ))}

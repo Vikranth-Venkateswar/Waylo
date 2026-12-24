@@ -27,7 +27,7 @@ function Row({ entry }: { entry: LedgerEntryDto }) {
         <Text variant="bodyMedium" style={{ flex: 1 }} numberOfLines={1}>
           {TITLES[entry.type] ?? entry.description}
         </Text>
-        <Text variant="label" tabular color={negative ? 'danger' : 'text'}>
+        <Text variant="statSm" tabular color={negative ? 'danger' : 'text'}>
           {sign}
           {rupees(entry.amountMinor, entry.currency)}
         </Text>
@@ -66,7 +66,7 @@ export function SubscriptionEarningsScreen() {
           data={entries}
           keyExtractor={(e) => e.id}
           renderItem={({ item }) => <Row entry={item} />}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.colors.textMuted} />}
+          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.colors.accent} />}
           onEndReached={hasMore ? loadMore : undefined}
           onEndReachedThreshold={0.4}
           showsVerticalScrollIndicator={false}

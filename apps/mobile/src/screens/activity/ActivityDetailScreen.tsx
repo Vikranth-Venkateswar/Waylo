@@ -1,5 +1,6 @@
 import { isMe } from '../../stores/authStore';
 import { isLiveMode } from '../../config/runtime';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import {
@@ -12,6 +13,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  Divider,
   EmptyState,
   Header,
   Icon,
@@ -183,11 +185,11 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
       />
 
       {justFinished ? (
-        <View style={{ marginHorizontal: t.spacing.lg, marginBottom: t.spacing.lg, padding: t.spacing.lg, borderRadius: t.radius.lg, backgroundColor: t.colors.accentSoft, borderWidth: 1, borderColor: t.colors.accent }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="trophy" size={22} color={t.colors.onPrimary} />
-            </View>
+        <View style={{ marginHorizontal: t.spacing.lg, marginBottom: t.spacing.lg, padding: t.spacing.lg, borderRadius: t.radius.lg, backgroundColor: t.colors.heroWash, borderWidth: 1, borderColor: t.colors.accentSoft }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
+            <LinearGradient colors={t.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="trophy" size={24} color="onPrimary" />
+            </LinearGradient>
             <View style={{ flex: 1 }}>
               <Text variant="h3">{activityVerbs[a.type]} complete</Text>
               <Text variant="bodySm" color="textSecondary">
@@ -201,7 +203,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
             accessibilityRole="checkbox"
             accessibilityState={{ checked: shareChecked }}
             accessibilityLabel="Share to followers"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 12, borderRadius: t.radius.md, backgroundColor: t.colors.surface }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, marginTop: t.spacing.lg, padding: t.spacing.md, minHeight: 56, borderRadius: t.radius.md, backgroundColor: t.colors.surface }}
           >
             <Icon name={shareChecked ? 'checkbox' : 'square-outline'} size={22} color={shareChecked ? 'accent' : 'textMuted'} />
             <View style={{ flex: 1 }}>
@@ -213,11 +215,16 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
               </Text>
             </View>
           </PressableScale>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.md }}>
             <Button label={shareChecked ? 'Share & done' : 'Done'} icon={shareChecked ? 'paper-plane' : 'checkmark'} loading={posting} style={{ flex: 1 }} onPress={() => void finish()} />
             <Button label="Add photos" icon="images-outline" variant="secondary" style={{ flex: 1 }} onPress={() => navigation.navigate('CreatePost', { activityId: a.id })} />
           </View>
-          <PressableScale onPress={() => navigation.navigate('JourneyReplay', { activityId: a.id })} hitSlop={8} style={{ alignSelf: 'center', marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <PressableScale
+            onPress={() => navigation.navigate('JourneyReplay', { activityId: a.id })}
+            accessibilityRole="button"
+            accessibilityLabel="Replay journey"
+            style={{ alignSelf: 'center', marginTop: t.spacing.xs, minHeight: 44, paddingHorizontal: t.spacing.md, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+          >
             <Icon name="play-circle-outline" size={16} color="accent" />
             <Text variant="label" color="accent">
               Replay journey
@@ -240,7 +247,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
           }}
           onPress={() => navigation.navigate('JourneyReplay', { activityId: a.id })}
         >
-          <View pointerEvents="none" style={{ position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: t.colors.scrim }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 28, borderRadius: t.radius.pill, backgroundColor: t.colors.scrim }}>
             <Icon name="play" size={12} />
             <Text variant="caption">Tap to replay</Text>
           </View>
@@ -260,7 +267,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
             </View>
             <ActivityBadge type={a.type} size={38} />
           </PressableScale>
-          <Text variant="h1" style={{ marginTop: 12 }}>
+          <Text variant="h1" style={{ marginTop: t.spacing.md }}>
             {a.title}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
@@ -294,7 +301,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
             <StatTile style={{ flex: 1.2 }} size="lg" label="Total distance" value={formatDistance(s.distanceKm)} unit="km" />
             <StatTile style={{ flex: 1 }} size="lg" label="Elapsed" value={formatDuration(s.elapsedSec)} />
           </View>
-          <View style={{ height: 1, backgroundColor: t.colors.border, marginVertical: 16 }} />
+          <Divider style={{ marginVertical: t.spacing.lg }} />
           <StatGrid
             columns={2}
             items={[
@@ -346,7 +353,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
         {/* Charts */}
         {hasElevationSeries ? (
         <Card>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: t.spacing.sm, marginBottom: t.spacing.md }}>
             <Text variant="title">Elevation</Text>
             <Text variant="caption" color="textSecondary">
               {formatNumber(minEle)} – {formatNumber(maxEle)} m
@@ -357,9 +364,9 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
         ) : null}
         {hasSpeedSeries ? (
         <Card>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: t.spacing.sm, marginBottom: t.spacing.md }}>
             <Text variant="title">Speed</Text>
-            <Text variant="caption" color="textSecondary">
+            <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ flexShrink: 1 }}>
               avg {formatSpeed(s.movingAvgSpeedKmh)} · max {formatSpeed(s.maxSpeedKmh)} km/h
             </Text>
           </View>
@@ -378,7 +385,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
         {a.media.length > 0 ? (
           <View>
             <SectionHeader title="Photos" subtitle={`${a.media.length} from this journey`} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -t.spacing.lg }} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: 10 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -t.spacing.lg }} contentContainerStyle={{ paddingHorizontal: t.spacing.lg, gap: t.spacing.sm }}>
               {a.media.map((m) => (
                 <MediaView key={m.id} media={m} style={{ width: 132, height: 165 }} radius={t.radius.md} />
               ))}
@@ -398,7 +405,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
           />
         ) : null}
 
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
           <Button label="Replay journey" icon="play" style={{ flex: 1 }} disabled={!hasRoute} onPress={() => navigation.navigate('JourneyReplay', { activityId: a.id })} />
           <Button label="Share" icon="paper-plane-outline" variant="secondary" style={{ flex: 1 }} onPress={() => setShare(true)} />
         </View>
@@ -453,7 +460,7 @@ export function ActivityDetailScreen({ navigation, route }: ScreenProps<'Activit
         }}
       />
       <BottomSheet visible={editOpen} onClose={() => setEditOpen(false)} title="Edit activity" scroll>
-        <View style={{ paddingHorizontal: t.spacing.lg, gap: 14, paddingBottom: 8 }}>
+        <View style={{ paddingHorizontal: t.spacing.lg, gap: t.spacing.md, paddingBottom: t.spacing.sm }}>
           <Input label="Title" value={title} onChangeText={setTitle} maxLength={60} />
           <Input label="Description" value={description} onChangeText={setDescription} multiline maxLength={300} placeholder="How did it go?" />
           <Button

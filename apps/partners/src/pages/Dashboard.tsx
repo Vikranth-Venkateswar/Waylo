@@ -27,7 +27,7 @@ import { NewListingMenu } from '../brand';
 import { daysFromToday, day, inr, num, pct, plural, todayIst } from '../format';
 import { TrendChart } from '../lazyCharts';
 import type { Booking, GearOrder, OwnExperience, OwnGear, OwnStay, PartnerProfile, Summary } from '../types';
-import { APP_NAME, Card, cx, EmptyState, ErrorBox, errorText, KpiTile, PageHeader, Skeleton, Thumb, useList } from '../ui';
+import { APP_NAME, Card, cx, EmptyState, ErrorBox, errorText, KpiTile, Skeleton, Thumb, useList } from '../ui';
 
 function greeting(): string {
   const h = Number(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false }));
@@ -48,8 +48,8 @@ function AttentionItem({ t }: { t: Todo }) {
   const tone = { warn: 'bg-warn-soft text-warn', info: 'bg-brand-soft text-accent', bad: 'bg-bad-soft text-bad' }[t.tone];
   return (
     <li>
-      <Link to={t.to} className="group flex items-center gap-3 rounded-lg px-2 py-2.5 text-inherit no-underline hover:bg-surface-2">
-        <span className={cx('grid size-9 shrink-0 place-items-center rounded-lg', tone)}>
+      <Link to={t.to} className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-inherit no-underline hover:bg-surface-2">
+        <span className={cx('grid size-10 shrink-0 place-items-center rounded-xl', tone)}>
           <t.icon className="size-4" aria-hidden />
         </span>
         <span className="grid min-w-0 flex-1">
@@ -114,27 +114,43 @@ export function DashboardPage({ profile }: { profile: PartnerProfile }) {
 
   return (
     <>
-      <PageHeader
-        title={
-          <>
-            {greeting()}, {profile.businessName}
-          </>
-        }
-        hint={
-          <>
-            Here's how your business is doing over the last 30 days.{' '}
-            <span className="text-ink-3">{new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
-          </>
-        }
-      >
-        <Link to="/analytics" className="btn">
-          <ChartColumn className="size-4" aria-hidden /> View analytics
-        </Link>
-      </PageHeader>
+      <section className="relative overflow-hidden rounded-[24px] bg-navy p-6 text-white shadow-pop sm:p-8" aria-label="Overview">
+        <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(700px_320px_at_0%_0%,rgba(47,123,255,0.55),transparent_65%),radial-gradient(620px_340px_at_100%_100%,rgba(106,92,255,0.5),transparent_65%)]" aria-hidden />
+        <span className="pointer-events-none absolute -top-16 -right-10 size-64 rounded-full border-[28px] border-white/[0.04]" aria-hidden />
+        <div className="relative flex flex-wrap items-end justify-between gap-6">
+          <div className="grid min-w-0 gap-2">
+            <div className="text-[12px] font-bold tracking-[0.14em] text-[#a9c4ff] uppercase">{new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })}</div>
+            <h1 className="text-[26px] leading-[1.1] font-extrabold text-white [overflow-wrap:anywhere] sm:text-[34px]">
+              {greeting()}, {profile.businessName}
+            </h1>
+            <p className="max-w-[60ch] text-[14.5px] text-[#c3cde4]">Here's how your business is doing over the last 30 days.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/analytics" className="btn border-white/20 bg-white/10 text-white shadow-none backdrop-blur hover:!border-white/30 hover:!bg-white/20">
+              <ChartColumn className="size-4" aria-hidden /> View analytics
+            </Link>
+          </div>
+        </div>
+        <dl className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {(
+            [
+              ['Upcoming bookings', s ? num(s.upcomingBookings) : null, '/bookings?when=upcoming'],
+              ['Open gear orders', s ? num(s.openOrders) : null, '/orders'],
+              ['Listings', s ? num(totalListings) : null, '/listings'],
+              ['Available earnings', s ? inr(s.earnings.availableMinor) : null, '/earnings'],
+            ] as const
+          ).map(([label, value, to]) => (
+            <Link key={label} to={to} className="grid gap-1 rounded-2xl bg-white/[0.07] px-4 py-3 text-white no-underline ring-1 ring-white/10 transition-colors hover:bg-white/[0.12] focus-visible:!outline-white">
+              <dt className="text-[12px] font-medium text-[#b8c4de]">{label}</dt>
+              <dd className="figure m-0 text-[22px] leading-tight sm:text-[24px]">{value ?? (summary.isLoading ? <span className="inline-block h-6 w-14 animate-pulse rounded-md bg-white/15 align-middle" /> : '—')}</dd>
+            </Link>
+          ))}
+        </dl>
+      </section>
 
       {showChecklist && (
         <Card
-          className="overflow-hidden border-[color-mix(in_srgb,var(--brand)_30%,var(--line))]"
+          className="overflow-hidden !border-[color-mix(in_srgb,var(--brand)_30%,var(--line))]"
           title={
             <span className="flex items-center gap-2">
               <Sparkles className="size-4 text-accent" aria-hidden /> Get set up to take bookings
@@ -146,7 +162,7 @@ export function DashboardPage({ profile }: { profile: PartnerProfile }) {
           <ol className="grid gap-2 sm:grid-cols-2">
             {visibleSteps.map((st) => (
               <li key={st.label}>
-                <Link to={st.to} className={cx('flex items-start gap-3 rounded-lg border border-line p-3 text-inherit no-underline hover:bg-surface-2', st.done && 'opacity-70')}>
+                <Link to={st.to} className={cx('flex min-h-full items-start gap-3 rounded-2xl border border-line p-3.5 text-inherit no-underline transition-colors hover:border-[color-mix(in_srgb,var(--brand)_35%,var(--line))] hover:bg-surface-2', st.done && 'opacity-70')}>
                   {st.done ? <CircleCheck className="mt-0.5 size-5 shrink-0 text-good" aria-label="Done" /> : <Circle className="mt-0.5 size-5 shrink-0 text-ink-3" aria-label="To do" />}
                   <span className="grid">
                     <span className={cx('text-[13.5px] font-medium', st.done ? 'text-ink-2 line-through' : 'text-ink')}>{st.label}</span>
@@ -208,7 +224,7 @@ export function DashboardPage({ profile }: { profile: PartnerProfile }) {
           ) : todos.length === 0 ? (
             <EmptyState compact icon={CircleCheck} title="All clear" body="No orders to confirm or ship, no bookings in the next 7 days, and stock looks healthy." />
           ) : (
-            <ul className="grid max-h-[340px] gap-0.5 overflow-y-auto">
+            <ul className="grid max-h-[372px] gap-0.5 overflow-y-auto">
               {todos.slice(0, 12).map((x) => (
                 <AttentionItem key={x.key} t={x} />
               ))}
@@ -226,11 +242,11 @@ export function DashboardPage({ profile }: { profile: PartnerProfile }) {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <div className="text-xs text-ink-3">Confirmed bookings</div>
-                  <div className="text-xl font-semibold">{num(up.confirmedBookings)}</div>
+                  <div className="figure text-[24px] leading-tight">{num(up.confirmedBookings)}</div>
                 </div>
                 <div>
                   <div className="text-xs text-ink-3">Expected revenue</div>
-                  <div className="text-xl font-semibold">{inr(up.expectedRevenueMinor)}</div>
+                  <div className="figure text-[24px] leading-tight">{inr(up.expectedRevenueMinor)}</div>
                 </div>
               </div>
               <div className="grid gap-1.5">
@@ -284,14 +300,14 @@ export function DashboardPage({ profile }: { profile: PartnerProfile }) {
           ) : s ? (
             <div className="grid gap-4">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-surface-2 p-3">
+                <div className="rounded-2xl bg-surface-2 p-3.5">
                   <div className="text-xs text-ink-3">Pending</div>
-                  <div className="text-lg font-semibold">{inr(s.earnings.pendingMinor)}</div>
+                  <div className="figure text-[20px] leading-tight">{inr(s.earnings.pendingMinor)}</div>
                   <div className="text-[11px] text-ink-3">7-day hold</div>
                 </div>
-                <div className="rounded-lg bg-good-soft p-3">
+                <div className="rounded-2xl bg-good-soft p-3.5">
                   <div className="text-xs text-ink-3">Available</div>
-                  <div className="text-lg font-semibold">{inr(s.earnings.availableMinor)}</div>
+                  <div className="figure text-[20px] leading-tight">{inr(s.earnings.availableMinor)}</div>
                   <div className="text-[11px] text-ink-3">Ready for payout</div>
                 </div>
               </div>
@@ -326,7 +342,7 @@ export function DashboardPage({ profile }: { profile: PartnerProfile }) {
           <ul className="grid gap-0.5">
             {upcoming.items.slice(0, 4).map((b) => (
               <li key={b.id}>
-                <Link to={`/bookings/${b.id}`} className="flex items-center gap-3 rounded-lg px-2 py-2 text-inherit no-underline hover:bg-surface-2">
+                <Link to={`/bookings/${b.id}`} className="flex items-center gap-3 rounded-xl px-2.5 py-2 text-inherit no-underline hover:bg-surface-2">
                   <Thumb src={b.listing.image} size="sm" />
                   <span className="min-w-0 flex-1 truncate text-[13.5px]">
                     <strong className="font-medium">{b.contactName}</strong> · {b.listing.name}

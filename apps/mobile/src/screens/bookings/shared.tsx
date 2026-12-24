@@ -79,7 +79,7 @@ export function Section({ title, children, right }: { title: string; children: R
   const t = useTheme();
   return (
     <View style={{ marginTop: t.spacing.xl }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
         <Text variant="h3" style={{ flex: 1 }}>
           {title}
         </Text>

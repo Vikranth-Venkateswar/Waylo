@@ -7,7 +7,7 @@ import { toast } from '../../stores/toastStore';
 import { useTheme } from '../../theme';
 import { SettingsGroup, SettingsPage } from './SettingsPage';
 
-const FAQ: { q: string; a: string }[] = [
+const FAQ_DEMO: { q: string; a: string }[] = [
   {
     q: 'How do I record an activity?',
     a: 'Open the Activity tab and tap Start. Pick an activity type, choose solo or group, optionally set a destination and title, then start recording. Pause and resume at any time, and press Finish to save the activity with its route, stats and stops. In this prototype the GPS track is simulated.',
@@ -22,7 +22,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'What is a separation alert?',
-    a: 'If a participant falls well behind the main group during a live ride, the group sees an alert with that rider\'s last known position and the gap. The organiser can ask the group to hold position so the rider can rejoin at a normal, safe pace. The app never suggests speeding up to catch the group.',
+    a: "If a participant falls well behind the main group during a live ride, the group sees an alert with that rider's last known position and the gap. The organiser can ask the group to hold position so the rider can rejoin at a normal, safe pace. The app never suggests speeding up to catch the group.",
   },
   {
     q: 'Who can see my activities and location?',
@@ -46,12 +46,55 @@ const FAQ: { q: string; a: string }[] = [
   },
 ];
 
+const FAQ_LIVE: { q: string; a: string }[] = [
+  {
+    q: 'How do I record a journey?',
+    a: 'Open the Journey tab, pick an activity type and tap Start. Pause and resume at any time, and press Finish to save the journey with its route, stats and stops. GPS is read only while you record.',
+  },
+  FAQ_DEMO[1],
+  {
+    q: 'How do group rides work?',
+    a: 'Open the Journey tab and tap Group activity. Name the ride, enter where it starts and ends, set the date and how many riders can join, and make it public or private. Invite riders from the ride page; organisers approve join requests. When the ride is live, riders who turn on location sharing appear on a shared map.',
+  },
+  FAQ_DEMO[3],
+  {
+    q: 'Who can see my journeys and location?',
+    a: 'Every journey is Public, Followers or Only me. Set your default in Settings → Privacy and change any single journey from its detail screen. Your live location is shared only during a group ride, and only after you turn sharing on for that ride.',
+  },
+  {
+    q: 'Does the emergency button contact anyone?',
+    a: 'During a live group ride, the SOS button alerts every rider in the group, in the app and as a push notification, with your last known position if you are sharing location. It does not call emergency services. In a real emergency, call 112 (or your local emergency number) first.',
+  },
+  FAQ_DEMO[6],
+  {
+    q: 'Can I delete a journey?',
+    a: 'Yes. Open the journey, use the menu in the top corner and choose Delete. It is removed from your history, profile and statistics. Posts that shared it keep their photos but lose the linked journey.',
+  },
+];
+
+const FAQ = isLiveMode ? FAQ_LIVE : FAQ_DEMO;
+
 const SAFETY: { icon: IconName; text: string }[] = [
-  { icon: 'eye-outline', text: 'Set up your route before you move. Never interact with the app while riding or driving.' },
-  { icon: 'speedometer-outline', text: 'Statistics are for reflection, not competition on public roads. Obey speed limits and local laws.' },
-  { icon: 'people-outline', text: 'In a group, ride your own pace. If you get separated, the group waits. Do not rush to catch up.' },
-  { icon: 'shield-outline', text: 'Wear appropriate safety gear, and stop somewhere safe before using your phone.' },
-  { icon: 'call-outline', text: 'In an emergency, call your local emergency number first.' },
+  {
+    icon: 'eye-outline',
+    text: 'Set up your route before you move. Never interact with the app while riding or driving.',
+  },
+  {
+    icon: 'speedometer-outline',
+    text: 'Statistics are for reflection, not competition on public roads. Obey speed limits and local laws.',
+  },
+  {
+    icon: 'people-outline',
+    text: 'In a group, ride your own pace. If you get separated, the group waits. Do not rush to catch up.',
+  },
+  {
+    icon: 'shield-outline',
+    text: 'Wear appropriate safety gear, and stop somewhere safe before using your phone.',
+  },
+  {
+    icon: 'call-outline',
+    text: 'In an emergency, call your local emergency number first.',
+  },
 ];
 
 export function HelpScreen() {
@@ -78,7 +121,7 @@ export function HelpScreen() {
     }
     setReportError(undefined);
     setReport('');
-    toast(isLiveMode ? 'Problem reports from this screen are not connected yet. Nothing was sent.' : 'Demo: thanks. Reports are not sent anywhere in this build.', 'info');
+    toast('Demo: thanks. Reports are not sent anywhere in this build.', 'info');
   };
 
   return (
@@ -86,12 +129,12 @@ export function HelpScreen() {
       <SearchBar value={query} onChangeText={setQuery} placeholder="Search help" />
 
       <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 8, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           Frequently asked
         </Text>
         {items.length === 0 ? (
           <Card>
-            <EmptyState icon="search-outline" title="No answers found" message="Try different words, or contact support below." style={{ paddingVertical: 20 }} />
+            <EmptyState icon="search-outline" title="No answers found" message="Try different words, or contact support below." style={{ paddingVertical: t.spacing.xl }} />
           </Card>
         ) : (
           <Card padded={false}>
@@ -103,18 +146,30 @@ export function HelpScreen() {
                   <PressableScale
                     onPress={() => setOpen(isOpen ? null : f.q)}
                     scaleTo={0.995}
+                    accessibilityRole="button"
                     accessibilityLabel={f.q}
                     accessibilityState={{ expanded: isOpen }}
-                    style={{ paddingHorizontal: t.spacing.lg, paddingVertical: 14 }}
+                    style={{
+                      paddingHorizontal: t.spacing.lg,
+                      paddingVertical: t.spacing.md,
+                      minHeight: 48,
+                      justifyContent: 'center',
+                    }}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: t.spacing.sm,
+                      }}
+                    >
                       <Text variant="bodyMedium" style={{ flex: 1 }}>
                         {f.q}
                       </Text>
                       <Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color="textMuted" />
                     </View>
                     {isOpen ? (
-                      <Text variant="bodySm" color="textSecondary" style={{ marginTop: 8, lineHeight: 20 }}>
+                      <Text variant="bodySm" color="textSecondary" style={{ marginTop: t.spacing.sm, lineHeight: 20 }}>
                         {f.a}
                       </Text>
                     ) : null}
@@ -130,34 +185,47 @@ export function HelpScreen() {
         <ListRow title="Email support" subtitle={BRAND.supportEmail} icon="mail-outline" onPress={contact} />
       </SettingsGroup>
 
-      <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 8, marginLeft: 4 }}>
-          Report a problem
-        </Text>
-        <Card style={{ gap: 12 }}>
-          <Input
-            value={report}
-            onChangeText={(v) => {
-              setReport(v);
-              if (reportError) setReportError(undefined);
-            }}
-            placeholder="What happened? Which screen were you on?"
-            multiline
-            maxLength={600}
-            error={reportError}
-          />
-          <Button label="Submit report" variant="secondary" full onPress={submitReport} />
-        </Card>
-      </View>
+      {isLiveMode ? null : (
+        <View>
+          <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
+            Report a problem
+          </Text>
+          <Card style={{ gap: t.spacing.md }}>
+            <Input
+              value={report}
+              onChangeText={(v) => {
+                setReport(v);
+                if (reportError) setReportError(undefined);
+              }}
+              placeholder="What happened? Which screen were you on?"
+              multiline
+              maxLength={600}
+              error={reportError}
+            />
+            <Button label="Submit report" variant="secondary" full onPress={submitReport} />
+          </Card>
+        </View>
+      )}
 
       <View>
-        <Text variant="micro" color="textMuted" style={{ marginBottom: 8, marginLeft: 4 }}>
+        <Text variant="micro" color="textMuted" style={{ marginBottom: t.spacing.sm, marginLeft: t.spacing.xs }}>
           Safety guidelines
         </Text>
-        <Card style={{ gap: 14 }}>
+        <Card style={{ gap: t.spacing.md }}>
           {SAFETY.map((s) => (
-            <View key={s.text} style={{ flexDirection: 'row', gap: 12 }}>
-              <Icon name={s.icon} size={18} color="accent" />
+            <View key={s.text} style={{ flexDirection: 'row', gap: t.spacing.md, alignItems: 'center' }}>
+              <View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: t.radius.xs,
+                  backgroundColor: t.colors.accentSoft,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon name={s.icon} size={17} color="accent" />
+              </View>
               <Text variant="bodySm" color="textSecondary" style={{ flex: 1 }}>
                 {s.text}
               </Text>
@@ -166,7 +234,16 @@ export function HelpScreen() {
         </Card>
       </View>
 
-      <Banner tone="danger" icon="medkit-outline" title="Emergency features are a demonstration" text={EMERGENCY_DEMO_NOTE} />
+      {isLiveMode ? (
+        <Banner
+          tone="danger"
+          icon="medkit-outline"
+          title="SOS alerts your group, not emergency services"
+          text="During a live group ride the SOS button alerts the riders in your group. It does not call emergency services. In an emergency, call 112 or your local emergency number first."
+        />
+      ) : (
+        <Banner tone="danger" icon="medkit-outline" title="Emergency features are a demonstration" text={EMERGENCY_DEMO_NOTE} />
+      )}
     </SettingsPage>
   );
 }

@@ -1,11 +1,11 @@
 /** Pieces shared by the host and viewer live screens. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, type StyleProp, View, type ViewStyle } from 'react-native';
-import { Avatar, Banner, EmptyState, Icon, IconButton, Input, LiveBadge, PressableScale, Text } from '../../components';
+import { Avatar, Badge, Banner, EmptyState, Icon, IconButton, Input, LiveBadge, PressableScale, Text } from '../../components';
 import { mapUserSummary } from '../../services/http/dto';
 import type { LiveCommentDto, LiveSessionDto } from '../../services/http/live';
 import { MAX_COMMENT_LENGTH } from '../../services/live/stream';
-import { palette, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 import { formatCount } from '../../utils/format';
 
 export const REACTIONS = [
@@ -48,18 +48,18 @@ export function VideoStage({ session, role, children, height = 230 }: { session:
 }
 
 export function LiveStatusRow({ session, viewerCount, likeCount, style }: { session: LiveSessionDto; viewerCount: number; likeCount: number; style?: StyleProp<ViewStyle> }) {
-  const t = useTheme();
   const onAir = session.status === 'live';
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, style]}>
       {onAir ? (
         <LiveBadge />
       ) : (
-        <View style={{ paddingHorizontal: 8, height: 22, borderRadius: t.radius.xs, backgroundColor: session.status === 'interrupted' ? palette.amber : t.colors.surfaceAlt, justifyContent: 'center' }}>
-          <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: 11, lineHeight: 14, letterSpacing: 0.6, color: session.status === 'interrupted' ? '#0A0C10' : t.colors.textSecondary }}>
-            {session.status === 'interrupted' ? 'INTERRUPTED' : session.status === 'created' ? 'NOT ON AIR' : 'ENDED'}
-          </Text>
-        </View>
+        <Badge
+          label={session.status === 'interrupted' ? 'Interrupted' : session.status === 'created' ? 'Not on air' : 'Ended'}
+          tone={session.status === 'interrupted' ? 'warning' : 'neutral'}
+          icon={session.status === 'interrupted' ? 'cloud-offline-outline' : undefined}
+          style={{ alignSelf: 'center' }}
+        />
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessibilityLabel={`${viewerCount} watching`}>
         <Icon name="eye-outline" size={15} color="textSecondary" />
@@ -97,15 +97,11 @@ function CommentRow({ comment: c, onLongPress }: { comment: LiveCommentDto; onLo
       <Avatar user={user} size={28} />
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text variant="label" color="textSecondary" numberOfLines={1}>
+          <Text variant="label" color="textSecondary" numberOfLines={1} style={{ flexShrink: 1 }}>
             {user.name}
           </Text>
           {c.isHost ? (
-            <View style={{ paddingHorizontal: 5, borderRadius: 4, backgroundColor: t.colors.accentSoft }}>
-              <Text variant="micro" color="accent">
-                Host
-              </Text>
-            </View>
+            <Badge label="Host" tone="accent" style={{ alignSelf: 'center', height: 18, paddingHorizontal: 6 }} />
           ) : null}
         </View>
         <Text variant="body">{c.text}</Text>

@@ -109,7 +109,7 @@ export function ExperienceBookingScreen({ route, navigation }: ScreenProps<'Book
       keyboard
       padded
       footer={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
           <View style={{ flex: 1 }}>
             <Text variant="h3" tabular numberOfLines={1}>
               {formatMoney(slot ? total : price, { currency })}
@@ -149,7 +149,7 @@ export function ExperienceBookingScreen({ route, navigation }: ScreenProps<'Book
                 />
               ))}
             </ChipRow>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm, marginTop: t.spacing.md }}>
               {(selectedDay?.slots ?? []).map((s) => {
                 const full = s.seatsLeft <= 0;
                 const selected = slot?.time === s.time;
@@ -162,8 +162,9 @@ export function ExperienceBookingScreen({ route, navigation }: ScreenProps<'Book
                     accessibilityState={{ disabled: full, selected }}
                     style={{
                       minWidth: 96,
-                      paddingVertical: 10,
-                      paddingHorizontal: 14,
+                      minHeight: 56,
+                      paddingVertical: t.spacing.sm + 2,
+                      paddingHorizontal: t.spacing.md,
                       borderRadius: t.radius.md,
                       borderWidth: 1.5,
                       borderColor: selected ? t.colors.accent : t.colors.border,

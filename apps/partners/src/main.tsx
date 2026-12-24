@@ -6,6 +6,7 @@ import { ApiError } from './api';
 import { App } from './App';
 import { APP_NAME } from './ui';
 import '@fontsource-variable/inter';
+import '@fontsource-variable/outfit';
 import './styles.css';
 import { initTheme } from './theme';
 

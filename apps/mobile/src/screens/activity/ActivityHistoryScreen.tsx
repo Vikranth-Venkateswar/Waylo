@@ -76,7 +76,7 @@ export function ActivityHistoryScreen({ navigation, route }: ScreenProps<'Activi
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + t.spacing.xxl }}
         ListHeaderComponent={
-          <View style={{ paddingBottom: 4 }}>
+          <View style={{ paddingBottom: t.spacing.xs }}>
             <ChipRow>
               <Chip label="All" selected={type === 'all'} onPress={() => setType('all')} />
               {typesPresent.map((a) => (
@@ -85,13 +85,13 @@ export function ActivityHistoryScreen({ navigation, route }: ScreenProps<'Activi
                   label={activityLabels[a]}
                   selected={type === a}
                   color={t.activityColors[a]}
-                  leading={<ActivityIcon type={a} size={15} color={type === a ? '#FFFFFF' : undefined} />}
+                  leading={<ActivityIcon type={a} size={15} color={type === a ? t.colors.onPrimary : undefined} />}
                   onPress={() => setType(a)}
                 />
               ))}
             </ChipRow>
             <SegmentedControl
-              style={{ marginHorizontal: t.spacing.lg, marginTop: 12 }}
+              style={{ marginHorizontal: t.spacing.lg, marginTop: t.spacing.md }}
               value={sort}
               onChange={setSort}
               options={[
@@ -114,12 +114,12 @@ export function ActivityHistoryScreen({ navigation, route }: ScreenProps<'Activi
             activity={item}
             showVisibility={isMine}
             onVisibilityPress={isMine ? () => setEditing(item) : undefined}
-            style={{ marginHorizontal: t.spacing.lg, marginBottom: 12 }}
+            style={{ marginHorizontal: t.spacing.lg, marginBottom: t.spacing.md }}
           />
         )}
         ListEmptyComponent={
           isLoading ? (
-            <View style={{ padding: t.spacing.lg, gap: 12 }}>
+            <View style={{ padding: t.spacing.lg, gap: t.spacing.md }}>
               <Skeleton height={170} radius={t.radius.lg} />
               <Skeleton height={170} radius={t.radius.lg} />
               <Skeleton height={170} radius={t.radius.lg} />

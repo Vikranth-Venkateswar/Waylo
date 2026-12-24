@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { ActivityIndicator, FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, EmptyState, Header, LoadingState, Screen } from '../../components';
 import { isLiveMode } from '../../config/runtime';
@@ -53,7 +53,7 @@ export function PayoutsScreen() {
             />
           )}
           ListEmptyComponent={<EmptyState icon="card-outline" title="No withdrawals yet" message="When you withdraw from your wallet, each request and its status appears here." />}
-          ListFooterComponent={payouts.hasNextPage ? <View>{payouts.isFetchingNextPage ? <LoadingState /> : <Button label="Load more" variant="ghost" onPress={() => void payouts.fetchNextPage()} />}</View> : undefined}
+          ListFooterComponent={payouts.hasNextPage ? <View style={{ alignItems: 'center', paddingVertical: t.spacing.md }}>{payouts.isFetchingNextPage ? <ActivityIndicator color={t.colors.accent} accessibilityLabel="Loading more withdrawals" /> : <Button label="Load more" variant="ghost" onPress={() => void payouts.fetchNextPage()} />}</View> : undefined}
         />
       )}
     </Screen>

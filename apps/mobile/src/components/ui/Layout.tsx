@@ -6,14 +6,16 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   View,
   type ScrollViewProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
-import { IconButton, PressableScale } from './Buttons';
+import { Button, IconButton, PressableScale } from './Buttons';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -143,7 +145,7 @@ export function Header({ title, subtitle, back = true, onBack, close, actions, r
         borderBottomColor: t.colors.border,
       }}
     >
-      <View style={{ height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: large ? t.spacing.lg : t.spacing.xs }}>
+      <View style={{ height: large ? 60 : 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: large ? t.spacing.lg : t.spacing.xs }}>
         {!large && back ? (
           <IconButton icon={close ? 'close' : 'chevron-back'} onPress={goBack} accessibilityLabel={close ? 'Close' : 'Go back'} size={44} />
         ) : null}
@@ -178,21 +180,43 @@ interface CardProps {
   /** Use the alternate (slightly raised) surface colour. */
   alt?: boolean;
   bordered?: boolean;
+  /** Screen-reader label for a tappable card. */
+  accessibilityLabel?: string;
+  accessibilityRole?: 'button' | 'link';
 }
 
-export function Card({ children, onPress, style, padded = true, alt, bordered = true }: CardProps) {
+export function Card({ children, onPress, style, padded = true, alt, bordered = true, accessibilityLabel, accessibilityRole }: CardProps) {
   const t = useTheme();
-  const base: ViewStyle = {
+  // Light mode lifts cards with a soft shadow; dark mode separates them with a hairline.
+  // A screen-supplied background (often a translucent tint) must not get an elevation shadow:
+  // Android draws the shadow through see-through fills.
+  const customBg = StyleSheet.flatten(style)?.backgroundColor != null;
+  const lifted = !t.dark && !alt && !customBg;
+  const base: { -readonly [K in keyof ViewStyle]: ViewStyle[K] } = {
     backgroundColor: alt ? t.colors.surfaceAlt : t.colors.surface,
     borderRadius: t.radius.lg,
     borderWidth: bordered ? 1 : 0,
-    borderColor: t.colors.border,
+    borderColor: t.dark ? t.colors.border : t.colors.cardBorder,
     padding: padded ? t.spacing.lg : 0,
-    overflow: 'hidden',
+    ...(lifted ? t.shadow.card : null),
   };
+  // Shadows need overflow visible; an inner clip keeps images inside the rounded corners.
+  if (lifted) {
+    const clip: ViewStyle = { borderRadius: t.radius.lg, overflow: 'hidden', flexGrow: 1 };
+    const inner = padded ? children : <View style={clip}>{children}</View>;
+    if (onPress) {
+      return (
+        <PressableScale onPress={onPress} scaleTo={0.985} accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityRole ?? 'button'} style={[base, style]}>
+          {inner}
+        </PressableScale>
+      );
+    }
+    return <View style={[base, style]}>{inner}</View>;
+  }
+  base.overflow = 'hidden';
   if (onPress) {
     return (
-      <PressableScale onPress={onPress} scaleTo={0.985} style={[base, style]}>
+      <PressableScale onPress={onPress} scaleTo={0.985} accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityRole ?? 'button'} style={[base, style]}>
         {children}
       </PressableScale>
     );
@@ -244,7 +268,7 @@ export function SectionHeader({
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: t.spacing.md }, style]}>
       <View style={{ flex: 1 }}>
-        <Text variant="h3">{title}</Text>
+        <Text variant="h2" style={{ fontSize: 20, lineHeight: 26 }}>{title}</Text>
         {subtitle ? (
           <Text variant="bodySm" color="textSecondary" style={{ marginTop: 2 }}>
             {subtitle}
@@ -281,18 +305,15 @@ export function EmptyState({
   const t = useTheme();
   return (
     <View style={[{ alignItems: 'center', paddingVertical: t.spacing.huge, paddingHorizontal: t.spacing.xxxl }, style]}>
-      <View
-        style={{
-          width: 64,
-          height: 64,
-          borderRadius: 32,
-          backgroundColor: t.colors.surfaceAlt,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: t.spacing.lg,
-        }}
-      >
-        <Icon name={icon} size={28} color="textSecondary" />
+      <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: t.colors.heroWash, alignItems: 'center', justifyContent: 'center', marginBottom: t.spacing.lg }}>
+        <LinearGradient
+          colors={t.gradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{ width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Icon name={icon} size={28} color="#FFFFFF" />
+        </LinearGradient>
       </View>
       <Text variant="h3" align="center">
         {title}
@@ -303,14 +324,7 @@ export function EmptyState({
         </Text>
       ) : null}
       {action && onAction ? (
-        <PressableScale
-          onPress={onAction}
-          style={{ marginTop: t.spacing.lg, paddingHorizontal: 18, height: 40, borderRadius: 20, backgroundColor: t.colors.primary, justifyContent: 'center' }}
-        >
-          <Text variant="label" color="onPrimary">
-            {action}
-          </Text>
-        </PressableScale>
+        <Button label={action} onPress={onAction} style={{ marginTop: t.spacing.lg, alignSelf: 'center' }} />
       ) : null}
     </View>
   );

@@ -32,7 +32,7 @@ function SegmentCard({ title, segment, pace }: { title: string; segment: Activit
       <Text variant="micro" color="textMuted">
         {title}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, marginTop: 6 }}>
         <Text variant="title" numberOfLines={1} style={{ flexShrink: 1 }}>
           {segment.fromName}
         </Text>
@@ -44,7 +44,7 @@ function SegmentCard({ title, segment, pace }: { title: string; segment: Activit
       <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
         {formatTime(segment.startAt)} – {formatTime(segment.endAt)}
       </Text>
-      <View style={{ flexDirection: 'row', marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: t.colors.border }}>
+      <View style={{ flexDirection: 'row', marginTop: t.spacing.md, paddingTop: t.spacing.md, borderTopWidth: 1, borderTopColor: t.colors.border }}>
         <StatTile style={{ flex: 1 }} label="Distance" value={formatDistance(segment.distanceKm)} unit="km" />
         <StatTile style={{ flex: 1 }} label="Time taken" value={formatDuration(segment.durationSec)} />
         <StatTile
@@ -125,16 +125,18 @@ export function StopDetailScreen({ navigation, route }: ScreenProps<'StopDetail'
       </View>
 
       <View style={{ paddingHorizontal: t.spacing.lg, marginTop: t.spacing.lg, gap: t.spacing.lg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
           <StopBadge category={stop.category} size={56} />
           <View style={{ flex: 1 }}>
             <Text variant="micro" color="textMuted">
               {stopCategoryLabels[stop.category]}
             </Text>
-            <Text variant="h2">{stop.name}</Text>
+            <Text variant="h2" numberOfLines={2}>
+              {stop.name}
+            </Text>
           </View>
         </View>
-        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
           <Badge label={stop.source === 'auto' ? 'Detected automatically' : 'Added manually'} icon={stop.source === 'auto' ? 'sparkles' : 'hand-left-outline'} tone={stop.source === 'auto' ? 'accent' : 'info'} />
           {activity.simulated ? <Badge label="Simulated" icon="flask-outline" tone="warning" /> : null}
         </View>
@@ -144,7 +146,7 @@ export function StopDetailScreen({ navigation, route }: ScreenProps<'StopDetail'
             <StatTile style={{ flex: 1 }} size="lg" label="Time spent" value={formatDuration(stop.durationSec)} />
             <StatTile style={{ flex: 1 }} size="lg" label="From start" value={formatDistance(stop.distanceFromStartKm)} unit="km" />
           </View>
-          <View style={{ flexDirection: 'row', marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: t.colors.border }}>
+          <View style={{ flexDirection: 'row', marginTop: t.spacing.lg, paddingTop: t.spacing.lg, borderTopWidth: 1, borderTopColor: t.colors.border }}>
             <StatTile style={{ flex: 1 }} label="Arrived" value={formatTime(stop.arrivedAt)} icon="enter-outline" />
             <StatTile style={{ flex: 1 }} label="Departed" value={formatTime(stop.departedAt)} icon="exit-outline" />
             <StatTile style={{ flex: 1 }} label="Remaining" value={formatDistance(remainingKm)} unit="km" icon="flag-outline" />
@@ -153,7 +155,7 @@ export function StopDetailScreen({ navigation, route }: ScreenProps<'StopDetail'
 
         {stop.note ? (
           <Card>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
               <Icon name="document-text-outline" size={18} color="textSecondary" />
               <View style={{ flex: 1 }}>
                 <Text variant="label" color="textSecondary">
@@ -170,7 +172,7 @@ export function StopDetailScreen({ navigation, route }: ScreenProps<'StopDetail'
         {before ? <SegmentCard title="Getting here" segment={before} pace={pace} /> : null}
         {after ? <SegmentCard title="After this stop" segment={after} pace={pace} /> : null}
 
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
           <Button
             label="Previous stop"
             icon="chevron-back"
@@ -189,7 +191,7 @@ export function StopDetailScreen({ navigation, route }: ScreenProps<'StopDetail'
           />
         </View>
         <Button label="View on journey replay" icon="play" variant="outline" full onPress={() => navigation.navigate('JourneyReplay', { activityId })} />
-        <Banner tone="warning" icon="flask-outline" text={SIMULATED_GPS_NOTE} />
+        {activity.simulated ? <Banner tone="warning" icon="flask-outline" text={SIMULATED_GPS_NOTE} /> : null}
       </View>
     </Screen>
   );

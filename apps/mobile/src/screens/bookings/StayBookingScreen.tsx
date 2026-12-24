@@ -115,7 +115,7 @@ export function StayBookingScreen({ route, navigation }: ScreenProps<'BookStay'>
       keyboard
       padded
       footer={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
           <View style={{ flex: 1 }}>
             <Text variant="h3" tabular numberOfLines={1}>
               {datesReady ? formatMoney(total, { currency }) : formatMoney(s.priceFromMinor, { currency: s.currency })}
@@ -134,7 +134,7 @@ export function StayBookingScreen({ route, navigation }: ScreenProps<'BookStay'>
       <Section title="Dates">
         <Card>
           <RangeCalendar checkIn={range.checkIn} checkOut={range.checkOut} minDate={today} maxDate={addDays(today, 365)} onPick={(day) => setRange((r) => pickRangeDay(r, day))} />
-          <View style={{ flexDirection: 'row', gap: 12, marginTop: t.spacing.md }}>
+          <View style={{ flexDirection: 'row', gap: t.spacing.md, marginTop: t.spacing.md }}>
             <View style={{ flex: 1 }}>
               <Text variant="caption" color="textMuted">
                 Check-in · from {s.checkInTime}
@@ -176,7 +176,7 @@ export function StayBookingScreen({ route, navigation }: ScreenProps<'BookStay'>
               {notEnough ? (
                 <Banner
                   tone="warning"
-                  style={{ marginTop: 8 }}
+                  style={{ marginTop: t.spacing.sm }}
                   text={a.roomsLeft === 0 ? 'No rooms are free for these dates. Try other dates.' : `Only ${a.roomsLeft} room${a.roomsLeft === 1 ? ' is' : 's are'} free for these dates. Choose fewer rooms.`}
                 />
               ) : null}

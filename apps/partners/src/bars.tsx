@@ -26,7 +26,7 @@ export function BarList({ rows, color = 's1', ariaLabel }: { rows: BarRow[]; col
             <span className="shrink-0 font-semibold text-ink tabular">{r.display}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-            <div className="h-full rounded-r-[4px]" style={{ width: `${Math.max(0, Math.min(1, r.fraction ?? 0)) * 100}%`, background: `var(--${color})`, minWidth: r.fraction ? 4 : 0 }} />
+            <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(1, r.fraction ?? 0)) * 100}%`, background: color === 's1' ? 'var(--grad)' : `var(--${color})`, minWidth: r.fraction ? 4 : 0 }} />
           </div>
           {r.hint && <div className="text-xs text-ink-3">{r.hint}</div>}
         </li>
@@ -39,7 +39,7 @@ export function Meter({ fraction, label, className }: { fraction: number | null;
   const v = Math.max(0, Math.min(1, fraction ?? 0));
   return (
     <div className={cx('h-2 overflow-hidden rounded-full bg-surface-2', className)} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)}>
-      <div className="h-full rounded-r-[4px] bg-s1" style={{ width: `${v * 100}%`, minWidth: v ? 4 : 0 }} />
+      <div className="h-full rounded-full bg-grad" style={{ width: `${v * 100}%`, minWidth: v ? 4 : 0 }} />
     </div>
   );
 }
@@ -53,10 +53,10 @@ export function Columns({ data, height = 160, ariaLabel }: { data: { key: string
         <div key={d.key} role="listitem" tabIndex={0} aria-label={`${d.long}: ${d.display}`} className="group relative grid justify-items-center gap-1.5 rounded-md outline-offset-2">
           <span className="text-xs font-semibold text-ink tabular">{d.display}</span>
           <div className="flex w-full items-end justify-center border-b border-line" style={{ height }}>
-            <div className="w-full max-w-6 rounded-t-[4px] bg-s1 transition-opacity group-hover:opacity-80" style={{ height: `${(d.value / max) * 100}%`, minHeight: d.value ? 3 : 0 }} />
+            <div className="w-full max-w-7 rounded-t-[6px] bg-[linear-gradient(180deg,#6a5cff,#2f7bff)] transition-opacity group-hover:opacity-80" style={{ height: `${(d.value / max) * 100}%`, minHeight: d.value ? 3 : 0 }} />
           </div>
           <span className="text-xs text-ink-3">{d.label}</span>
-          <span className="pointer-events-none absolute -top-8 z-10 hidden rounded-md border border-line bg-elevated px-2 py-1 text-xs whitespace-nowrap shadow-pop group-hover:block group-focus-visible:block">
+          <span className="pointer-events-none absolute -top-8 z-10 hidden rounded-lg border border-line bg-elevated px-2 py-1 text-xs whitespace-nowrap shadow-pop group-hover:block group-focus-visible:block">
             {d.long}: <strong>{d.display}</strong>
           </span>
         </div>

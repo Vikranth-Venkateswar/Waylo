@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -100,6 +101,7 @@ export function Button({
   };
   const dims = { sm: { h: 34, px: 14, font: 13, icon: 15 }, md: { h: 46, px: 18, font: 15, icon: 18 }, lg: { h: 54, px: 22, font: 16, icon: 20 } }[size];
   const p = palette[variant];
+  const gradient = variant === 'primary' && !disabled;
   return (
     <PressableScale
       onPress={loading ? undefined : onPress}
@@ -111,8 +113,9 @@ export function Button({
           height: dims.h,
           paddingHorizontal: dims.px,
           borderRadius: t.radius.pill,
-          backgroundColor: p.bg,
+          backgroundColor: gradient ? undefined : p.bg,
           borderWidth: p.border ? 1 : 0,
+          overflow: gradient ? 'visible' : undefined,
           borderColor: p.border,
           flexDirection: 'row',
           alignItems: 'center',
@@ -120,15 +123,24 @@ export function Button({
           gap: 8,
           alignSelf: full ? 'stretch' : 'flex-start',
         },
+        gradient ? t.shadow.glow : null,
         style,
       ]}
     >
+      {gradient ? (
+        <LinearGradient
+          colors={t.gradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: t.radius.pill }}
+        />
+      ) : null}
       {loading ? (
         <ActivityIndicator color={p.fg} size="small" />
       ) : (
         <>
           {icon ? <Icon name={icon} size={dims.icon} color={p.fg} /> : null}
-          <Text style={{ fontFamily: t.fonts.bodySemi, fontSize: dims.font, color: p.fg }} numberOfLines={1}>
+          <Text style={{ fontFamily: variant === 'primary' || variant === 'danger' ? t.fonts.bodyBold : t.fonts.bodySemi, fontSize: dims.font, color: p.fg }} numberOfLines={1}>
             {label}
           </Text>
           {iconRight ? <Icon name={iconRight} size={dims.icon} color={p.fg} /> : null}

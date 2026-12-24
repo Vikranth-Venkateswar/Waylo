@@ -100,12 +100,12 @@ export function StopEditorSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title} subtitle={subtitle} scroll>
-      <View style={{ paddingHorizontal: t.spacing.lg, paddingBottom: 8, gap: 14 }}>
+      <View style={{ paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.sm, gap: t.spacing.md }}>
         <View>
-          <Text variant="label" color="textSecondary" style={{ marginBottom: 8 }}>
+          <Text variant="label" color="textSecondary" style={{ marginBottom: t.spacing.sm }}>
             Category
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm }}>
             {STOP_CATEGORIES.map((c) => {
               const active = c === category;
               return (
@@ -122,7 +122,7 @@ export function StopEditorSheet({
                     paddingRight: 12,
                     paddingLeft: 4,
                     height: 40,
-                    borderRadius: 20,
+                    borderRadius: t.radius.pill,
                     backgroundColor: active ? t.colors.accentSoft : t.colors.surfaceAlt,
                     borderWidth: 1.5,
                     borderColor: active ? t.colors.accent : 'transparent',
@@ -184,7 +184,7 @@ const SENSORS: { label: string; unit: string; icon: MciName }[] = [
 ];
 
 /**
- * Sensor tiles in their empty state. The prototype has no sensor connection,
+ * Sensor tiles in their empty state. Sensor pairing is not available yet,
  * so no readings are ever shown or invented.
  */
 export function SensorCard({ type, style }: { type: ActivityType; style?: StyleProp<ViewStyle> }) {
@@ -192,13 +192,15 @@ export function SensorCard({ type, style }: { type: ActivityType; style?: StyleP
   const sensors = SENSORS.map((s) => (s.label === 'Cadence' ? { ...s, unit: type === 'cycling' ? 'rpm' : 'spm', icon: (type === 'cycling' ? 'rotate-right' : 'shoe-print') as MciName } : s));
   return (
     <Card style={style}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <Text variant="title">Sensor data</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.sm, marginBottom: t.spacing.md }}>
+        <Text variant="title" style={{ flexShrink: 1 }} numberOfLines={1}>
+          Sensor data
+        </Text>
         <Badge label="No sensor connected" icon="bluetooth-outline" />
       </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
         {sensors.map((s) => (
-          <View key={s.label} style={{ flex: 1, padding: 12, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, alignItems: 'flex-start', gap: 6 }}>
+          <View key={s.label} style={{ flex: 1, padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceAlt, alignItems: 'flex-start', gap: t.spacing.xs }}>
             <MciIcon name={s.icon} size={18} color="textMuted" />
             <Text variant="stat" color="textMuted">
               –
@@ -209,10 +211,10 @@ export function SensorCard({ type, style }: { type: ActivityType; style?: StyleP
           </View>
         ))}
       </View>
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'flex-start' }}>
+      <View style={{ flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.md, alignItems: 'flex-start' }}>
         <Icon name="information-circle-outline" size={15} color="textMuted" />
         <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
-          Readings appear here once a Bluetooth heart-rate strap, cadence or power sensor is paired. Sensor pairing is not part of this prototype, so no values are shown.
+          Readings appear here once a Bluetooth heart-rate strap, cadence or power sensor is paired. Sensor pairing is not available yet, so no values are shown.
         </Text>
       </View>
     </Card>

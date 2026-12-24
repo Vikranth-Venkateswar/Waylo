@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { ActivityIndicator, FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, Button, Chip, ChipRow, EmptyState, Header, LoadingState, Screen, Text } from '../../components';
 import { isLiveMode } from '../../config/runtime';
@@ -48,7 +48,7 @@ function Row({ entry: e }: { entry: LedgerEntry }) {
           </Text>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
-          <Text variant="label" tabular color={e.amountMinor < 0 ? 'danger' : 'text'}>
+          <Text variant="statSm" tabular color={e.amountMinor < 0 ? 'danger' : 'text'}>
             {formatSignedMoney(e.amountMinor, { currency: e.currency })}
           </Text>
           <Badge label={ledgerBucketLabel(e.bucket)} tone={e.bucket === 'available' ? 'success' : e.bucket === 'pending' ? 'warning' : 'neutral'} />
@@ -109,8 +109,8 @@ export function LedgerScreen() {
               ListEmptyComponent={<EmptyState icon="receipt-outline" title="No transactions yet" message={filter === 'all' ? 'Earnings, refunds and withdrawals appear here as they happen.' : 'Nothing from this source yet.'} />}
               ListFooterComponent={
                 ledger.isFetchingNextPage ? (
-                  <View style={{ padding: t.spacing.lg }}>
-                    <LoadingState />
+                  <View style={{ padding: t.spacing.lg, alignItems: 'center' }}>
+                    <ActivityIndicator color={t.colors.accent} accessibilityLabel="Loading more transactions" />
                   </View>
                 ) : ledger.hasNextPage ? (
                   <Button label="Load more" variant="ghost" onPress={() => void ledger.fetchNextPage()} />

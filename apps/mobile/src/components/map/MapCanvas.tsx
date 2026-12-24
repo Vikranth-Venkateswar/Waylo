@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path, Polygon, Polyline, Rect } from 'react-native-svg';
-import { canUseGoogleMaps, isLiveMode } from '../../config/runtime';
+import { canUseGoogleMaps, canUseMapLibre, isLiveMode } from '../../config/runtime';
 import { EAST_COAST, HIGHWAYS, PLACES, WEST_COAST } from '../../services/mock';
 import { useTheme } from '../../theme';
 import type { LatLng } from '../../types/models';
@@ -15,10 +15,8 @@ import { Text } from '../ui/Text';
 /**
  * Reusable map surface.
  *
- * The prototype renders its own vector "demo basemap" (coastline, arterial
- * roads, town labels) so maps work offline and without any API key. The props
- * below are provider-agnostic: to move to Google Maps / MapLibre later, keep
- * this interface and swap the renderer (see README → Maps).
+ * Screens only use this interface; the renderer behind it is chosen once per
+ * build (see "Provider selection" at the end of this file).
  */
 
 export interface MapRoute {
@@ -96,14 +94,17 @@ function niceStep(span: number): number {
 /**
  * The app-wide map. Screens only ever use this component and its props.
  *
- *  - Google Maps (react-native-maps) when the build has a Google Maps key for
- *    this platform and is not running inside Expo Go.
- *  - Otherwise the built-in vector canvas below, labelled as a demo basemap.
+ *  - MapLibre with OpenFreeMap tiles (and saved offline areas) when the build
+ *    includes its native module: development and production builds.
+ *  - Google Maps (react-native-maps) in an older build that has a Google Maps
+ *    key but not MapLibre.
+ *  - Otherwise (Expo Go) the built-in vector canvas below, labelled as a demo basemap.
  *
  * Recording GPS never depends on which renderer is active.
  */
 export function MapCanvas(props: MapCanvasProps) {
-  return GoogleCanvas ? <GoogleCanvas {...props} /> : <VectorMapCanvas {...props} />;
+  const Native = MapLibreCanvasImpl ?? GoogleCanvas;
+  return Native ? <Native {...props} /> : <VectorMapCanvas {...props} />;
 }
 
 function VectorMapCanvas({
@@ -501,13 +502,41 @@ export function RouteThumb({ coords, color, width = 72, height = 72, strokeWidth
   const first = d.match(/^M([\d.-]+) ([\d.-]+)/);
   const last = d.match(/L([\d.-]+) ([\d.-]+)$/);
   const stroke = color ?? t.colors.accent;
+  // A light map-style backdrop (street grid and two soft roads) so a route never floats on a blank box.
+  // Seeded from the route itself, so the same journey always gets the same backdrop.
+  const backdrop = useMemo(() => {
+    if (bare || width < 120) return null;
+    const seed = coords.length ? Math.round(coords[0].latitude * 1e4) : 1;
+    const step = 46;
+    const grid: string[] = [];
+    for (let x = step; x < width; x += step) grid.push(`M${x} 0L${x} ${height}`);
+    for (let y = step; y < height; y += step) grid.push(`M0 ${y}L${width} ${y}`);
+    const r1 = hash2(seed, 1);
+    const r2 = hash2(seed, 2);
+    const roads = [
+      `M0 ${(height * (0.2 + r1 * 0.5)).toFixed(0)} C${(width * 0.35).toFixed(0)} ${(height * r2).toFixed(0)} ${(width * 0.6).toFixed(0)} ${(height * (1 - r1)).toFixed(0)} ${width} ${(height * (0.3 + r2 * 0.4)).toFixed(0)}`,
+      `M${(width * (0.15 + r2 * 0.6)).toFixed(0)} 0 C${(width * r1).toFixed(0)} ${(height * 0.4).toFixed(0)} ${(width * (1 - r2)).toFixed(0)} ${(height * 0.7).toFixed(0)} ${(width * (0.2 + r1 * 0.6)).toFixed(0)} ${height}`,
+    ];
+    return { grid: grid.join(' '), roads };
+  }, [bare, width, height, coords]);
+  const big = width >= 120;
+  const dot = big ? 6 : 3;
   return (
-    <View style={[{ width, height, borderRadius: radius, backgroundColor: bare ? 'transparent' : t.colors.surfaceAlt, overflow: 'hidden' }, style]}>
+    <View style={[{ width, height, borderRadius: radius, backgroundColor: bare ? 'transparent' : big ? t.colors.mapLand : t.colors.surfaceAlt, overflow: 'hidden' }, style]}>
       <Svg width={width} height={height}>
+        {backdrop ? (
+          <>
+            <Path d={backdrop.grid} stroke={t.colors.mapRoad} strokeWidth={1} strokeOpacity={t.dark ? 0.45 : 0.6} fill="none" />
+            {backdrop.roads.map((r, i) => (
+              <Path key={i} d={r} stroke={i === 0 ? t.colors.mapRoadMajor : t.colors.mapRoad} strokeWidth={i === 0 ? 7 : 5} fill="none" strokeLinecap="round" />
+            ))}
+          </>
+        ) : null}
         {bare ? <Path d={d} stroke="#000000" strokeOpacity={0.35} strokeWidth={strokeWidth + 2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null}
+        {big ? <Path d={d} stroke={t.colors.mapRouteCasing} strokeWidth={strokeWidth + 4} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null}
         <Path d={d} stroke={stroke} strokeWidth={strokeWidth} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-        {first ? <Rect x={Number(first[1]) - 3} y={Number(first[2]) - 3} width={6} height={6} rx={3} fill="#2ED47A" stroke="#FFFFFF" strokeWidth={1} /> : null}
-        {last ? <Rect x={Number(last[1]) - 3} y={Number(last[2]) - 3} width={6} height={6} rx={3} fill="#FF4D5E" stroke="#FFFFFF" strokeWidth={1} /> : null}
+        {first ? <Rect x={Number(first[1]) - dot} y={Number(first[2]) - dot} width={dot * 2} height={dot * 2} rx={dot} fill="#2ED47A" stroke="#FFFFFF" strokeWidth={big ? 2.5 : 1} /> : null}
+        {last ? <Rect x={Number(last[1]) - dot} y={Number(last[2]) - dot} width={dot * 2} height={dot * 2} rx={dot} fill="#FF4D5E" stroke="#FFFFFF" strokeWidth={big ? 2.5 : 1} /> : null}
       </Svg>
     </View>
   );
@@ -529,4 +558,14 @@ function loadGoogleCanvas(): React.ComponentType<MapCanvasProps> | null {
   }
 }
 
-const GoogleCanvas: React.ComponentType<MapCanvasProps> | null = canUseGoogleMaps ? loadGoogleCanvas() : null;
+function loadMapLibreCanvas(): React.ComponentType<MapCanvasProps> | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return (require('./MapLibreCanvas') as typeof import('./MapLibreCanvas')).MapLibreCanvas;
+  } catch {
+    return null;
+  }
+}
+
+const MapLibreCanvasImpl: React.ComponentType<MapCanvasProps> | null = canUseMapLibre ? loadMapLibreCanvas() : null;
+const GoogleCanvas: React.ComponentType<MapCanvasProps> | null = !MapLibreCanvasImpl && canUseGoogleMaps ? loadGoogleCanvas() : null;

@@ -23,6 +23,22 @@ const OUTPUT: Record<string, { format: 'jpeg' | 'png' | 'webp'; contentType: str
 };
 
 /**
+ * Video renditions, largest first. Reels are watched on phones, mostly on
+ * mobile data: 720p for Wi-Fi, 480p by default on cellular. CRF keeps calm
+ * scenes small; the maxrate cap stops shaky riding footage from ballooning.
+ * Average targets: ~1.2 Mbps (720p) and ~0.7 Mbps (480p) including audio.
+ */
+export const VIDEO_LADDER = [
+  { key: 'video720', shortSide: 720, crf: 26, maxKbps: 1500, audioKbps: 96 },
+  { key: 'video480', shortSide: 480, crf: 27, maxKbps: 800, audioKbps: 64 },
+] as const;
+
+/** ffmpeg scale filter that limits the SHORT side (never upscales) and keeps even dimensions. */
+export function scaleShortSide(px: number): string {
+  return `scale='if(gt(iw,ih),-2,min(${px},iw))':'if(gt(iw,ih),min(${px},ih),-2)'`;
+}
+
+/**
  * Turns an uploaded original into what the apps display.
  *
  * Images: auto-rotated, ALL metadata removed (EXIF, GPS position, device
@@ -30,10 +46,12 @@ const OUTPUT: Record<string, { format: 'jpeg' | 'png' | 'webp'; contentType: str
  * object itself is overwritten with a metadata-free copy, so no stored file
  * can leak where a photo was taken.
  *
- * Videos: with an `ffmpeg` binary (PATH or FFMPEG_PATH) a poster frame and a
- * 720p H.264 rendition are produced and the original is re-muxed without
- * metadata. Without ffmpeg the video is marked READY with the original only
- * and the reason is recorded on the row.
+ * Videos: with an `ffmpeg` binary (PATH or FFMPEG_PATH) a poster frame and
+ * two H.264 renditions are produced in one pass: 720p (short side) for Wi-Fi
+ * and 480p for mobile data, both bitrate-capped (see VIDEO_LADDER) and free
+ * of metadata. The original upload is then deleted: nothing plays it, and it
+ * can be several times larger than both renditions together. Without ffmpeg
+ * the video is marked READY with the original only and the reason is recorded.
  */
 @Injectable()
 export class MediaProcessorService {
@@ -135,25 +153,82 @@ export class MediaProcessorService {
       const thumbnailKey = `${base}/poster.jpg`;
       await this.storage.put(thumbnailKey, await readFile(poster), 'image/jpeg');
 
-      const out720 = join(dir, 'v720.mp4');
+      // Both renditions from one decode. The short side is scaled, so portrait reels get 720×1280, not 405×720.
+      const shortSide = Math.min(info.width ?? 720, info.height ?? 720);
+      const rungs = VIDEO_LADDER.filter((r, i) => i === 0 || shortSide > r.shortSide);
+      const outs = rungs.map((r) => ({ ...r, file: join(dir, `${r.key}.mp4`) }));
+      const split = `[0:v]split=${outs.length}${outs.map((_, i) => `[s${i}]`).join('')};` + outs.map((r, i) => `[s${i}]${scaleShortSide(r.shortSide)}[v${i}]`).join(';');
       await run(
         ffmpeg,
-        ['-y', '-i', input, '-vf', "scale=-2:'min(720,ih)'", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-map_metadata', '-1', out720],
+        [
+          '-y',
+          '-i',
+          input,
+          '-filter_complex',
+          split,
+          ...outs.flatMap((r, i) => [
+            '-map',
+            `[v${i}]`,
+            '-map',
+            '0:a?',
+            '-c:v',
+            'libx264',
+            '-preset',
+            'veryfast',
+            '-profile:v',
+            'high',
+            '-crf',
+            String(r.crf),
+            '-maxrate',
+            `${r.maxKbps}k`,
+            '-bufsize',
+            `${r.maxKbps * 2}k`,
+            '-pix_fmt',
+            'yuv420p',
+            '-c:a',
+            'aac',
+            '-b:a',
+            `${r.audioKbps}k`,
+            '-ac',
+            '2',
+            '-movflags',
+            '+faststart',
+            '-map_metadata',
+            '-1',
+            r.file,
+          ]),
+        ],
         { timeout: 900_000, maxBuffer: 16 * 1024 * 1024 },
       );
-      const variants = { video720: `${base}/video720.mp4` };
-      await this.storage.put(variants.video720, await readFile(out720), 'video/mp4');
+      const variants: Record<string, string> = {};
+      let mainBytes = 0;
+      for (const r of outs) {
+        const buf = await readFile(r.file);
+        variants[r.key] = `${base}/${r.key}.mp4`;
+        await this.storage.put(variants[r.key], buf, 'video/mp4');
+        if (r.key === 'video720') mainBytes = buf.length;
+      }
 
-      // Strip location / device metadata from the original without re-encoding it.
-      const clean = join(dir, `clean.${EXTENSIONS[contentType] ?? 'mp4'}`);
-      await run(ffmpeg, ['-y', '-i', input, '-c', 'copy', '-map_metadata', '-1', '-movflags', '+faststart', clean], { timeout: 300_000 });
-      const cleanBuf = await readFile(clean);
-      await this.storage.put(key, cleanBuf, contentType);
+      // Dimensions of what is actually played (upright: ffmpeg applied any rotation flag while encoding).
+      const played = await this.probe(ffmpeg, outs[0].file);
 
+      // The 720p rendition becomes the stored file; the original is removed only after the row points away from it.
       await this.prisma.media.update({
         where: { id },
-        data: { status: 'READY', variants, thumbnailKey, width: info.width ?? null, height: info.height ?? null, durationSec: info.durationSec ?? null, sizeBytes: cleanBuf.length, failureReason: null },
+        data: {
+          status: 'READY',
+          storageKey: variants.video720,
+          contentType: 'video/mp4',
+          variants,
+          thumbnailKey,
+          width: played.width ?? info.width ?? null,
+          height: played.height ?? info.height ?? null,
+          durationSec: played.durationSec ?? info.durationSec ?? null,
+          sizeBytes: mainBytes,
+          failureReason: null,
+        },
       });
+      if (key !== variants.video720) await this.storage.deleteMany([key]);
     } finally {
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);
     }

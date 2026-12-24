@@ -189,7 +189,7 @@ export function NotificationsScreen({ navigation }: ScreenProps<'Notifications'>
             }}
             hitSlop={8}
             accessibilityLabel="Mark all as read"
-            style={{ paddingHorizontal: t.spacing.lg, height: 30, justifyContent: 'center' }}
+            style={{ paddingHorizontal: t.spacing.lg, minHeight: 40, justifyContent: 'center' }}
           >
             <Text variant="label" color="accent">
               Mark all read
@@ -258,7 +258,7 @@ export function NotificationsScreen({ navigation }: ScreenProps<'Notifications'>
                           justifyContent: 'center',
                         }}
                       >
-                        <Icon name={meta.icon} size={11} color="#FFFFFF" />
+                        <Icon name={meta.icon} size={11} color="onPrimary" />
                       </View>
                     </>
                   ) : (
@@ -272,7 +272,16 @@ export function NotificationsScreen({ navigation }: ScreenProps<'Notifications'>
                   {n.type === 'emergency' ? <Badge label="Emergency alert" tone="danger" icon="warning-outline" style={{ marginBottom: 5 }} /> : null}
                   {n.type === 'separation' ? <Badge label={isLiveMode ? 'Safety' : 'Safety · simulated'} tone="warning" icon="warning-outline" style={{ marginBottom: 5 }} /> : null}
                   <Text variant="bodySm" color="text" style={{ lineHeight: 19 }}>
-                    {n.text}{' '}
+                    {n.actor?.name && n.text.startsWith(n.actor.name) ? (
+                      <>
+                        <Text variant="bodySm" style={{ fontFamily: t.fonts.bodyBold, lineHeight: 19 }}>
+                          {n.actor.name}
+                        </Text>
+                        {n.text.slice(n.actor.name.length)}
+                      </>
+                    ) : (
+                      n.text
+                    )}{' '}
                     <Text variant="bodySm" color="textMuted">
                       {timeAgo(n.createdAt)}
                     </Text>
@@ -295,7 +304,7 @@ export function NotificationsScreen({ navigation }: ScreenProps<'Notifications'>
                     <FollowButton user={n.actor} />
                   </View>
                 ) : n.preview ? (
-                  <MediaView media={n.preview} radius={8} showVideoBadge={false} style={{ width: 46, height: 46 }} />
+                  <MediaView media={n.preview} radius={t.radius.xs} showVideoBadge={false} style={{ width: 46, height: 46 }} />
                 ) : null}
                 {!n.read ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.colors.accent, alignSelf: 'center' }} /> : null}
               </PressableScale>

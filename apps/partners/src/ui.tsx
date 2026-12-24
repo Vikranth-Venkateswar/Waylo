@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Check, CircleAlert, CircleCheck, Copy, Info, type LucideIcon, Minus, Search, TriangleAlert, X } from 'lucide-react';
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Check, CircleAlert, CircleCheck, Copy, Info, type LucideIcon, Minus, RotateCw, Search, TriangleAlert, X } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, get, type Page } from './api';
@@ -100,10 +100,10 @@ export function Toasts() {
       {items.map((t) => {
         const Icon = TOAST_ICON[t.kind];
         return (
-          <div key={t.id} className="anim-in pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-elevated p-3.5 pr-2 text-[13.5px] shadow-pop">
+          <div key={t.id} className="anim-in pointer-events-auto flex items-start gap-3 rounded-2xl border border-line bg-elevated p-3.5 pr-2 text-[13.5px] font-medium shadow-pop">
             <Icon aria-hidden className={cx('mt-px size-[18px] shrink-0', t.kind === 'ok' ? 'text-good' : t.kind === 'error' ? 'text-bad' : 'text-accent')} />
             <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">{t.message}</p>
-            <button type="button" className="-my-1 grid size-7 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label="Dismiss" onClick={() => setItems((l) => l.filter((x) => x.id !== t.id))}>
+            <button type="button" className="tap-40 -my-1 grid size-7 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label="Dismiss" onClick={() => setItems((l) => l.filter((x) => x.id !== t.id))}>
               <X className="size-4" aria-hidden />
             </button>
           </div>
@@ -126,12 +126,12 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 
 export function PageHeader({ title, hint, children, back, eyebrow }: { title: ReactNode; hint?: ReactNode; children?: ReactNode; back?: ReactNode; eyebrow?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
+    <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="grid min-w-0 gap-1.5">
         {back}
-        {eyebrow && <div className="text-xs font-semibold tracking-wide text-accent uppercase">{eyebrow}</div>}
-        <h1 className="text-[22px] leading-tight font-semibold [overflow-wrap:anywhere] sm:text-[26px]">{title}</h1>
-        {hint && <div className="max-w-[72ch] text-[14px] text-ink-2">{hint}</div>}
+        {eyebrow && <div className="text-gradient w-fit text-xs font-bold tracking-[0.12em] uppercase">{eyebrow}</div>}
+        <h1 className="text-[26px] leading-[1.15] font-extrabold [overflow-wrap:anywhere] sm:text-[32px]">{title}</h1>
+        {hint && <div className="max-w-[72ch] text-[14.5px] text-ink-2">{hint}</div>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
@@ -142,27 +142,27 @@ export function Card({ title, description, children, actions, className, bodyCla
   return (
     <section className={cx('card', className)} id={id}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
-          <div className="grid min-w-0 gap-0.5">
-            {title && <h2 className="text-[15px] font-semibold">{title}</h2>}
+        <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6">
+          <div className="grid min-w-0 gap-1">
+            {title && <h2 className="text-[16.5px] leading-snug font-bold">{title}</h2>}
             {description && <p className="text-[13px] text-ink-3">{description}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
-      <div className={bodyClass ?? 'p-5'}>{children}</div>
+      <div className={bodyClass ?? 'p-5 sm:p-6'}>{children}</div>
     </section>
   );
 }
 
 export function Stat({ label, value, sub, tone, icon: Icon }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'warn' | 'good'; icon?: LucideIcon }) {
   return (
-    <div className={cx('card h-full p-4', tone === 'warn' && 'border-[color-mix(in_srgb,var(--warn-dot)_45%,var(--line))]')}>
+    <div className={cx('card h-full p-5', tone === 'warn' && '!border-[color-mix(in_srgb,var(--warn-dot)_45%,var(--line))]')}>
       <div className="flex items-center justify-between gap-2">
         <div className="text-[13px] font-medium text-ink-2">{label}</div>
         {Icon && <Icon className={cx('size-4', tone === 'warn' ? 'text-warn' : 'text-ink-3')} aria-hidden />}
       </div>
-      <div className="mt-1.5 text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{value}</div>
+      <div className="figure mt-2 text-[28px] leading-none [overflow-wrap:anywhere]">{value}</div>
       {sub && <div className="mt-1 text-xs text-ink-3">{sub}</div>}
     </div>
   );
@@ -177,7 +177,7 @@ export function Delta({ value, invert, label = 'vs previous period' }: { value: 
   const Icon = flat ? Minus : up ? ArrowUpRight : ArrowDownRight;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 text-xs">
-      <span className={cx('inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-semibold tabular', good === null ? 'bg-surface-2 text-ink-2' : good ? 'bg-good-soft text-good' : 'bg-bad-soft text-bad')}>
+      <span className={cx('inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-semibold tabular', good === null ? 'bg-surface-2 text-ink-2' : good ? 'bg-good-soft text-good' : 'bg-bad-soft text-bad')}>
         <Icon className="size-3.5" aria-hidden />
         <span className="sr-only">{flat ? 'No change' : up ? 'Up' : 'Down'}</span>
         {pct(Math.abs(value))}
@@ -189,30 +189,30 @@ export function Delta({ value, invert, label = 'vs previous period' }: { value: 
 
 export function KpiTile({ label, value, delta, invert, sub, icon: Icon, loading, to }: { label: string; value: ReactNode; delta?: number | null; invert?: boolean; sub?: ReactNode; icon?: LucideIcon; loading?: boolean; to?: string }) {
   const body = (
-    <div className={cx('card h-full p-3.5 sm:p-5', to && 'transition-colors group-hover:border-[color-mix(in_srgb,var(--brand)_45%,var(--line))]')}>
-      <div className="flex items-center justify-between gap-2">
-        <div className="text-[12.5px] font-medium text-ink-2 sm:text-[13px]">{label}</div>
+    <div className={cx('card relative h-full overflow-hidden p-4 sm:p-5', to && 'card-hover group-hover:!border-[color-mix(in_srgb,var(--brand)_35%,var(--line))]')}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="pt-0.5 text-[12.5px] font-semibold text-ink-2 sm:text-[13px]">{label}</div>
         {Icon && (
-          <span className="hidden size-8 sm:grid place-items-center rounded-lg bg-brand-soft text-accent">
-            <Icon className="size-4" aria-hidden />
+          <span className="grad-tile hidden size-10 rounded-xl sm:grid">
+            <Icon className="size-[18px]" aria-hidden />
           </span>
         )}
       </div>
       {loading ? (
         <>
-          <div className="skeleton mt-3 h-7 w-28" />
-          <div className="skeleton mt-2.5 h-4 w-36" />
+          <div className="skeleton mt-3 h-8 w-28" />
+          <div className="skeleton mt-3 h-4 w-36" />
         </>
       ) : (
         <>
-          <div className="mt-2 text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-[26px]">{value}</div>
-          <div className="mt-2 min-h-5">{delta !== undefined ? <Delta value={delta} invert={invert} /> : sub && <span className="text-xs text-ink-3">{sub}</span>}</div>
+          <div className="figure mt-2 text-[24px] leading-[1.1] [overflow-wrap:anywhere] sm:mt-3 sm:text-[30px]">{value}</div>
+          <div className="mt-2.5 min-h-5">{delta !== undefined ? <Delta value={delta} invert={invert} /> : sub && <span className="text-xs text-ink-3">{sub}</span>}</div>
         </>
       )}
     </div>
   );
   return to ? (
-    <Link to={to} className="group block rounded-xl text-inherit no-underline">
+    <Link to={to} className="group block rounded-card text-inherit no-underline">
       {body}
     </Link>
   ) : (
@@ -242,7 +242,7 @@ export const statusWord = (value: string) => WORDS[value] ?? value.replace(/([a-
 export function Badge({ value, tone, label, title }: { value: string; tone?: string; label?: string; title?: string }) {
   const t = tone ?? TONES[value] ?? 'neutral';
   return (
-    <span title={title} className={cx('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', PILL[t])}>
+    <span title={title} className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-none font-semibold whitespace-nowrap', PILL[t])}>
       <span className={cx('size-1.5 rounded-full', DOT[t])} aria-hidden />
       {label ?? statusWord(value)}
     </span>
@@ -298,8 +298,8 @@ export function SkeletonRows({ rows = 4, className }: { rows?: number; className
   return (
     <div className={cx('grid gap-2', className)} aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="card flex items-center gap-4 p-3.5">
-          <Skeleton className="size-11 shrink-0 rounded-lg" />
+        <div key={i} className="card flex items-center gap-4 p-4">
+          <Skeleton className="size-11 shrink-0 rounded-xl" />
           <div className="grid flex-1 gap-2">
             <Skeleton className="h-3.5 w-2/5" />
             <Skeleton className="h-3 w-3/5" />
@@ -313,24 +313,32 @@ export function SkeletonRows({ rows = 4, className }: { rows?: number; className
 
 export function EmptyState({ icon: Icon = Info, title, body, action, compact }: { icon?: LucideIcon; title: ReactNode; body?: ReactNode; action?: ReactNode; compact?: boolean }) {
   return (
-    <div className={cx('grid justify-items-center gap-2 text-center', compact ? 'px-4 py-6' : 'px-6 py-12')}>
-      <span className="grid size-11 place-items-center rounded-xl bg-brand-soft text-accent">
-        <Icon className="size-5" aria-hidden />
+    <div className={cx('grid justify-items-center gap-2 text-center', compact ? 'px-4 py-7' : 'px-6 py-14')}>
+      <span className="relative mb-1">
+        <span className={cx('absolute inset-0 rounded-2xl bg-grad opacity-25 blur-xl', compact && 'hidden')} aria-hidden />
+        <span className={cx('grad-tile relative', compact ? 'size-12 rounded-2xl' : 'size-16 rounded-[22px]')}>
+          <Icon className={compact ? 'size-5' : 'size-7'} aria-hidden />
+        </span>
       </span>
-      <div className="mt-1 text-[15px] font-semibold text-ink">{title}</div>
+      <div className={cx('mt-1 font-display font-bold text-ink', compact ? 'text-[15.5px]' : 'text-[19px]')}>{title}</div>
       {body && <div className="max-w-[52ch] text-[13.5px] text-ink-2">{body}</div>}
-      {action && <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div>}
+      {action && <div className="mt-3 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );
 }
 
-export function ErrorBox({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) {
+export function ErrorBox({ children, onRetry, title }: { children: ReactNode; onRetry?: () => void; title?: ReactNode }) {
   return (
-    <div role="alert" className="flex flex-wrap items-start gap-3 rounded-xl border border-[color-mix(in_srgb,var(--bad)_35%,transparent)] bg-bad-soft px-4 py-3 text-[13.5px] text-ink">
-      <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden />
-      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</div>
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--bad)_28%,transparent)] bg-bad-soft px-4 py-3.5 text-[13.5px] text-ink">
+      <span className="grid size-9 shrink-0 place-items-center self-start rounded-xl bg-surface text-bad shadow-[var(--shadow-sm)]">
+        <CircleAlert className="size-[18px]" aria-hidden />
+      </span>
+      <div className="grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">
+        {title && <div className="font-semibold text-ink">{title}</div>}
+        <div className={title ? 'text-ink-2' : undefined}>{children}</div>
+      </div>
       {onRetry && (
-        <Button small onClick={onRetry}>
+        <Button small onClick={onRetry} icon={RotateCw}>
           Try again
         </Button>
       )}
@@ -348,7 +356,7 @@ export function Callout({ tone = 'info', icon, title, children, className }: { t
   }[tone];
   const ic = { info: 'text-accent', warn: 'text-warn', bad: 'text-bad', good: 'text-good' }[tone];
   return (
-    <div className={cx('flex items-start gap-3 rounded-xl border px-4 py-3 text-[13.5px] text-ink-2', box, className)}>
+    <div className={cx('flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-[13.5px] text-ink-2', box, className)}>
       <Icon className={cx('mt-0.5 size-4 shrink-0', ic)} aria-hidden />
       <div className="min-w-0 flex-1 [overflow-wrap:anywhere] [&_strong]:text-ink">
         {title && <div className="font-semibold text-ink">{title}</div>}
@@ -361,7 +369,7 @@ export function Callout({ tone = 'info', icon, title, children, className }: { t
 /** Loading, error and "load more" states shared by every list. */
 export function ListState({ q, emptyText, empty, count, skeleton }: { q: { isLoading: boolean; error: unknown; hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown; refetch?: () => unknown }; emptyText?: ReactNode; empty?: ReactNode; count: number; skeleton?: ReactNode }) {
   if (q.isLoading) return <>{skeleton ?? <SkeletonRows />}</>;
-  if (q.error) return <ErrorBox onRetry={q.refetch ? () => void q.refetch?.() : undefined}>{errorText(q.error, 'Could not load this list.')}</ErrorBox>;
+  if (q.error) return <ErrorBox title="We couldn't load this list" onRetry={q.refetch ? () => void q.refetch?.() : undefined}>{errorText(q.error, 'Could not load this list.')}</ErrorBox>;
   if (count === 0) return <div className="card">{empty ?? <EmptyState title={emptyText ?? 'Nothing here yet.'} />}</div>;
   if (!q.hasNextPage) return null;
   return (
@@ -375,13 +383,13 @@ export function ListState({ q, emptyText, empty, count, skeleton }: { q: { isLoa
 
 export function QueryState({ q, skeleton }: { q: { isLoading: boolean; error: unknown; refetch?: () => unknown }; skeleton?: ReactNode }) {
   if (q.isLoading) return <>{skeleton ?? <SkeletonRows rows={3} />}</>;
-  if (q.error) return <ErrorBox onRetry={q.refetch ? () => void q.refetch?.() : undefined}>{errorText(q.error, 'Could not load.')}</ErrorBox>;
+  if (q.error) return <ErrorBox title="We couldn't load this" onRetry={q.refetch ? () => void q.refetch?.() : undefined}>{errorText(q.error, 'Could not load.')}</ErrorBox>;
   return null;
 }
 
 /* ───────────── Media and inputs ───────────── */
 
-const THUMB = { sm: 'size-9 rounded-md', md: 'size-11 rounded-lg', lg: 'h-24 w-32 rounded-lg' } as const;
+const THUMB = { sm: 'size-10 rounded-lg', md: 'size-12 rounded-xl', lg: 'h-28 w-36 rounded-xl' } as const;
 export function Thumb({ src, alt = '', size = 'md', className }: { src?: string | null; alt?: string; size?: keyof typeof THUMB; className?: string }) {
   const [broken, setBroken] = useState(false);
   if (!src || broken) return <div className={cx('shrink-0 bg-[linear-gradient(135deg,var(--surface-2),var(--surface-3))]', THUMB[size], className)} aria-hidden="true" />;
@@ -398,8 +406,8 @@ export function Cover({ src, alt = '', className }: { src?: string | null; alt?:
 export function SearchBox({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder: string; className?: string }) {
   return (
     <div className={cx('relative w-full sm:w-72', className)}>
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
-      <input type="search" className="!pl-9" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} maxLength={60} />
+      <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+      <input type="search" className="!pl-10" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} maxLength={60} />
     </div>
   );
 }
@@ -416,7 +424,7 @@ export function Tabs<T extends string>({ value, onChange, tabs, label, className
     onChange(tabs[to]![0]);
   };
   return (
-    <div className={cx('inline-flex max-w-full flex-wrap gap-0.5 rounded-lg bg-surface-2 p-0.5', className)} role="tablist" aria-label={label}>
+    <div className={cx('inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-surface-2 p-1', className)} role="tablist" aria-label={label}>
       {tabs.map(([v, text], i) => (
         <button
           key={v}
@@ -428,7 +436,7 @@ export function Tabs<T extends string>({ value, onChange, tabs, label, className
           tabIndex={value === v ? 0 : -1}
           aria-selected={value === v}
           onKeyDown={(e) => onKey(e, i)}
-          className={cx('inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors', value === v ? 'bg-surface text-ink shadow-[var(--shadow-sm)] ring-1 ring-line' : 'text-ink-2 hover:text-ink')}
+          className={cx('inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-[13px] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow]', value === v ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(11,21,48,0.08),0_4px_12px_-4px_rgba(11,21,48,0.12)] ring-1 ring-line' : 'text-ink-2 hover:bg-surface/60 hover:text-ink')}
           onClick={() => onChange(v)}
         >
           {text}
@@ -499,9 +507,9 @@ export function ChipsInput({ value, onChange, max, maxLen, placeholder, label }:
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label={label}>
           {value.map((v, i) => (
-            <li key={v} className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface-2 py-0.5 pr-1 pl-2.5 text-[13px]">
+            <li key={v} className="inline-flex max-w-full items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--brand)_22%,transparent)] bg-brand-soft py-1 pr-1 pl-3 text-[13px] font-medium text-ink">
               <span className="[overflow-wrap:anywhere]">{v}</span>
-              <button type="button" className="grid size-5 place-items-center rounded-full text-ink-3 hover:bg-bad-soft hover:text-bad" aria-label={`Remove ${v}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>
+              <button type="button" className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-bad-soft hover:text-bad max-md:size-8" aria-label={`Remove ${v}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>
                 <X className="size-3" aria-hidden />
               </button>
             </li>
@@ -590,7 +598,7 @@ export function Menu({ trigger, items, align = 'right', label, triggerClass }: {
         {trigger}
       </button>
       {open && (
-        <div id={id} role="menu" aria-label={label} className={cx('anim-in absolute top-full z-50 mt-1.5 grid min-w-56 gap-0.5 rounded-xl border border-line bg-elevated p-1.5 shadow-pop', align === 'right' ? 'right-0' : 'left-0')}>
+        <div id={id} role="menu" aria-label={label} className={cx('anim-in absolute top-full z-50 mt-2 grid min-w-60 gap-0.5 rounded-2xl border border-line bg-elevated p-1.5 shadow-pop', align === 'right' ? 'right-0' : 'left-0')}>
           {items.map((it, i) => (
             <button
               key={i}
@@ -605,7 +613,7 @@ export function Menu({ trigger, items, align = 'right', label, triggerClass }: {
                 close();
                 it.onSelect();
               }}
-              className={cx('flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none', it.danger ? 'text-bad' : 'text-ink')}
+              className={cx('flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13.5px] hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:ring-2 focus-visible:ring-[var(--brand-ring)] focus-visible:outline-none', it.danger ? 'text-bad' : 'text-ink')}
             >
               {it.icon && <it.icon className={cx('mt-0.5 size-4 shrink-0', it.danger ? 'text-bad' : 'text-ink-3')} aria-hidden />}
               <span className="grid">
@@ -645,9 +653,9 @@ export function Modal({ title, onClose, children, wide, description }: { title: 
         if (e.target === ref.current) onClose();
       }}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
-        <div className="grid gap-0.5">
-          <h2 id={titleId} className="text-base font-semibold">
+      <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-5">
+        <div className="grid gap-1">
+          <h2 id={titleId} className="text-lg leading-snug font-bold">
             {title}
           </h2>
           {description && <p className="text-[13px] text-ink-3">{description}</p>}
@@ -656,7 +664,7 @@ export function Modal({ title, onClose, children, wide, description }: { title: 
           <X className="size-4" aria-hidden />
         </button>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-6">{children}</div>
     </dialog>
   );
 }
@@ -677,7 +685,7 @@ export function Drawer({ title, onClose, children, actions }: { title: ReactNode
       }}
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-5 py-3.5 backdrop-blur">
-        <h2 id={titleId} className="min-w-0 truncate text-base font-semibold">
+        <h2 id={titleId} className="min-w-0 truncate text-lg font-bold">
           {title}
         </h2>
         <div className="flex items-center gap-1">

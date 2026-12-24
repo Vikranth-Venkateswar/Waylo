@@ -161,6 +161,27 @@ export class MediaService {
     return stale.length;
   }
 
+  /**
+   * Frees storage held by uploads that failed processing a while ago (the
+   * original and any partial renditions). Media still attached somewhere is
+   * left alone, so nothing ends up pointing at a missing file.
+   */
+  async cleanupFailed(olderThanMs = STALE_UPLOAD_MS): Promise<number> {
+    const failed = await this.prisma.media.findMany({
+      where: { status: 'FAILED', updatedAt: { lt: new Date(Date.now() - olderThanMs) } },
+      select: ownMediaSelect,
+      take: 200,
+    });
+    let removed = 0;
+    for (const m of failed) {
+      if (await this.inUse(m.id)) continue;
+      await this.storage.deleteMany(this.objectKeys(m));
+      await this.prisma.media.updateMany({ where: { id: m.id, status: 'FAILED' }, data: { status: 'DELETED', deletedAt: new Date(), variants: {}, thumbnailKey: null } });
+      removed++;
+    }
+    return removed;
+  }
+
   @Cron('41 * * * *')
   async cleanupCron(): Promise<void> {
     const [lock] = await this.prisma.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_lock(7310002) AS locked`;
@@ -168,6 +189,8 @@ export class MediaService {
     try {
       const n = await this.cleanupStale();
       if (n) this.logger.log(`Removed ${n} abandoned upload(s)`);
+      const f = await this.cleanupFailed();
+      if (f) this.logger.log(`Removed files of ${f} failed upload(s)`);
     } finally {
       await this.prisma.$queryRaw`SELECT pg_advisory_unlock(7310002)`;
     }

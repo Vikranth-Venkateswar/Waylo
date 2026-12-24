@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { BRAND } from '../../constants/brand';
@@ -9,6 +9,8 @@ import { Icon } from '../ui/Icon';
 import { Text } from '../ui/Text';
 import { SceneImage } from './SceneImage';
 import { VideoPlayback } from './VideoPlayback';
+import { currentConnection } from './videoNetwork';
+import { pickVideoUri } from './videoSource';
 
 interface MediaViewProps {
   /** Missing media (a post whose upload never finished, a locked post) draws an empty surface. */
@@ -29,6 +31,11 @@ const isRemote = (uri: string) => /^https?:\/\//i.test(uri);
 /** Renders any `Media`: bundled illustrated scenes, device / remote photos, and videos (poster frame, or playing). */
 export function MediaView({ media, style, radius = 0, showVideoBadge = true, play, muted, onVideoStart }: MediaViewProps) {
   const t = useTheme();
+  // Chosen once per file, so a network change mid-video does not restart it.
+  const mediaType = media?.type;
+  const fileUri = media?.uri;
+  const lowUri = media?.uriLow;
+  const videoUri = useMemo(() => (mediaType === 'video' ? pickVideoUri({ uri: fileUri, uriLow: lowUri }, currentConnection()) : undefined), [mediaType, fileUri, lowUri]);
   if (!media) {
     return (
       <View style={[{ overflow: 'hidden', borderRadius: radius, backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }, style]}>
@@ -40,7 +47,7 @@ export function MediaView({ media, style, radius = 0, showVideoBadge = true, pla
     <View style={[{ overflow: 'hidden', borderRadius: radius, backgroundColor: t.colors.surfaceAlt }, style]}>
       {media.type === 'video' && media.uri && (play !== undefined || !isRemote(media.uri)) && !(play === undefined && media.posterUri) ? (
         // A playing video, or a just-picked one on this phone (its first frame stands in for a poster).
-        <VideoPlayback uri={media.uri} playing={!!play} muted={muted ?? !play} style={{ width: '100%', height: '100%' }} onStart={onVideoStart} />
+        <VideoPlayback uri={videoUri ?? media.uri} posterUri={media.posterUri} playing={!!play} muted={muted ?? !play} style={{ width: '100%', height: '100%' }} onStart={onVideoStart} />
       ) : media.type === 'video' && media.posterUri ? (
         <Image source={{ uri: media.posterUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
       ) : media.type === 'video' && media.uri ? (

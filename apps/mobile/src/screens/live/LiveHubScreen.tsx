@@ -20,7 +20,7 @@ function SessionRow({ session }: { session: LiveSessionDto }) {
       scaleTo={0.98}
       onPress={() => (session.locked ? toast('This live session is for subscribers only.', 'info') : nav.navigate('LiveViewer', { sessionId: session.id }))}
       accessibilityLabel={`Watch ${host.name} live: ${session.title}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, padding: t.spacing.md, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.dark ? t.colors.border : t.colors.cardBorder, ...(t.dark ? null : t.shadow.card) }}
     >
       <Avatar user={host} size={48} ring="live" />
       <View style={{ flex: 1 }}>

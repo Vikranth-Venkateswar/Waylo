@@ -1,4 +1,5 @@
 import { Bed, ChevronDown, FlaskConical, Mountain, Plus, ShoppingBag } from 'lucide-react';
+import { useId } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cx, Menu } from './ui';
 
@@ -14,9 +15,16 @@ export function TestModeNote() {
 }
 
 export function BrandMark({ className }: { className?: string }) {
+  const id = `wm${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <svg viewBox="0 0 32 32" className={cx('shrink-0', className)} aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#2F7BFF" />
+    <svg viewBox="0 0 32 32" className={cx('shrink-0 drop-shadow-[0_6px_14px_rgba(47,123,255,0.45)]', className)} aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#2F7BFF" />
+          <stop offset="1" stopColor="#6A5CFF" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill={`url(#${id})`} />
       <path d="M7 10l4 13 5-9 5 9 4-13" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

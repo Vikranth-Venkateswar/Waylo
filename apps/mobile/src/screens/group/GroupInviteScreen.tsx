@@ -81,7 +81,7 @@ export function GroupInviteScreen({ route, navigation }: ScreenProps<'GroupInvit
         {/* Link */}
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 40, height: 40, borderRadius: t.radius.sm, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="link" size={20} color="accent" />
             </View>
             <View style={{ flex: 1 }}>

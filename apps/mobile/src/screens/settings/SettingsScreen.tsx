@@ -43,26 +43,33 @@ export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
       <PressableScale
         onPress={() => navigation.navigate('EditProfile')}
         scaleTo={0.985}
+        accessibilityRole="button"
         accessibilityLabel="Edit profile"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 14,
-          padding: t.spacing.lg,
-          borderRadius: t.radius.lg,
-          backgroundColor: t.colors.surface,
-          borderWidth: 1,
-          borderColor: t.colors.border,
-        }}
+        style={[
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: t.spacing.md,
+            padding: t.spacing.lg,
+            borderRadius: t.radius.lg,
+            backgroundColor: t.colors.surface,
+            borderWidth: 1,
+            borderColor: t.dark ? t.colors.border : t.colors.cardBorder,
+          },
+          t.dark ? null : t.shadow.card,
+        ]}
       >
         <Avatar user={me} size={56} />
         <View style={{ flex: 1 }}>
           <UserName user={me} variant="h3" />
           <Text variant="bodySm" color="textSecondary" numberOfLines={1}>
-            @{me.username} · {me.location}
+            @{me.username}
+            {me.location ? ` · ${me.location}` : ''}
           </Text>
         </View>
-        <Icon name="create-outline" size={20} color="textSecondary" />
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="create-outline" size={18} color="accent" />
+        </View>
       </PressableScale>
 
       <SettingsGroup title="Account">
@@ -76,10 +83,12 @@ export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
         <ListRow title="Notifications" icon="notifications-outline" onPress={() => navigation.navigate('NotificationSettings')} />
         <ListRow title="Appearance" icon="color-palette-outline" value={THEME_LABELS[themeMode]} onPress={() => navigation.navigate('Appearance')} />
         <ListRow title="Location & tracking" subtitle="Permissions the app will need" icon="navigate-outline" onPress={() => navigation.navigate('LocationInfo')} />
+        {isLiveMode ? <ListRow title="Offline maps" subtitle="Maps saved for rides with no signal" icon="cloud-download-outline" onPress={() => navigation.navigate('OfflineMaps')} /> : null}
       </SettingsGroup>
 
       <SettingsGroup title="Creator">
-        <ListRow title="Creator hub" subtitle="Monetisation, earnings and withdrawals" icon="wallet-outline" onPress={() => navigation.navigate('CreatorHub')} />      </SettingsGroup>
+        <ListRow title="Creator hub" subtitle="Monetisation, earnings and withdrawals" icon="wallet-outline" onPress={() => navigation.navigate('CreatorHub')} />
+      </SettingsGroup>
 
       {isLiveMode ? (
         <SettingsGroup title="Trips & shopping">
@@ -110,7 +119,7 @@ export function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
         </SettingsGroup>
       )}
 
-      <View style={{ alignItems: 'center', gap: 6, paddingVertical: 8 }}>
+      <View style={{ alignItems: 'center', gap: t.spacing.xs, paddingVertical: t.spacing.sm }}>
         <LogoMark size={36} />
         <Text variant="label">
           {BRAND.name} · v{BRAND.version}

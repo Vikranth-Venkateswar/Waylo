@@ -225,7 +225,7 @@ export function PostDetailScreen({ route, navigation }: ScreenProps<'PostDetail'
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: t.spacing.md, paddingTop: 8 }}>
           <Avatar user={me} size={36} style={{ marginBottom: 4 }} />
-          <View style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, backgroundColor: t.colors.surfaceAlt, paddingHorizontal: 16, justifyContent: 'center' }}>
+          <View style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceAlt, paddingHorizontal: t.spacing.lg, justifyContent: 'center' }}>
             <TextInput
               ref={input}
               value={text}
@@ -235,7 +235,7 @@ export function PostDetailScreen({ route, navigation }: ScreenProps<'PostDetail'
               placeholderTextColor={t.colors.textMuted}
               selectionColor={t.colors.accent}
               multiline
-              style={{ color: t.colors.text, fontFamily: t.fonts.body, fontSize: 15, paddingVertical: 10 }}
+              style={{ color: t.colors.text, fontFamily: t.typography.body.fontFamily, fontSize: t.typography.body.fontSize, paddingVertical: 10 }}
               accessibilityLabel="Write a comment"
             />
           </View>
@@ -244,9 +244,10 @@ export function PostDetailScreen({ route, navigation }: ScreenProps<'PostDetail'
             disabled={!canSend}
             haptic
             accessibilityLabel="Post comment"
-            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' }}
+            accessibilityState={{ disabled: !canSend }}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: canSend ? t.colors.primary : t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Icon name="arrow-up" size={20} color={t.colors.onPrimary} />
+            <Icon name="arrow-up" size={20} color={canSend ? t.colors.onPrimary : t.colors.textMuted} />
           </PressableScale>
         </View>
       </View>
