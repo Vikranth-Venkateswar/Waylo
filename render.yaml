@@ -72,6 +72,10 @@ services:
         sync: false
       - key: BUNNY_STREAM_CDN_HOST
         sync: false              # e.g. vz-1234abcd-567.b-cdn.net
+      - key: BUNNY_BILLING_API_KEY
+        sync: false              # optional read-only scoped key (Billing.Read, VideoLibrary.Read) for the admin Costs page
+      - key: COSTS_MONTHLY_BUDGET_USD
+        value: "5"               # media hosting budget; admins alerted at 50/75/90/100 %
       - key: GOOGLE_MAPS_SERVER_KEY
         sync: false              # optional
       - key: GOOGLE_MAPS_DAILY_REQUEST_CAP

@@ -486,7 +486,9 @@ export type NotificationTarget =
   | { kind: 'booking'; bookingId: ID }
   | { kind: 'gearOrder'; orderId: ID }
   /** My bookings, on one of its tabs (when a booking or order notification carries no id). */
-  | { kind: 'myBookings'; tab: 'upcoming' | 'orders' };
+  | { kind: 'myBookings'; tab: 'upcoming' | 'orders' }
+  /** Informational only (e.g. cost alerts for administrators): tapping opens nothing. */
+  | { kind: 'system' };
 
 export interface AppNotification {
   id: ID;

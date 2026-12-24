@@ -83,6 +83,8 @@ These are accepted by the configuration but **no code sends SMS yet**. Sign-in i
 | `BUNNY_STREAM_LIBRARY_ID` | Bunny Stream video library id. With all three Bunny values set, public videos are encoded and delivered by Bunny (adaptive HLS); without them, or if Bunny fails, the server encodes them itself | Optional | unset | Bunny dashboard → Stream → your library → API | No |
 | `BUNNY_STREAM_API_KEY` | That library's API key (not the account API key) | Optional | unset | Same page | **Yes** |
 | `BUNNY_STREAM_CDN_HOST` | That library's CDN hostname, without `https://` (e.g. `vz-1234abcd-567.b-cdn.net`) | Optional | unset | Same page ("CDN hostname") | No |
+| `BUNNY_BILLING_API_KEY` | Read-only Bunny key used only by the admin Costs page to show Bunny's actual bill for the month. Without it the page estimates. Create it as a scoped key with only `Billing.Read` and `VideoLibrary.Read` | Optional | unset | Bunny → Account → Scoped API keys | **Yes** |
+| `COSTS_MONTHLY_BUDGET_USD` | Monthly budget for media hosting (Cloudflare R2 + Bunny) in US dollars. Admins get a notification when spending reaches 50, 75, 90 and 100 % of it (once each per month). `0` turns the alerts off | Optional | 5 | You choose | No |
 | `FFMPEG_PATH` | Location of the `ffmpeg` program if it is not on the system path. Read directly by the media processor, not through `env.ts` | Optional | `ffmpeg` | Install ffmpeg | No |
 
 If the `S3_*` block is empty locally, the API tries to reach real AWS and uploads fail.

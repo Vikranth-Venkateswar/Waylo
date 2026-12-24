@@ -57,6 +57,7 @@ describe('Admin API (e2e)', () => {
       ['post', `/reports/${MISSING}/dismiss`, 'mod'],
       ['get', '/analytics/overview', 'mod'],
       ['get', '/system/health', 'mod'],
+      ['get', '/costs', 'admin'],
       ['get', '/audit-logs', 'admin'],
       ['get', '/sponsors', 'admin'],
       ['post', '/sponsors', 'admin'],
@@ -110,7 +111,7 @@ describe('Admin API (e2e)', () => {
       }
       const tested = ROUTES.map(([m, p]) => `${m} ${p.replaceAll(MISSING, ':id').replace('/content/posts', '/content/:kind')}`);
       expect(declared.sort()).toEqual(tested.sort());
-      expect(declared.length).toBe(49);
+      expect(declared.length).toBe(50);
     });
 
     it('rejects anonymous callers on every route (401)', async () => {

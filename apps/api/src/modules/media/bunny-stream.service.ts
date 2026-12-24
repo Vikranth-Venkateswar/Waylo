@@ -115,6 +115,40 @@ export class BunnyStreamService {
     return (await res.json()) as BunnyVideo;
   }
 
+  /* ───────────── Usage and billing (admin Costs page) ───────────── */
+
+  /** A read-only account key (BUNNY_BILLING_API_KEY) is set: Bunny's own bill can be shown. */
+  get billingConnected(): boolean {
+    return !!env.BUNNY_BILLING_API_KEY;
+  }
+
+  private async account<T>(path: string): Promise<T> {
+    const res = await fetch(`https://api.bunny.net${path}`, { headers: { AccessKey: env.BUNNY_BILLING_API_KEY ?? '', accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) throw new BunnyError(`Bunny account API ${path.split('?')[0]} failed (${res.status})`, res.status);
+    return (await res.json()) as T;
+  }
+
+  /** This month's charges for the whole Bunny account, in US dollars, and its balance. */
+  async billing(): Promise<{ thisMonthChargesUsd: number; balanceUsd: number; bandwidthBytesThisMonth: number | null }> {
+    const b = await this.account<{ ThisMonthCharges?: number; Balance?: number; MonthlyBandwidthUsed?: number }>('/billing');
+    return { thisMonthChargesUsd: b.ThisMonthCharges ?? 0, balanceUsd: b.Balance ?? 0, bandwidthBytesThisMonth: b.MonthlyBandwidthUsed ?? null };
+  }
+
+  /** The video library's storage (total) and traffic (this month), as Bunny reports them. */
+  async libraryUsage(): Promise<{ storageBytes: number | null; trafficBytesThisMonth: number | null; videoCount: number | null }> {
+    const l = await this.account<{ StorageUsage?: number; TrafficUsage?: number; VideoCount?: number }>(`/videolibrary/${encodeURIComponent(env.BUNNY_STREAM_LIBRARY_ID ?? '')}`);
+    return { storageBytes: l.StorageUsage ?? null, trafficBytesThisMonth: l.TrafficUsage ?? null, videoCount: l.VideoCount ?? null };
+  }
+
+  /** Video views in the library between two dates (library key; views only, Bunny's API reports no bytes here). */
+  async libraryViews(from: Date, to: Date): Promise<number> {
+    const q = new URLSearchParams({ dateFrom: from.toISOString(), dateTo: to.toISOString() });
+    const res = await fetch(`${this.url().replace(/\/videos$/, '')}/statistics?${q}`, { headers: this.headers(), signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) throw new BunnyError(`library statistics failed (${res.status})`, res.status);
+    const s = (await res.json()) as { viewsChart?: Record<string, number> };
+    return Object.values(s.viewsChart ?? {}).reduce((a, b) => a + (Number(b) || 0), 0);
+  }
+
   /** Best effort: a video that is already gone counts as deleted. Never throws. */
   async deleteVideo(guid: string): Promise<boolean> {
     if (!env.BUNNY_STREAM_LIBRARY_ID || !env.BUNNY_STREAM_API_KEY) return false;

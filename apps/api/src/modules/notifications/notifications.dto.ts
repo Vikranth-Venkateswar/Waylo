@@ -25,7 +25,9 @@ export type NotificationTargetDto =
   | { kind: 'chat'; conversationId: string }
   | { kind: 'booking' | 'partnerBooking'; id: string; bookingId: string }
   | { kind: 'gearOrder' | 'partnerOrder'; id: string; orderId: string }
-  | { kind: 'messageRequests' };
+  | { kind: 'messageRequests' }
+  /** Informational (e.g. cost alerts for administrators): opens nothing. */
+  | { kind: 'system' };
 
 /** Matches the mobile app's `AppNotification` model. */
 export interface NotificationDto {
@@ -61,6 +63,8 @@ export function toTarget(kind: string, id: string | null): NotificationTargetDto
     case 'gearOrder':
     case 'partnerOrder':
       return { kind, id: v, orderId: v };
+    case 'system':
+      return { kind: 'system' };
     default:
       return { kind: 'messageRequests' };
   }

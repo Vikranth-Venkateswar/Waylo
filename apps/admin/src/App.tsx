@@ -6,6 +6,7 @@ import { AdsPage } from './pages/Ads';
 import { AuditLogPage } from './pages/AuditLog';
 import { CampaignsPage } from './pages/Campaigns';
 import { ContentPage } from './pages/Content';
+import { CostsPage } from './pages/Costs';
 import { MarketplacePage } from './pages/Marketplace';
 import { CreatorsPage } from './pages/monetisation/Creators';
 import { LivePage } from './pages/monetisation/Live';
@@ -25,6 +26,7 @@ import { Badge, Button, Field, Toasts } from './ui';
 const NAV: { to: string; label: string; adminOnly?: boolean; group: string }[] = [
   { to: '/', label: 'Overview', group: 'Platform' },
   { to: '/users', label: 'Users', group: 'Platform' },
+  { to: '/costs', label: 'Costs', adminOnly: true, group: 'Platform' },
   { to: '/reports', label: 'Reports', group: 'Moderation' },
   { to: '/content', label: 'Content', group: 'Moderation' },
   { to: '/marketplace', label: 'Marketplace listings', group: 'Moderation' },
@@ -118,6 +120,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<OverviewPage />} />
           <Route path="/users" element={<UsersPage isAdmin={isAdmin} />} />
+          {isAdmin && <Route path="/costs" element={<CostsPage />} />}
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/content" element={<ContentPage />} />
           <Route path="/marketplace" element={<MarketplacePage />} />

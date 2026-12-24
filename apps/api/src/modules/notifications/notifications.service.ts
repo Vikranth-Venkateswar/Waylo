@@ -13,7 +13,7 @@ export interface NotifyInput {
   /** Text shown after the actor's name, e.g. "liked your post". */
   text: string;
   /** Where tapping the notification goes. */
-  target: { kind: 'post' | 'user' | 'group' | 'groupMap' | 'activity' | 'chat' | 'messageRequests' | 'live' | 'subscriptions' | 'wallet' | 'booking' | 'gearOrder' | 'partnerBooking' | 'partnerOrder'; id?: string };
+  target: { kind: 'post' | 'user' | 'group' | 'groupMap' | 'activity' | 'chat' | 'messageRequests' | 'live' | 'subscriptions' | 'wallet' | 'booking' | 'gearOrder' | 'partnerBooking' | 'partnerOrder' | 'system'; id?: string };
   previewMediaId?: string;
   data?: Record<string, unknown>;
   /**

@@ -7,6 +7,7 @@ import { Roles } from '../../common/auth/roles.js';
 import { apiToEnum, uuidSchema } from '../../common/http/schemas.js';
 import type { UserRole } from '../../generated/prisma/client.js';
 import { AdminContentService, type ContentKind } from './admin-content.service.js';
+import { AdminCostsService } from './admin-costs.service.js';
 import { AdminInsightsService } from './admin-insights.service.js';
 import { AdminReportsService } from './admin-reports.service.js';
 import { AdminUsersService } from './admin-users.service.js';
@@ -42,6 +43,7 @@ export class AdminController {
     private readonly reports: AdminReportsService,
     private readonly insights: AdminInsightsService,
     private readonly audit: AuditService,
+    private readonly costsService: AdminCostsService,
   ) {}
 
   /** Who is signed in to the dashboard, and what they may do. */
@@ -163,6 +165,13 @@ export class AdminController {
   @Get('system/health')
   health() {
     return this.insights.health();
+  }
+
+  /** Media hosting costs (R2 + Bunny) against the monthly budget. */
+  @Roles('ADMIN')
+  @Get('costs')
+  costs() {
+    return this.costsService.summary();
   }
 
   @Roles('ADMIN')

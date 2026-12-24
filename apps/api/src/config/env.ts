@@ -75,6 +75,12 @@ export const envSchema = z.object({
   BUNNY_STREAM_API_KEY: optionalString,
   /** The library's CDN hostname, e.g. vz-1234abcd-567.b-cdn.net (no https://). */
   BUNNY_STREAM_CDN_HOST: optionalString,
+  /** Optional read-only scoped account key (Billing.Read + VideoLibrary.Read) for the admin Costs page. */
+  BUNNY_BILLING_API_KEY: optionalString,
+
+  // ── Cost monitoring (admin Costs page + alerts) ──
+  /** Monthly budget for media hosting (R2 + Bunny), in US dollars. Admins are alerted at 50/75/90/100 %. 0 turns alerts off. */
+  COSTS_MONTHLY_BUDGET_USD: z.coerce.number().min(0).default(5),
 
   // ── Google Maps Platform (server-side key: Geocoding, Directions, Roads, Elevation) ──
   GOOGLE_MAPS_SERVER_KEY: optionalString,

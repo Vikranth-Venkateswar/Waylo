@@ -263,9 +263,19 @@ Private messages are not browsable by staff.
 | --- | --- | --- |
 | M | `GET /admin/analytics/overview?days=30` | Users, activity, posts, groups, open reports, ad totals, daily sign-ups and activities (1–365 days) |
 | M | `GET /admin/system/health` | Database, Redis, storage, media queue, Google Maps usage against the daily cap, which integrations are configured (true / false only, never a credential) |
+| A | `GET /admin/costs` | Media hosting cost this month against the budget: one line per service (actual from Bunny's bill when `BUNNY_BILLING_API_KEY` is set, otherwise an estimate from stored bytes), projection to month end, stored files by host and type, Bunny charges / balance / delivered traffic / views, and which budget alerts were sent. Amounts in US dollars. Bunny errors are reported as text without any key |
 | A | `GET /admin/audit-logs?actorId=&action=&targetType=&targetId=` | `action` matches by prefix, e.g. `campaign.` |
 
 Audit actions: `user.suspend` `user.unsuspend` `user.sign_out` `user.role` `user.verify` `user.unverify` `user.delete` `user.purge` · `post|comment|story|group|community.remove` / `.restore` · `report.review` `report.action` `report.dismiss` · `sponsor.create|update|archive|delete` · `campaign.create|update|status|delete` · `ad.create|update|approve|pause|reject|delete` · `sponsored_event.create|update|publish|unpublish|delete`.
+
+### Costs and budget alerts
+
+The dashboard's **Costs** page (administrators only) reads `GET /admin/costs`.
+
+- **Budget:** `COSTS_MONTHLY_BUDGET_USD` (default 5; 0 turns alerts off).
+- **Estimates:** Cloudflare R2 at $0.015 per GB-month above the 10 GB free allowance, and Bunny storage at $0.02 per GB-month with Bunny's $1 monthly minimum. The rates are in `src/modules/admin/costs.ts`. Bunny delivery is not in the estimate.
+- **Actual Bunny bill:** set `BUNNY_BILLING_API_KEY` to a Bunny scoped API key with read-only `Billing.Read` and `VideoLibrary.Read` access. Without it, the page shows estimates only.
+- **Alerts:** once an hour (`AdminCostsService.alertCron`, single instance through an advisory lock), when month-to-date cost crosses 50, 75, 90 or 100% of the budget, every active administrator gets a `system` notification. It is sent once per threshold per month, and only for the highest new one. At 90% and above it ignores notification preferences.
 
 ### Making the first administrator
 
@@ -288,10 +298,11 @@ Creates an administrator, a moderator, five demo members, follows, six simulated
 
 | File | Tests | Covers |
 | --- | --- | --- |
-| `test/media-bunny.e2e-spec.ts` | 5 | Bunny Stream hand-off, finishing, fallback to local encoding (refused upload, encoding error), subscribers-only videos kept private, deletion and account purge (fake Bunny API) |
+| `test/admin-costs.e2e-spec.ts` | 4 | Costs summary admin-only, Bunny bill / usage / views with a fake Bunny API, budget alerts sent once per threshold to administrators only, wrong billing key reported without leaking it |
+| `test/media-bunny.e2e-spec.ts` | 6 | Bunny Stream hand-off, finishing, fallback to local encoding (refused upload, encoding error), subscribers-only videos kept private, deletion and account purge (fake Bunny API) |
 | `test/media.e2e-spec.ts` | 13 | Real uploads to local S3, EXIF/GPS stripping, orientation, type / size / content checks, corrupt files, video without ffmpeg, ownership, delete / in-use, stale clean-up, failed-upload clean-up, account purge |
 | `test/ads.e2e-spec.ts` | 20 | Placement validation, labelling, eligibility by status / dates / sponsor / cap, interest targeting, weighting, impression and click de-duplication and daily roll-up, sponsored events, challenge progress, leaderboard |
 | `test/moderation.e2e-spec.ts` | 8 | Filing, de-duplication, every target type, message privacy, validation, own-report listing |
-| `test/admin.e2e-spec.ts` | 25 | 401 / 403 on all 49 admin routes, moderator limits, suspension blocking sign-in and API access, roles, deletion and purge, content removal, reports queue, sponsor / campaign / ad / event management, reporting, analytics, health, audit log |
+| `test/admin.e2e-spec.ts` | 25 | 401 / 403 on all 50 admin routes, moderator limits, suspension blocking sign-in and API access, roles, deletion and purge, content removal, reports queue, sponsor / campaign / ad / event management, reporting, analytics, health, audit log |
 
 Run one: `npx vitest run --config ./vitest.config.e2e.ts test/admin.e2e-spec.ts`.

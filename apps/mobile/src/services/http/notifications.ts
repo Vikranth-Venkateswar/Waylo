@@ -67,6 +67,7 @@ const TARGET_ID: Record<NotificationTarget['kind'], string | null> = {
   booking: 'bookingId',
   gearOrder: 'orderId',
   myBookings: 'tab',
+  system: null,
 };
 
 /**
