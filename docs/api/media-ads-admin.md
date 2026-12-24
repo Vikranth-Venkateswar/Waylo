@@ -80,6 +80,23 @@ Video transcoding uses the `ffmpeg` program if it is on the server's `PATH` (or 
 
 Processing runs on the `media-processing` BullMQ queue (3 attempts, exponential back-off).
 
+### Video hosting on Bunny Stream (optional)
+
+With `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY` and `BUNNY_STREAM_CDN_HOST` all set, public videos are hosted on Bunny Stream instead of being encoded on our server:
+
+1. The phone uploads to our storage exactly as above (the Bunny key never leaves the server).
+2. On `complete`, the server creates a Bunny video and streams the file to it (not held in memory). The media stays `processing`.
+3. Every 20 seconds the server asks Bunny about videos it is encoding (`MediaQueue.checkBunny`). When one is finished the media becomes `ready`, `uri` is Bunny's adaptive HLS playlist (`https://<cdn host>/<video id>/playlist.m3u8`), `thumbnailUri` its thumbnail, and our stored original is deleted.
+4. If Bunny refuses the upload (wrong key, trial ended, account paused), reports an encoding error, or has not finished after 20 minutes, its copy is deleted and the video is encoded on our server as described above. Nothing is lost.
+
+Subscribers-only videos (purpose `exclusive`) are never sent to Bunny, because its links are public; they stay private objects with expiring links. For the same reason a video already published on Bunny cannot be moved into a subscribers-only post (409 `video_published_publicly`). Deleting media, the failed-upload clean-up and account erasure also delete the Bunny copy. The Bunny video id is kept in the media row's `variants.bunnyVideo`.
+
+Library settings to choose in the Bunny dashboard (they decide the bill):
+- Encoding: enable only 360p, 480p and 720p (no 1080p or higher). Keep "Keep original files" off.
+- Storage replication: the main region only (each extra region is charged again).
+- CDN token authentication: off (public posts; the API never hands out links to private videos).
+- Pricing tier of the library's CDN: check that viewers in India are served at the expected price before switching to the cheaper "Volume" network.
+
 ### Housekeeping
 
 - Uploads that were started but never completed are removed after 24 hours (hourly job).
@@ -271,6 +288,7 @@ Creates an administrator, a moderator, five demo members, follows, six simulated
 
 | File | Tests | Covers |
 | --- | --- | --- |
+| `test/media-bunny.e2e-spec.ts` | 5 | Bunny Stream hand-off, finishing, fallback to local encoding (refused upload, encoding error), subscribers-only videos kept private, deletion and account purge (fake Bunny API) |
 | `test/media.e2e-spec.ts` | 13 | Real uploads to local S3, EXIF/GPS stripping, orientation, type / size / content checks, corrupt files, video without ffmpeg, ownership, delete / in-use, stale clean-up, failed-upload clean-up, account purge |
 | `test/ads.e2e-spec.ts` | 20 | Placement validation, labelling, eligibility by status / dates / sponsor / cap, interest targeting, weighting, impression and click de-duplication and daily roll-up, sponsored events, challenge progress, leaderboard |
 | `test/moderation.e2e-spec.ts` | 8 | Filing, de-duplication, every target type, message privacy, validation, own-report listing |

@@ -6,6 +6,8 @@
  * 480p file in `uriLow`. On Wi-Fi or Ethernet the 720p file plays; on mobile
  * data, or while the connection type is not known yet, the 480p one does,
  * which roughly halves the data a reel costs the rider (and the server).
+ * Videos hosted on Bunny Stream arrive as one adaptive HLS link in `uri`
+ * (no `uriLow`): the player itself picks the quality the connection allows.
  */
 export type ConnectionKind = 'WIFI' | 'ETHERNET' | 'CELLULAR' | 'UNKNOWN' | (string & {});
 

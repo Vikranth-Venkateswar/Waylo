@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { bunnyVideoId, storageKeysOfVariants } from '../media/bunny-stream.service.js';
 import { ACCOUNT_DELETION_GRACE_DAYS } from './auth.service.js';
 
 /**
@@ -57,8 +58,9 @@ export class AccountPurgeService {
    */
   async purge(userId: string): Promise<'deleted' | 'anonymised'> {
     const keys = await this.prisma.media.findMany({ where: { ownerId: userId }, select: { storageKey: true, thumbnailKey: true, variants: true } });
-    const objectKeys = keys.flatMap((m) => [m.storageKey, m.thumbnailKey, ...Object.values((m.variants ?? {}) as Record<string, string>)]).filter((k): k is string => !!k);
-    await this.events.emitAsync('account.purging', { userId, objectKeys });
+    const objectKeys = keys.flatMap((m) => [m.storageKey, m.thumbnailKey, ...storageKeysOfVariants(m.variants)]).filter((k): k is string => !!k);
+    const bunnyVideos = keys.map((m) => bunnyVideoId(m.variants)).filter((g): g is string => !!g);
+    await this.events.emitAsync('account.purging', { userId, objectKeys, bunnyVideos });
     try {
       await this.prisma.user.delete({ where: { id: userId } });
       return 'deleted';

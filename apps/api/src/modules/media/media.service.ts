@@ -6,6 +6,7 @@ import { type MediaDto, mediaSelect, toMediaDto } from '../../common/dto/shared.
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
+import { BunnyStreamService, bunnyVideoId, storageKeysOfVariants } from './bunny-stream.service.js';
 import { MediaQueue } from './media.queue.js';
 import type { CreateUploadInput } from './media.schemas.js';
 import { ALLOWED_CONTENT_TYPES, classOf, EXTENSIONS, sniff, SNIFF_BYTES } from './media.signature.js';
@@ -52,6 +53,7 @@ export class MediaService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly queue: MediaQueue,
+    private readonly bunny: BunnyStreamService,
   ) {}
 
   private async toDto(row: OwnMediaRow): Promise<OwnMediaDto> {
@@ -145,6 +147,8 @@ export class MediaService {
     const media = await this.own(userId, mediaId);
     if (await this.inUse(mediaId)) throw new ConflictException({ statusCode: 409, error: 'Conflict', code: 'media_in_use', message: 'This media is still in use. Remove it from where it is used first.' });
     await this.storage.deleteMany(this.objectKeys(media));
+    const guid = bunnyVideoId(media.variants);
+    if (guid) await this.bunny.deleteVideo(guid);
     await this.prisma.media.update({ where: { id: mediaId }, data: { status: 'DELETED', deletedAt: new Date(), variants: {}, thumbnailKey: null } });
   }
 
@@ -176,6 +180,8 @@ export class MediaService {
     for (const m of failed) {
       if (await this.inUse(m.id)) continue;
       await this.storage.deleteMany(this.objectKeys(m));
+      const guid = bunnyVideoId(m.variants);
+      if (guid) await this.bunny.deleteVideo(guid);
       await this.prisma.media.updateMany({ where: { id: m.id, status: 'FAILED' }, data: { status: 'DELETED', deletedAt: new Date(), variants: {}, thumbnailKey: null } });
       removed++;
     }
@@ -198,8 +204,9 @@ export class MediaService {
 
   /** An account is being erased: remove every file it owns from storage. */
   @OnEvent('account.purging', { suppressErrors: false })
-  async onAccountPurging(event: { userId: string; objectKeys?: string[] }): Promise<void> {
+  async onAccountPurging(event: { userId: string; objectKeys?: string[]; bunnyVideos?: string[] }): Promise<void> {
     await this.storage.deleteMany(event.objectKeys ?? []);
+    for (const guid of event.bunnyVideos ?? []) await this.bunny.deleteVideo(guid);
     // Also sweep the user's prefix for anything not recorded on a row (partial uploads, old renditions).
     await this.storage.deletePrefix(`u/${event.userId}/`);
     await this.storage.deletePrefix(`${PRIVATE_PREFIX}${event.userId}/`);
@@ -225,6 +232,10 @@ export class MediaService {
           message: toPrivate ? 'Upload media for subscribers-only posts with purpose "exclusive", or wait until processing has finished' : 'This media is still being processed. Try again in a moment.',
         });
       }
+      if (toPrivate && bunnyVideoId(m.variants)) {
+        // Bunny's links are public and cannot be moved behind the paywall.
+        throw new ConflictException({ statusCode: 409, error: 'Conflict', code: 'video_published_publicly', message: 'This video was published publicly and cannot be made subscribers-only. Upload it again for the subscribers-only post.' });
+      }
       const variants = (m.variants ?? {}) as Record<string, string>;
       const oldKeys = this.objectKeys(m);
       for (const key of oldKeys) await this.storage.copy(key, rekey(key, toPrivate));
@@ -242,7 +253,7 @@ export class MediaService {
   }
 
   private objectKeys(m: OwnMediaRow): string[] {
-    return [m.storageKey, m.thumbnailKey, ...Object.values((m.variants ?? {}) as Record<string, string>)].filter((k): k is string => typeof k === 'string' && k.length > 0);
+    return [m.storageKey, m.thumbnailKey, ...storageKeysOfVariants(m.variants)].filter((k): k is string => typeof k === 'string' && k.length > 0);
   }
 
   private async own(userId: string, mediaId: string): Promise<OwnMediaRow> {

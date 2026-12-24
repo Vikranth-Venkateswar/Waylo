@@ -80,6 +80,9 @@ These are accepted by the configuration but **no code sends SMS yet**. Sign-in i
 | `MEDIA_MAX_IMAGE_BYTES` | Largest image accepted | Optional | 15 MB | You choose | No |
 | `MEDIA_MAX_VIDEO_BYTES` | Largest video accepted | Optional | 250 MB | You choose | No |
 | `MEDIA_MAX_VIDEO_SECONDS` | Longest video accepted, in seconds; longer uploads fail processing | Optional | 60 | You choose | No |
+| `BUNNY_STREAM_LIBRARY_ID` | Bunny Stream video library id. With all three Bunny values set, public videos are encoded and delivered by Bunny (adaptive HLS); without them, or if Bunny fails, the server encodes them itself | Optional | unset | Bunny dashboard → Stream → your library → API | No |
+| `BUNNY_STREAM_API_KEY` | That library's API key (not the account API key) | Optional | unset | Same page | **Yes** |
+| `BUNNY_STREAM_CDN_HOST` | That library's CDN hostname, without `https://` (e.g. `vz-1234abcd-567.b-cdn.net`) | Optional | unset | Same page ("CDN hostname") | No |
 | `FFMPEG_PATH` | Location of the `ffmpeg` program if it is not on the system path. Read directly by the media processor, not through `env.ts` | Optional | `ffmpeg` | Install ffmpeg | No |
 
 If the `S3_*` block is empty locally, the API tries to reach real AWS and uploads fail.

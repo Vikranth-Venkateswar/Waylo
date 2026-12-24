@@ -66,6 +66,12 @@ services:
         sync: false
       - key: MEDIA_CDN_URL
         sync: false              # REQUIRED for photos to display: the public bucket URL (R2: https://pub-<id>.r2.dev)
+      - key: BUNNY_STREAM_LIBRARY_ID
+        sync: false              # optional: Bunny Stream video hosting (all three set = on)
+      - key: BUNNY_STREAM_API_KEY
+        sync: false
+      - key: BUNNY_STREAM_CDN_HOST
+        sync: false              # e.g. vz-1234abcd-567.b-cdn.net
       - key: GOOGLE_MAPS_SERVER_KEY
         sync: false              # optional
       - key: GOOGLE_MAPS_DAILY_REQUEST_CAP

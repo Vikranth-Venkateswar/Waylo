@@ -1,5 +1,6 @@
 import { env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
+import { BUNNY_VARIANT, bunnyPlayback } from '../../modules/media/bunny-stream.service.js';
 
 /* ───────────── Media ───────────── */
 
@@ -40,6 +41,11 @@ export interface MediaDto {
 
 export function toMediaDto(m: MediaRow): MediaDto {
   const variants = (m.variants ?? {}) as Record<string, string>;
+  // Hosted on Bunny Stream once its encode finished: adaptive HLS from Bunny's CDN.
+  const bunny = m.type === 'VIDEO' && m.status === 'READY' && variants[BUNNY_VARIANT] ? bunnyPlayback(variants[BUNNY_VARIANT]) : null;
+  if (bunny) {
+    return { id: m.id, type: 'video', uri: bunny.hls, thumbnailUri: bunny.thumbnail, durationSec: m.durationSec ?? undefined, aspect: m.width && m.height ? m.width / m.height : undefined, status: 'ready' };
+  }
   // Prefer a processed rendition when it exists; fall back to the original upload.
   const best = m.type === 'IMAGE' ? (variants.lg ?? variants.md) : variants.video720;
   return {

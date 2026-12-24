@@ -68,6 +68,14 @@ export const envSchema = z.object({
   /** Longest video accepted, in seconds. Longer uploads fail processing (protects small servers from long transcodes). */
   MEDIA_MAX_VIDEO_SECONDS: z.coerce.number().int().positive().default(60),
 
+  // ── Bunny Stream (optional video hosting; all three set = on) ──
+  /** Video library id (Bunny dashboard → Stream → library → API). */
+  BUNNY_STREAM_LIBRARY_ID: optionalString,
+  /** The library's API key (not the account key). Never sent to the apps. */
+  BUNNY_STREAM_API_KEY: optionalString,
+  /** The library's CDN hostname, e.g. vz-1234abcd-567.b-cdn.net (no https://). */
+  BUNNY_STREAM_CDN_HOST: optionalString,
+
   // ── Google Maps Platform (server-side key: Geocoding, Directions, Roads, Elevation) ──
   GOOGLE_MAPS_SERVER_KEY: optionalString,
   /** Hard daily ceiling on billable Google requests made by this API (all instances). */

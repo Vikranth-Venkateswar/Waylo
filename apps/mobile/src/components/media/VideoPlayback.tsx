@@ -1,7 +1,7 @@
 import { NavigationContext } from '@react-navigation/native';
 import { VideoView, useVideoPlayer, type VideoSource } from 'expo-video';
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { IDLE_BUFFER_SEC, PLAYING_BUFFER_SEC } from './videoSource';
 
 interface VideoPlaybackProps {
@@ -42,7 +42,12 @@ function useScreenFocused(): boolean {
  * to the background (expo-video's default) or another screen is pushed on top.
  */
 export function VideoPlayback({ uri, playing, muted = false, loop = true, style, posterUri, onStart }: VideoPlaybackProps) {
-  const source = useMemo<VideoSource>(() => ({ uri, useCaching: /^https?:\/\//i.test(uri) }), [uri]);
+  // Bunny Stream videos are adaptive HLS (quality follows the connection). expo-video cannot cache HLS on iOS.
+  const source = useMemo<VideoSource>(() => {
+    const remote = /^https?:\/\//i.test(uri);
+    const hls = /\.m3u8(\?|$)/i.test(uri);
+    return { uri, useCaching: remote && !(hls && Platform.OS === 'ios') };
+  }, [uri]);
   const player = useVideoPlayer(source, (p) => {
     p.loop = loop;
     p.muted = muted;

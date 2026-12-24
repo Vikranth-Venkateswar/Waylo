@@ -7,10 +7,15 @@ import { Injectable, Logger } from '@nestjs/common';
 import sharp from 'sharp';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
 import { env } from '../../config/env.js';
+import { BUNNY_STATUS, BUNNY_VARIANT, BunnyStreamService, bunnyVideoId } from './bunny-stream.service.js';
 import { EXTENSIONS } from './media.signature.js';
+import { isPrivateKey } from './protected-media.js';
 import { StorageService } from './storage.service.js';
 
 const run = promisify(execFile);
+
+/** A video Bunny has not finished encoding after this long is encoded here instead. */
+export const BUNNY_MAX_WAIT_MS = 20 * 60_000;
 
 /** Longest edge of each image rendition, in pixels. */
 export const IMAGE_RENDITIONS = { sm: 320, md: 720, lg: 1440 } as const;
@@ -33,7 +38,6 @@ export const VIDEO_LADDER = [
   { key: 'video480', shortSide: 480, crf: 27, maxKbps: 800, audioKbps: 64 },
 ] as const;
 
-/** ffmpeg scale filter that limits the SHORT side (never upscales) and keeps even dimensions. */
 // libvips (sharp) would also size its thread pool and cache from the host's cores and RAM, not ours.
 sharp.concurrency(2);
 sharp.cache({ memory: 64, files: 0, items: 50 });
@@ -49,6 +53,7 @@ export const FFMPEG_DECODE_THREADS = ['-threads', '1'] as const;
 export const FFMPEG_FILTER_THREADS = ['-filter_complex_threads', '1'] as const;
 export const FFMPEG_ENCODE_THREADS = ['-threads', '2'] as const;
 
+/** ffmpeg scale filter that limits the SHORT side (never upscales) and keeps even dimensions. */
 export function scaleShortSide(px: number): string {
   return `scale='if(gt(iw,ih),-2,min(${px},iw))':'if(gt(iw,ih),min(${px},ih),-2)'`;
 }
@@ -76,16 +81,84 @@ export class MediaProcessorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly bunny: BunnyStreamService,
   ) {}
 
   /** Idempotent: safe to run again for the same media (retries). Throws on failure so the queue retries. */
-  async process(mediaId: string): Promise<void> {
+  async process(mediaId: string, opts: { local?: boolean } = {}): Promise<void> {
     const media = await this.prisma.media.findUnique({ where: { id: mediaId } });
     if (!media || media.status === 'DELETED' || media.status === 'PENDING') return;
     if (media.status === 'READY') return;
+    // Already handed to Bunny (a retried job): finishBunny takes it from here.
+    if (media.type === 'VIDEO' && !opts.local && bunnyVideoId(media.variants)) return;
     await this.prisma.media.update({ where: { id: mediaId }, data: { status: 'PROCESSING' } });
     if (media.type === 'IMAGE') await this.processImage(media.id, media.storageKey, media.contentType);
-    else await this.processVideo(media.id, media.storageKey, media.contentType);
+    else await this.processVideo(media.id, media.storageKey, media.contentType, opts.local === true);
+  }
+
+  /**
+   * Public videos go to Bunny Stream when it is configured: the file is
+   * streamed there and the row stays PROCESSING until `finishBunny` sees the
+   * encode done. Subscribers-only videos (private keys) never go to Bunny,
+   * whose links are public. Returns false (and cleans up) on any failure, so
+   * the caller encodes the video here instead.
+   */
+  private async sendToBunny(id: string, key: string): Promise<boolean> {
+    let guid: string | undefined;
+    try {
+      guid = await this.bunny.createVideo(id);
+      await this.bunny.uploadFromUrl(guid, await this.storage.presignGet(key, 30 * 60));
+      await this.prisma.media.update({ where: { id }, data: { variants: { [BUNNY_VARIANT]: guid }, failureReason: null } });
+      return true;
+    } catch (e) {
+      this.logger.warn(`Bunny upload failed, encoding on this server instead (${e instanceof Error ? e.message : 'error'})`);
+      if (guid) await this.bunny.deleteVideo(guid);
+      return false;
+    }
+  }
+
+  /**
+   * Checks a video handed to Bunny. `ready`: playable, the stored original was
+   * deleted. `pending`: still encoding. `fallback`: Bunny failed or took too
+   * long; its copy is deleted and the caller should encode the video here.
+   * `skip`: nothing to do (deleted, already finished, not a Bunny video).
+   */
+  async finishBunny(mediaId: string, now = Date.now()): Promise<'ready' | 'pending' | 'fallback' | 'skip'> {
+    const m = await this.prisma.media.findUnique({ where: { id: mediaId } });
+    const guid = m ? bunnyVideoId(m.variants) : undefined;
+    if (!m || !guid || m.status !== 'PROCESSING') return 'skip';
+    const v = await this.bunny.getVideo(guid);
+    const tooSlow = now - m.updatedAt.getTime() > BUNNY_MAX_WAIT_MS;
+    if (v && v.status === BUNNY_STATUS.finished) {
+      if (v.length > env.MEDIA_MAX_VIDEO_SECONDS + 1) {
+        await this.bunny.deleteVideo(guid);
+        await this.fail(mediaId, `The video is longer than ${env.MEDIA_MAX_VIDEO_SECONDS} seconds`);
+        return 'skip';
+      }
+      // Bunny reports the stored frame size; a rotation flag of 90/270 means it plays sideways-swapped.
+      const swap = v.rotation === 90 || v.rotation === 270 || v.rotation === -90;
+      const updated = await this.prisma.media.updateMany({
+        where: { id: mediaId, status: 'PROCESSING' },
+        data: {
+          status: 'READY',
+          contentType: 'application/vnd.apple.mpegurl',
+          thumbnailKey: null,
+          width: (swap ? v.height : v.width) || null,
+          height: (swap ? v.width : v.height) || null,
+          durationSec: v.length || null,
+          sizeBytes: v.storageSize ?? m.sizeBytes,
+          failureReason: null,
+        },
+      });
+      if (updated.count) await this.storage.delete(m.storageKey); // Bunny holds the video now
+      return 'ready';
+    }
+    if (!v || v.status === BUNNY_STATUS.error || v.status === BUNNY_STATUS.uploadFailed || tooSlow) {
+      if (v) await this.bunny.deleteVideo(guid);
+      await this.prisma.media.updateMany({ where: { id: mediaId, status: 'PROCESSING' }, data: { variants: {} } });
+      return 'fallback';
+    }
+    return 'pending';
   }
 
   /** Called when every retry failed. */
@@ -145,7 +218,8 @@ export class MediaProcessorService {
     }
   }
 
-  private async processVideo(id: string, key: string, contentType: string): Promise<void> {
+  private async processVideo(id: string, key: string, contentType: string, local = false): Promise<void> {
+    if (!local && this.bunny.enabled && !isPrivateKey(key) && (await this.sendToBunny(id, key))) return;
     const ffmpeg = await this.findFfmpeg();
     if (!ffmpeg) {
       await this.prisma.media.update({ where: { id }, data: { status: 'READY', failureReason: 'video_not_transcoded: ffmpeg is not installed on this server; the original file is served as uploaded' } });
