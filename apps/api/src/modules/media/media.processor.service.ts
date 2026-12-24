@@ -34,6 +34,21 @@ export const VIDEO_LADDER = [
 ] as const;
 
 /** ffmpeg scale filter that limits the SHORT side (never upscales) and keeps even dimensions. */
+// libvips (sharp) would also size its thread pool and cache from the host's cores and RAM, not ours.
+sharp.concurrency(2);
+sharp.cache({ memory: 64, files: 0, items: 50 });
+
+/**
+ * ffmpeg starts one thread per CPU core it can see, and a cloud host shows
+ * every core of the machine (20+), not the share we pay for. Each decoder
+ * thread holds full-size frames: a 1080p reel peaked at ~800 MB that way and
+ * the 512 MB server was killed mid-encode. Fixed small thread counts keep the
+ * peak near 250 MB and are no slower on a fraction of a CPU.
+ */
+export const FFMPEG_DECODE_THREADS = ['-threads', '1'] as const;
+export const FFMPEG_FILTER_THREADS = ['-filter_complex_threads', '1'] as const;
+export const FFMPEG_ENCODE_THREADS = ['-threads', '2'] as const;
+
 export function scaleShortSide(px: number): string {
   return `scale='if(gt(iw,ih),-2,min(${px},iw))':'if(gt(iw,ih),min(${px},ih),-2)'`;
 }
@@ -149,7 +164,7 @@ export class MediaProcessorService {
       }
 
       const poster = join(dir, 'poster.jpg');
-      await run(ffmpeg, ['-y', '-ss', String(Math.min(0.5, (info.durationSec ?? 1) / 2)), '-i', input, '-frames:v', '1', '-vf', "scale='min(1280,iw)':-2", '-q:v', '3', poster], { timeout: 120_000 });
+      await run(ffmpeg, ['-y', ...FFMPEG_DECODE_THREADS, '-ss', String(Math.min(0.5, (info.durationSec ?? 1) / 2)), '-i', input, '-frames:v', '1', '-vf', "scale='min(1280,iw)':-2", '-q:v', '3', poster], { timeout: 120_000 });
       const thumbnailKey = `${base}/poster.jpg`;
       await this.storage.put(thumbnailKey, await readFile(poster), 'image/jpeg');
 
@@ -162,8 +177,10 @@ export class MediaProcessorService {
         ffmpeg,
         [
           '-y',
+          ...FFMPEG_DECODE_THREADS,
           '-i',
           input,
+          ...FFMPEG_FILTER_THREADS,
           '-filter_complex',
           split,
           ...outs.flatMap((r, i) => [
@@ -173,6 +190,7 @@ export class MediaProcessorService {
             '0:a?',
             '-c:v',
             'libx264',
+            ...FFMPEG_ENCODE_THREADS,
             '-preset',
             'veryfast',
             '-profile:v',

@@ -21,6 +21,10 @@ const STRAIGHT_LINE_MARGIN_KM = 15;
 export function TripOfflineMapsCard({ destination, destinationName, type, style }: { destination: LatLng; destinationName: string; type: ActivityType; style?: object }) {
   const t = useTheme();
   const available = useOfflineMapStore((s) => s.available);
+  const recheck = useOfflineMapStore((s) => s.recheck);
+  useEffect(() => {
+    recheck();
+  }, [recheck]);
   const [start, setStart] = useState<LatLng | null | undefined>(undefined);
 
   useEffect(() => {

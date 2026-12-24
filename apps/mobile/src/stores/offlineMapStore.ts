@@ -12,6 +12,8 @@ interface OfflineMapState {
   progress: Record<string, SaveProgress>;
   /** Sections being started, by `${routeKey}#${section}`, so a double tap cannot start two downloads. */
   starting: Record<string, boolean>;
+  /** Checks again whether this build can save maps (the first check runs very early at start-up). */
+  recheck: () => boolean;
   refresh: () => Promise<void>;
   saveSection: (args: { routeKey: string; title: string; section: MapSection; sections: number; style: MapStyleKey }) => Promise<void>;
   resume: (id: string) => Promise<void>;
@@ -37,8 +39,15 @@ export const useOfflineMapStore = create<OfflineMapState>((set, get) => {
     progress: {},
     starting: {},
 
+    recheck: () => {
+      if (get().available) return true;
+      const ok = offlineMapsAvailable();
+      if (ok) set({ available: true });
+      return ok;
+    },
+
     refresh: async () => {
-      if (!get().available) return set({ loaded: true });
+      if (!get().recheck()) return set({ loaded: true });
       try {
         set({ saved: await listSavedMaps(), loaded: true });
       } catch {

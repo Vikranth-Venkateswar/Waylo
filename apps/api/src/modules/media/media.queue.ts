@@ -38,7 +38,8 @@ export class MediaQueue {
 }
 
 /** Background worker. Not registered in tests (see MediaQueue.enqueue). */
-@Processor(MEDIA_QUEUE, { concurrency: 2 })
+// One job at a time: a video encode needs ~250 MB and the beta server has 512 MB in all.
+@Processor(MEDIA_QUEUE, { concurrency: 1 })
 export class MediaWorker extends WorkerHost {
   private readonly logger = new Logger(MediaWorker.name);
 

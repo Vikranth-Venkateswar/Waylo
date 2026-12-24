@@ -41,8 +41,8 @@ export function OfflineMapsCard({
   const sections = useMemo(() => (route.length >= 2 ? splitRouteIntoSections(thinRoute(route), MAX_TILES_PER_DOWNLOAD, marginKm) : []), [route, marginKm]);
 
   useEffect(() => {
-    if (available) void refresh();
-  }, [available, refresh]);
+    void refresh(); // also re-checks availability
+  }, [refresh]);
 
   if (!available || sections.length === 0) return null;
 
