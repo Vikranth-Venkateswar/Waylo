@@ -109,6 +109,18 @@ describe('Media on Bunny Stream (e2e)', () => {
     expect(bunny.deleted).toContain(guid);
   });
 
+  it('resumes into the same Bunny video when an upload was cut off (server restart)', async () => {
+    const { id } = await uploadVideo();
+    const guid = ((await prisma.media.findUniqueOrThrow({ where: { id } })).variants as Record<string, string>).bunnyVideo;
+    Object.assign(bunny.videos.get(guid)!, { status: 0, bytes: 0 }); // as if the server died mid-upload
+    const created = bunny.next;
+    const { MediaProcessorService } = await import('../src/modules/media/media.processor.service.js');
+    await t.get<InstanceType<typeof MediaProcessorService>>(MediaProcessorService).process(id); // the retried job
+    expect(bunny.next).toBe(created); // no second (orphaned) video
+    expect(bunny.videos.get(guid)?.bytes).toBe(mp4.length);
+    expect(((await prisma.media.findUniqueOrThrow({ where: { id } })).variants as Record<string, string>).bunnyVideo).toBe(guid);
+  });
+
   it('encodes on this server when Bunny refuses the upload (e.g. trial ended)', async () => {
     bunny.createStatus = 401;
     try {

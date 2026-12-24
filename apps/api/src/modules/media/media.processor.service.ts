@@ -89,11 +89,23 @@ export class MediaProcessorService {
     const media = await this.prisma.media.findUnique({ where: { id: mediaId } });
     if (!media || media.status === 'DELETED' || media.status === 'PENDING') return;
     if (media.status === 'READY') return;
-    // Already handed to Bunny (a retried job): finishBunny takes it from here.
-    if (media.type === 'VIDEO' && !opts.local && bunnyVideoId(media.variants)) return;
+    // A retried job for a video already handed to Bunny: finishBunny takes it from here,
+    // unless the upload itself was cut off (e.g. the server restarted mid-upload).
+    const existing = media.type === 'VIDEO' && !opts.local ? bunnyVideoId(media.variants) : undefined;
+    if (existing && (await this.bunnyUploadDone(existing))) return;
     await this.prisma.media.update({ where: { id: mediaId }, data: { status: 'PROCESSING' } });
     if (media.type === 'IMAGE') await this.processImage(media.id, media.storageKey, media.contentType);
-    else await this.processVideo(media.id, media.storageKey, media.contentType, opts.local === true);
+    else await this.processVideo(media.id, media.storageKey, media.contentType, opts.local === true, existing);
+  }
+
+  /** True once Bunny has the whole file (or the video is gone, so there is nothing to resume). */
+  private async bunnyUploadDone(guid: string): Promise<boolean> {
+    try {
+      const v = await this.bunny.getVideo(guid);
+      return !v || v.status !== BUNNY_STATUS.created;
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -103,16 +115,20 @@ export class MediaProcessorService {
    * whose links are public. Returns false (and cleans up) on any failure, so
    * the caller encodes the video here instead.
    */
-  private async sendToBunny(id: string, key: string): Promise<boolean> {
-    let guid: string | undefined;
+  private async sendToBunny(id: string, key: string, resumeGuid?: string): Promise<boolean> {
+    let guid: string | undefined = resumeGuid;
     try {
-      guid = await this.bunny.createVideo(id);
+      if (!guid) {
+        guid = await this.bunny.createVideo(id);
+        // Recorded before the upload, so a restart mid-upload resumes into this video instead of leaving it orphaned.
+        await this.prisma.media.update({ where: { id }, data: { variants: { [BUNNY_VARIANT]: guid }, failureReason: null } });
+      }
       await this.bunny.uploadFromUrl(guid, await this.storage.presignGet(key, 30 * 60));
-      await this.prisma.media.update({ where: { id }, data: { variants: { [BUNNY_VARIANT]: guid }, failureReason: null } });
       return true;
     } catch (e) {
       this.logger.warn(`Bunny upload failed, encoding on this server instead (${e instanceof Error ? e.message : 'error'})`);
       if (guid) await this.bunny.deleteVideo(guid);
+      await this.prisma.media.update({ where: { id }, data: { variants: {} } });
       return false;
     }
   }
@@ -218,8 +234,8 @@ export class MediaProcessorService {
     }
   }
 
-  private async processVideo(id: string, key: string, contentType: string, local = false): Promise<void> {
-    if (!local && this.bunny.enabled && !isPrivateKey(key) && (await this.sendToBunny(id, key))) return;
+  private async processVideo(id: string, key: string, contentType: string, local = false, resumeGuid?: string): Promise<void> {
+    if (!local && this.bunny.enabled && !isPrivateKey(key) && (await this.sendToBunny(id, key, resumeGuid))) return;
     const ffmpeg = await this.findFfmpeg();
     if (!ffmpeg) {
       await this.prisma.media.update({ where: { id }, data: { status: 'READY', failureReason: 'video_not_transcoded: ffmpeg is not installed on this server; the original file is served as uploaded' } });
