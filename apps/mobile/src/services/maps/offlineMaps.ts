@@ -9,27 +9,22 @@ import { canUseMapLibre } from '../../config/runtime';
 import { MAP_STYLE, OFFLINE_MAX_ZOOM, OFFLINE_MIN_ZOOM, type Bounds } from './tiles';
 
 type MapLibre = typeof import('@maplibre/maplibre-react-native');
-let lib: MapLibre | undefined;
-let warned = false;
+let lib: MapLibre | null | undefined;
 /**
- * Only a successful load is remembered. A failure is retried on the next call:
- * this first runs while the app is still starting, and a load that fails then
- * must not switch offline maps off for the whole session.
+ * Loaded once. Requires ./maplibreLib (an ES import of the package), never the
+ * package itself: require() would load a second copy of the library and crash.
  */
 function mapLibre(): MapLibre | null {
-  if (lib) return lib;
-  if (!canUseMapLibre) return null;
+  if (lib !== undefined) return lib;
+  if (!canUseMapLibre) return (lib = null);
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    lib = require('@maplibre/maplibre-react-native') as MapLibre;
-    return lib;
+    lib = (require('./maplibreLib') as { default: MapLibre }).default;
   } catch (e) {
-    if (!warned) {
-      warned = true;
-      console.warn(`Offline maps: map library did not load (${e instanceof Error ? e.message : String(e)})`);
-    }
-    return null;
+    console.warn(`Offline maps: map library did not load (${e instanceof Error ? e.message : String(e)})`);
+    lib = null;
   }
+  return lib;
 }
 
 export const offlineMapsAvailable = () => mapLibre() !== null;

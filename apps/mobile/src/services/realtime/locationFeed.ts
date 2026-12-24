@@ -101,6 +101,27 @@ export function stopLocationFeed() {
 }
 
 /** A single current position for an emergency alert, only if permission is already granted. Never prompts. */
+/**
+ * Where the rider roughly is, for planning (offline maps for a trip). Never
+ * prompts. A position up to 10 minutes old is good enough here, and a fresh
+ * one gets up to 10 seconds. Says why when there is none.
+ */
+export async function approximateCoordForPlanning(): Promise<{ coord: { latitude: number; longitude: number } } | { reason: 'denied' | 'no_fix' }> {
+  try {
+    const perm = await Location.getForegroundPermissionsAsync();
+    if (!perm.granted) return { reason: 'denied' };
+    const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000, requiredAccuracy: 2_000 });
+    if (last) return { coord: { latitude: last.coords.latitude, longitude: last.coords.longitude } };
+    const cur = await Promise.race([
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      new Promise<null>((r) => setTimeout(() => r(null), 10_000)),
+    ]);
+    return cur ? { coord: { latitude: cur.coords.latitude, longitude: cur.coords.longitude } } : { reason: 'no_fix' };
+  } catch {
+    return { reason: 'no_fix' };
+  }
+}
+
 export async function currentCoordIfPermitted(): Promise<{ latitude: number; longitude: number } | undefined> {
   try {
     const perm = await Location.getForegroundPermissionsAsync();
